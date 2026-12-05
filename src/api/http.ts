@@ -76,7 +76,10 @@ export function isAxiosError(error: unknown): error is AxiosError<ApiErrorBody> 
 }
 
 /** Human readable message for any error thrown by the API layer. */
-export function getErrorMessage(error: unknown, fallback = 'Не удалось выполнить действие'): string {
+export function getErrorMessage(
+  error: unknown,
+  fallback = 'Не удалось выполнить действие',
+): string {
   if (isAxiosError(error)) {
     if (error.code === 'ECONNABORTED') return 'Сервер не ответил вовремя. Повторите попытку';
     if (!error.response) return 'Нет соединения с сервером. Проверьте сеть';
@@ -96,16 +99,29 @@ export function getErrorCode(error: unknown): string | undefined {
 /** Drops undefined / empty-string params so URLs stay clean. */
 export function cleanParams<T extends object>(params: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''),
+    Object.entries(params).filter(
+      ([, value]) => value !== undefined && value !== null && value !== '',
+    ),
   ) as Partial<T>;
 }
 
-export async function get<T>(url: string, params?: object, config?: AxiosRequestConfig): Promise<T> {
-  const { data } = await http.get<T>(url, { ...config, params: params ? cleanParams(params) : undefined });
+export async function get<T>(
+  url: string,
+  params?: object,
+  config?: AxiosRequestConfig,
+): Promise<T> {
+  const { data } = await http.get<T>(url, {
+    ...config,
+    params: params ? cleanParams(params) : undefined,
+  });
   return data;
 }
 
-export async function post<T>(url: string, body?: unknown, config?: AxiosRequestConfig): Promise<T> {
+export async function post<T>(
+  url: string,
+  body?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> {
   const { data } = await http.post<T>(url, body, config);
   return data;
 }

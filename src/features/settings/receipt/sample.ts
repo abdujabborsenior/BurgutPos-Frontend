@@ -58,6 +58,7 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
     status: paid ? 'PAID' : 'OPEN',
     table: type === 'TABLE' ? { id: 5, name: tableName, hall: { id: 1, name: 'ЗАЛ' } } : null,
     waiter: { id: 2, fullName: 'Алишер' },
+    lock: null,
     createdBy: { id: 1, fullName: 'Озода' },
     closedBy: paid ? { id: 1, fullName: 'Озода' } : null,
     guests: type === 'TABLE' ? 4 : null,

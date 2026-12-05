@@ -24,6 +24,8 @@ import { useListState } from '@/hooks/useListState';
 import { formatDateTime, formatPercent } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { HallFormModal } from './HallFormModal';
+import { useCan } from '@/stores/auth.store';
+import { Permission } from '@/lib/permissions';
 
 type HallAction = 'archive' | 'restore' | 'delete';
 
@@ -38,6 +40,8 @@ const SUCCESS: Record<HallAction, string> = {
 };
 
 export default function HallsPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({ filters: { status: 'active' } });
   const status = list.filters.status as ArchiveStatus;
   const confirm = useConfirm();
@@ -193,13 +197,15 @@ export default function HallsPage() {
                 variant="brand"
                 onClick={() => action.mutate({ kind: 'restore', hall: row })}
               />
-              <IconButton
-                label="Удалить навсегда"
-                icon={<Trash2 />}
-                size="sm"
-                className={DANGER_ICON}
-                onClick={() => void askDelete(row)}
-              />
+              {canPurge && (
+                <IconButton
+                  label="Удалить навсегда"
+                  icon={<Trash2 />}
+                  size="sm"
+                  className={DANGER_ICON}
+                  onClick={() => void askDelete(row)}
+                />
+              )}
             </>
           )}
         </div>

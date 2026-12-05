@@ -25,7 +25,7 @@ import { useReopenOrder } from '@/features/pos/useReopenOrder';
 import { useListState } from '@/hooks/useListState';
 import { formatDateTime, formatMoney, formatQty } from '@/lib/format';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
-import { Permission } from '@/lib/permissions';
+import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
 import { AmountCard } from './components/AmountCard';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
@@ -71,7 +71,7 @@ export default function OrdersReportPage() {
   const methodId = toId(list.filters.methodId);
 
   const tables = useTableOptions();
-  const waiters = useUserOptions(Permission.OrdersServe);
+  const waiters = useUserOptions(WAITER_PERMISSION);
   const methods = usePaymentMethodOptions();
   const tableOptions = useMemo(
     () => (tables.data ?? []).map((table) => ({ value: table.id, label: table.name, hint: table.hallName })),
@@ -108,7 +108,7 @@ export default function OrdersReportPage() {
   // Printing goes through the order's print history: the bill via precheck
   // (a POS command), the receipt is printed and then logged.
   const printing = usePrintOrder();
-  const canBill = useCan(Permission.PosAccess);
+  const canBill = useCan(Permission.OrdersPrint);
   const print = useMutation({
     mutationFn: async (row: OrderReportRow) => {
       if (row.status === 'OPEN') await printing.bill(row.id);
@@ -121,13 +121,13 @@ export default function OrdersReportPage() {
   const [detailId, setDetailId] = useState<number | null>(null);
 
   const printLabel = (row: OrderReportRow) =>
-    row.status === 'PAID'
-      ? 'Печать чека'
-      : row.status === 'OPEN'
-        ? canBill
+    !canBill && (row.status === 'PAID' || row.status === 'OPEN')
+      ? 'Нет права «Печать чека»'
+      : row.status === 'PAID'
+        ? 'Печать чека'
+        : row.status === 'OPEN'
           ? 'Печать счёта'
-          : 'Счёт печатается на кассе'
-        : 'Отменённый заказ не печатается';
+          : 'Отменённый заказ не печатается';
 
   const columns: Column<OrderReportRow>[] = [
     { key: 'id', header: 'ID', sortKey: 'id', cell: (row) => <span className="text-ink-600 tabular">{row.id}</span> },
@@ -146,16 +146,20 @@ export default function OrdersReportPage() {
             size="sm"
             label={printLabel(row)}
             icon={<Printer />}
-            disabled={row.status === 'CANCELLED' || row.status === 'MERGED' || (row.status === 'OPEN' && !canBill)}
+            disabled={row.status === 'CANCELLED' || row.status === 'MERGED' || !canBill}
             loading={print.isPending && print.variables?.id === row.id}
             onClick={() => print.mutate(row)}
           />
           {canReopen && (
             <IconButton
               size="sm"
-              label={row.status === 'PAID' ? 'Восстановить' : 'Восстановить можно только оплаченный заказ'}
+              label={
+                row.status === 'PAID' || row.status === 'CANCELLED'
+                  ? 'Восстановить'
+                  : 'Восстановить можно только оплаченный или отменённый заказ'
+              }
               icon={<RotateCcw />}
-              disabled={row.status !== 'PAID'}
+              disabled={row.status !== 'PAID' && row.status !== 'CANCELLED'}
               loading={pendingId === row.id}
               onClick={() => void reopen(row)}
             />

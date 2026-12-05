@@ -1,29 +1,27 @@
-import type { PermissionGroup } from '@/api/types';
+import type { PermissionInfo } from '@/api/types';
 import { Permission } from '@/lib/permissions';
 
+/** Every order action happens on the POS: each one switches «Столы» on. */
 const ORDER_PERMISSIONS: Permission[] = [
   Permission.OrdersCreate,
-  Permission.OrdersServe,
   Permission.OrdersManageAll,
-  Permission.OrdersCancelItems,
-  Permission.OrdersCancel,
+  Permission.OrdersPreview,
+  Permission.TablesUnlock,
   Permission.OrdersTransfer,
-  Permission.OrdersDiscount,
+  Permission.OrdersCancel,
+  Permission.OrdersChangeType,
+  Permission.OrdersPrint,
   Permission.OrdersPay,
   Permission.OrdersReopen,
+  Permission.OrdersDiscount,
+  Permission.OrdersCancelItems,
+  Permission.OrdersEdit,
 ];
 
-/**
- * Mirrors the server's normalizePermissions(): "manage" implies "view" and any
- * order action implies POS access. Pairs are [granted, implied].
- */
-const IMPLIED: readonly (readonly [Permission, Permission])[] = [
-  [Permission.MenuManage, Permission.MenuView],
-  [Permission.StockManage, Permission.StockView],
-  [Permission.ShiftsManage, Permission.ShiftsView],
-  [Permission.TeamManage, Permission.TeamView],
-  ...ORDER_PERMISSIONS.map((permission) => [permission, Permission.PosAccess] as const),
-];
+/** Mirrors the server's normalizePermissions(). Pairs are [granted, implied]. */
+const IMPLIED: readonly (readonly [Permission, Permission])[] = ORDER_PERMISSIONS.map(
+  (permission) => [permission, Permission.PosAccess] as const,
+);
 
 /** Permissions switched on by the selection → the selected permissions that require them. */
 export function impliedPermissions(selected: ReadonlySet<Permission>): Map<Permission, Permission[]> {
@@ -42,6 +40,11 @@ export function effectivePermissions(selected: Iterable<Permission>): Set<Permis
 }
 
 /** Every permission of the catalog, in catalog (UI) order. */
-export function catalogKeys(catalog: readonly PermissionGroup[]): Permission[] {
-  return catalog.flatMap((group) => group.permissions.map((permission) => permission.key));
+export function catalogKeys(catalog: readonly PermissionInfo[]): Permission[] {
+  return catalog.map((item) => item.key);
+}
+
+/** The permissions that can be combined — what «Выбрать все» switches on. */
+export function regularKeys(catalog: readonly PermissionInfo[]): Permission[] {
+  return catalog.filter((item) => !item.exclusive).map((item) => item.key);
 }

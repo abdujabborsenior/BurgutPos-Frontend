@@ -55,7 +55,7 @@ function PermissionShare({ count, total }: { count: number; total: number }) {
  * an unused one is deleted.
  */
 export default function RolesPage() {
-  const canManage = useCan(Permission.TeamManage);
+  const canManage = useCan(Permission.RolesManage);
   const myRoleId = useAuthStore((state) =>
     state.user?.isSuperadmin ? null : (state.user?.role?.id ?? null),
   );

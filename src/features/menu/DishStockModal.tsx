@@ -35,7 +35,19 @@ const STEP_LABELS: Record<StockAdjustMode, string> = {
 /** All this window needs of a dish — so the menu list and the stock balance both open it. */
 export type StockDish = Pick<DishView, 'id' | 'name' | 'unit' | 'trackStock' | 'saleQty'>;
 
-export function DishStockModal({ dish, onClose }: { dish: StockDish | null; onClose: () => void }) {
+export function DishStockModal({
+  dish,
+  onClose,
+  quantityOnly = false,
+  comment = 'Изменение остатка из списка блюд',
+}: {
+  dish: StockDish | null;
+  onClose: () => void;
+  /** «Управление остатками»: only the quantity in sale — the tracking switch is not offered. */
+  quantityOnly?: boolean;
+  /** What the stock history says about the change. */
+  comment?: string;
+}) {
   const [track, setTrack] = useState(false);
   const [mode, setMode] = useState<StockAdjustMode>('set');
   const [qty, setQty] = useState<number | null>(0);
@@ -80,7 +92,7 @@ export function DishStockModal({ dish, onClose }: { dish: StockDish | null; onCl
         await stockApi.adjustDish(dish.id, {
           mode,
           saleQty: value,
-          comment: 'Изменение остатка из списка блюд',
+          comment,
         });
       }
     },
@@ -128,13 +140,15 @@ export function DishStockModal({ dish, onClose }: { dish: StockDish | null; onCl
             </p>
           </div>
 
-          <Switch
-            label="Учитывать остаток"
-            description="Продажа уменьшает остаток «в продаже». Выключено — блюдо всегда доступно."
-            checked={track}
-            onChange={setTrack}
-            disabled={save.isPending}
-          />
+          {!quantityOnly && (
+            <Switch
+              label="Учитывать остаток"
+              description="Продажа уменьшает остаток «в продаже». Выключено — блюдо всегда доступно."
+              checked={track}
+              onChange={setTrack}
+              disabled={save.isPending}
+            />
+          )}
 
           {track && (
             <div className="flex flex-col gap-3">

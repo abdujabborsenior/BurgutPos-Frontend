@@ -1,4 +1,4 @@
-import { get, patch, post } from './http';
+import { del, get, patch, post } from './http';
 import type {
   BoardHall,
   Counters,
@@ -7,6 +7,7 @@ import type {
   OrderDetail,
   OrderLineInput,
   OrderListItem,
+  OrderLock,
   OrderMutationResult,
   OrderStatus,
   OrderType,
@@ -44,6 +45,16 @@ export interface UpdateOrderInput {
   comment?: string | null;
 }
 
+/** «Сменить тип заказа»: a table for TABLE, a phone and an address for DELIVERY. */
+export interface ChangeTypeInput {
+  type: OrderType;
+  tableId?: number;
+  customerName?: string;
+  customerPhone?: string;
+  deliveryAddress?: string;
+  deliveryFee?: number;
+}
+
 export const posApi = {
   board: () => get<BoardHall[]>('/pos/board'),
   counters: () => get<Counters>('/pos/counters'),
@@ -71,6 +82,11 @@ export const ordersApi = {
     post<OrderDetail>(`/orders/${id}/pay`, { payments }),
   cancel: (id: number, input: { reason: string; returnToStock: boolean }) =>
     post<OrderDetail>(`/orders/${id}/cancel`, input),
-  /** Returns a paid order to work; its payments are reversed in the open shift. */
+  /** «Восстановить»: a paid order (payments reversed in the open shift) or a cancelled one. */
   reopen: (id: number, reason: string) => post<OrderDetail>(`/orders/${id}/reopen`, { reason }),
+  changeType: (id: number, input: ChangeTypeInput) => post<OrderDetail>(`/orders/${id}/type`, input),
+  /** Takes / renews «блокировку стола»; `force` takes a colleague's lock over. */
+  lock: (id: number, force = false) =>
+    post<{ lock: OrderLock }>(`/orders/${id}/lock`, force ? { force: true } : {}),
+  unlock: (id: number) => del(`/orders/${id}/lock`),
 };

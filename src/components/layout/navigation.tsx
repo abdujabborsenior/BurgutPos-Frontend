@@ -7,9 +7,10 @@ import {
   Package,
   Settings,
   Users,
+  Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Permission } from '@/lib/permissions';
+import { Permission, SHIFT_READERS } from '@/lib/permissions';
 
 export interface NavLeaf {
   label: string;
@@ -64,8 +65,8 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Меню',
     icon: <ChefHat />,
     children: [
-      { label: 'Блюда', to: '/menu/dishes', permission: Permission.MenuView },
-      { label: 'Категории', to: '/menu/categories', permission: Permission.MenuView },
+      { label: 'Блюда', to: '/menu/dishes', permission: Permission.AdminManage },
+      { label: 'Категории', to: '/menu/categories', permission: Permission.AdminManage },
     ],
   },
   {
@@ -73,10 +74,11 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Склад',
     icon: <Package />,
     children: [
-      { label: 'Остаток', to: '/inventory/balance', permission: Permission.StockView },
-      { label: 'Приход', to: '/inventory/receipts', permission: Permission.StockView },
-      { label: 'Ингредиенты', to: '/inventory/ingredients', permission: Permission.StockView },
-      { label: 'История', to: '/inventory/history', permission: Permission.StockView },
+      { label: 'Остаток', to: '/inventory/balance', permission: Permission.StockManage },
+      { label: 'Приход', to: '/inventory/receipts', permission: Permission.StockManage },
+      { label: 'Ингредиенты', to: '/inventory/ingredients', permission: Permission.StockManage },
+      { label: 'История', to: '/inventory/history', permission: Permission.StockManage },
+      { label: 'Управление остатками', to: '/inventory/quantities', permission: Permission.StockQuantities },
     ],
   },
   {
@@ -100,7 +102,7 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Отчёт по сменам',
     icon: <CalendarClock />,
     children: [
-      { label: 'Смены', to: '/shifts', permission: Permission.ShiftsView },
+      { label: 'Смены', to: '/shifts', permission: SHIFT_READERS },
       {
         label: 'Итоговый',
         to: '/shifts/reports/summary',
@@ -146,13 +148,20 @@ export const NAVIGATION: NavGroup[] = [
     ],
   },
   {
+    key: 'finance',
+    label: 'Финансы',
+    icon: <Wallet />,
+    children: [{ label: 'Кассовые операции', to: '/finance/operations', permission: Permission.FinanceManage }],
+  },
+  {
     key: 'team',
     label: 'Команда',
     icon: <Users />,
     children: [
-      { label: 'Сотрудники', to: '/team/employees', permission: Permission.TeamView },
-      { label: 'Роли', to: '/team/roles', permission: Permission.TeamView },
-      { label: 'История входа', to: '/team/login-history', permission: Permission.TeamView },
+      { label: 'Сотрудники', to: '/team/employees', permission: Permission.AdminManage },
+      { label: 'Роли', to: '/team/roles', permission: Permission.RolesManage },
+      { label: 'История входа', to: '/team/login-history', permission: Permission.AuditView },
+      { label: 'Журнал событий', to: '/team/audit', permission: Permission.AuditView },
     ],
   },
   {
@@ -160,8 +169,8 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Столы и залы',
     icon: <MapPin />,
     children: [
-      { label: 'Залы', to: '/halls/halls', permission: Permission.HallsManage },
-      { label: 'Столы', to: '/halls/tables', permission: Permission.HallsManage },
+      { label: 'Залы', to: '/halls/halls', permission: Permission.AdminManage },
+      { label: 'Столы', to: '/halls/tables', permission: Permission.AdminManage },
     ],
   },
   {
@@ -171,7 +180,7 @@ export const NAVIGATION: NavGroup[] = [
     children: [
       { label: 'Общие', to: '/settings/general', permission: Permission.SettingsManage },
       { label: 'Способ оплаты', to: '/settings/payment-methods', permission: Permission.SettingsManage },
-      { label: 'Настройка принтеров', to: '/settings/printers', permission: Permission.SettingsManage },
+      { label: 'Настройка принтеров', to: '/settings/printers', permission: Permission.AdminManage },
       { label: 'Чек стола', to: '/settings/order-check', permission: Permission.SettingsManage },
       { label: 'Чек блюда', to: '/settings/dish-check', permission: Permission.SettingsManage },
     ],

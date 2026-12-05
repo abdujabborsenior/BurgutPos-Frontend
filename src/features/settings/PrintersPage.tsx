@@ -24,6 +24,8 @@ import { useListState } from '@/hooks/useListState';
 import { printTestTicket } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { PrinterFormModal } from './PrinterFormModal';
+import { useCan } from '@/stores/auth.store';
+import { Permission } from '@/lib/permissions';
 
 type PrinterAction = 'archive' | 'restore' | 'delete';
 
@@ -44,6 +46,8 @@ const SUCCESS: Record<PrinterAction, string> = {
  * reports and dishes without their own printer.
  */
 export default function PrintersPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const { data: settings } = useQuery({ queryKey: qk.settings, queryFn: settingsApi.get });
   const list = useListState({ filters: { status: 'active' } });
   const status = list.filters.status as ArchiveStatus;
@@ -205,13 +209,15 @@ export default function PrintersPage() {
                 variant="brand"
                 onClick={() => action.mutate({ kind: 'restore', printer: row })}
               />
-              <IconButton
-                label="Удалить навсегда"
-                icon={<Trash2 />}
-                size="sm"
-                className={DANGER_ICON}
-                onClick={() => void askDelete(row)}
-              />
+              {canPurge && (
+                <IconButton
+                  label="Удалить навсегда"
+                  icon={<Trash2 />}
+                  size="sm"
+                  className={DANGER_ICON}
+                  onClick={() => void askDelete(row)}
+                />
+              )}
             </>
           )}
         </div>

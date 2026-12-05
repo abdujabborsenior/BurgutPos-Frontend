@@ -1,6 +1,9 @@
 import { get, post } from './http';
 import type {
+  CashOperationRow,
+  CashOperationTotals,
   CashOperationType,
+  MeStats,
   ListParams,
   Paginated,
   ShiftDetail,
@@ -25,4 +28,22 @@ export const shiftsApi = {
     post<ShiftDetail>('/shifts/current/cash-operations', input),
   list: (params: ShiftListParams) => get<Paginated<ShiftListRow>>('/shifts', params),
   get: (id: number) => get<ShiftDetail>(`/shifts/${id}`),
+};
+
+export interface CashOperationParams extends ListParams {
+  type?: CashOperationType;
+  userId?: number;
+  from?: string;
+  to?: string;
+}
+
+/** «Финансы»: кассовые операции за период. */
+export const financeApi = {
+  operations: (params: CashOperationParams) =>
+    get<Paginated<CashOperationRow> & { totals: CashOperationTotals }>('/finance/operations', params),
+};
+
+/** Страница «Я»: the signed-in employee's own figures. */
+export const meApi = {
+  stats: (params: { from?: string; to?: string }) => get<MeStats>('/me/stats', params),
 };

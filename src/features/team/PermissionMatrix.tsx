@@ -1,101 +1,108 @@
-import type { PermissionGroup } from '@/api/types';
-import { Checkbox } from '@/components/ui';
+import type { PermissionInfo } from '@/api/types';
+import { Switch } from '@/components/ui';
+import { cn } from '@/lib/cn';
 import type { Permission } from '@/lib/permissions';
-import { catalogKeys, effectivePermissions, impliedPermissions } from './permissions';
+import { catalogKeys, effectivePermissions, impliedPermissions, regularKeys } from './permissions';
 
 /**
- * Role permission editor. `value` is the explicit selection; permissions it
- * implies (manage → view, any order action → POS access) are shown checked
- * and locked, exactly as the server will store them.
+ * Role permission editor — one framed list of switches, as in the reference:
+ * «Выбрать все» on top, then every permission with its hint. `value` is the
+ * explicit selection; permissions it implies (any order action → «Столы») are
+ * shown on and locked, exactly as the server stores them. The two exclusive
+ * permissions are chosen on their own: switching one on clears everything
+ * else, switching anything else on clears them.
  */
 export function PermissionMatrix({
   catalog,
   value,
   onChange,
 }: {
-  catalog: PermissionGroup[];
+  catalog: PermissionInfo[];
   value: Permission[];
   onChange: (value: Permission[]) => void;
 }) {
   const selected = new Set(value);
   const implied = impliedPermissions(selected);
   const effective = effectivePermissions(selected);
-  const labels = new Map(catalog.flatMap((group) => group.permissions.map((item) => [item.key, item.label] as const)));
+  const labels = new Map(catalog.map((item) => [item.key, item.label] as const));
+  const exclusive = new Set(catalog.filter((item) => item.exclusive).map((item) => item.key));
+  const regular = regularKeys(catalog);
+  const allRegular = regular.every((key) => effective.has(key));
 
   const commit = (next: Set<Permission>) => onChange(catalogKeys(catalog).filter((key) => next.has(key)));
 
-  const toggle = (key: Permission, checked: boolean) => {
-    const next = new Set(selected);
-    if (checked) next.add(key);
-    else next.delete(key);
+  const toggle = (item: PermissionInfo, checked: boolean) => {
+    if (!checked) {
+      const next = new Set(selected);
+      next.delete(item.key);
+      commit(next);
+      return;
+    }
+    if (item.exclusive) {
+      commit(new Set([item.key]));
+      return;
+    }
+    const next = new Set([...selected].filter((key) => !exclusive.has(key)));
+    next.add(item.key);
     commit(next);
   };
 
-  const toggleGroup = (group: PermissionGroup, checked: boolean) => {
-    const next = new Set(selected);
-    for (const item of group.permissions) {
-      if (checked) next.add(item.key);
-      else next.delete(item.key);
-    }
-    commit(next);
-  };
+  const toggleAll = (checked: boolean) => commit(new Set(checked ? regular : []));
 
   return (
-    <div className="columns-1 gap-4 lg:columns-2">
-      {catalog.map((group) => {
-        const checkedCount = group.permissions.filter((item) => effective.has(item.key)).length;
-        return (
-          <section
-            key={group.key}
-            className="mb-4 break-inside-avoid overflow-hidden rounded-xl border border-ink-150 bg-white"
-          >
-            <header className="flex items-center justify-between gap-3 border-b border-ink-100 bg-ink-25 px-4 py-3">
-              <div className="min-w-0">
-                <h4 className="truncate text-sm font-semibold text-ink-900">{group.label}</h4>
-                <p className="mt-0.5 text-xs text-ink-500 tabular">
-                  Выбрано {checkedCount} из {group.permissions.length}
-                </p>
-              </div>
-              <Checkbox
-                className="shrink-0"
-                label="Выбрать все"
-                checked={checkedCount === group.permissions.length}
-                onChange={(checked) => toggleGroup(group, checked)}
+    <div className="flex flex-col gap-3">
+      <div className="rounded-xl border border-ink-150 bg-white px-4 py-3">
+        <Switch
+          checked={allRegular}
+          onChange={toggleAll}
+          label={
+            <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="text-[15px] font-semibold text-ink-900">Выбрать все</span>
+              <span className="text-xs font-medium text-ink-600 tabular">
+                Выбрано {effective.size} из {catalog.length}
+              </span>
+            </span>
+          }
+        />
+      </div>
+
+      <ul className="divide-y divide-ink-100 overflow-hidden rounded-xl border border-ink-150 bg-white">
+        {catalog.map((item) => {
+          const requiredBy = implied.get(item.key);
+          const locked = Boolean(requiredBy);
+          return (
+            <li
+              key={item.key}
+              title={
+                requiredBy
+                  ? `Включено автоматически — требуется для: ${requiredBy.map((key) => `«${labels.get(key) ?? key}»`).join(', ')}`
+                  : undefined
+              }
+            >
+              <Switch
+                className={cn('px-4 py-3 transition-colors', !locked && 'hover:bg-ink-50')}
+                checked={effective.has(item.key)}
+                disabled={locked}
+                onChange={(checked) => toggle(item, checked)}
+                label={<span className="text-[14.5px] font-medium text-ink-900">{item.label}</span>}
+                description={
+                  <>
+                    <span className="block text-[12.5px] leading-snug text-ink-600">{item.description}</span>
+                    {item.exclusive && (
+                      <span className="mt-1 block text-[12.5px] leading-snug font-medium text-warning-600">
+                        Несовместимо с другими правами — выбирается отдельно
+                      </span>
+                    )}
+                    {locked && (
+                      <span className="mt-1 block text-[12px] font-medium text-brand-700">включено автоматически</span>
+                    )}
+                  </>
+                }
               />
-            </header>
-            <ul className="flex flex-col gap-3.5 px-4 py-4">
-              {group.permissions.map((item) => {
-                const requiredBy = implied.get(item.key);
-                return (
-                  <li
-                    key={item.key}
-                    title={
-                      requiredBy
-                        ? `Требуется для: ${requiredBy.map((key) => `«${labels.get(key) ?? key}»`).join(', ')}`
-                        : undefined
-                    }
-                  >
-                    <Checkbox
-                      checked={effective.has(item.key)}
-                      disabled={Boolean(requiredBy)}
-                      onChange={(checked) => toggle(item.key, checked)}
-                      label={
-                        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          {item.label}
-                          {requiredBy && (
-                            <span className="text-xs font-medium text-brand-700">включено автоматически</span>
-                          )}
-                        </span>
-                      }
-                      description={item.description}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

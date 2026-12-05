@@ -5,7 +5,7 @@ import { posApi } from '@/api/pos.api';
 import { paymentMethodsApi, settingsApi } from '@/api/settings.api';
 import { shiftsApi } from '@/api/shifts.api';
 import { usersApi } from '@/api/team.api';
-import { Permission } from '@/lib/permissions';
+import { WAITER_PERMISSION } from '@/lib/permissions';
 
 export const useSettings = () =>
   useQuery({ queryKey: qk.settings, queryFn: settingsApi.get, staleTime: 5 * 60_000 });
@@ -24,8 +24,8 @@ export const usePaymentMethods = () =>
 
 export const useWaiters = (enabled = true) =>
   useQuery({
-    queryKey: qk.userOptions(Permission.OrdersServe),
-    queryFn: () => usersApi.options(Permission.OrdersServe),
+    queryKey: qk.userOptions(WAITER_PERMISSION),
+    queryFn: () => usersApi.options(WAITER_PERMISSION),
     staleTime: 5 * 60_000,
     enabled,
   });

@@ -17,11 +17,11 @@ export default function TablesBoardPage() {
   const { data: shift } = useShiftStatus();
   const me = useAuthStore((state) => state.user);
   const canCreate = useCan(Permission.OrdersCreate);
-  const canManageHalls = useCan(Permission.HallsManage);
+  const canManageHalls = useCan(Permission.AdminManage);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filter = (params.get('filter') as Filter | null) ?? 'all';
-  const { actionsFor, dialogs } = useOrderDialogs();
+  const { actionsFor, lockedName, dialogs } = useOrderDialogs();
 
   const stats = useMemo(() => {
     const all = halls?.flatMap((hall) => hall.tables) ?? [];
@@ -137,6 +137,7 @@ export default function TablesBoardPage() {
                     total={table.order.total}
                     printCount={table.order.precheckCount}
                     footer={table.order.waiter?.fullName ?? 'Без официанта'}
+                    lockedBy={lockedName(table.order.lock?.user ?? null)}
                     actions={actionsFor({
                       id: table.order.id,
                       number: table.order.number,
@@ -145,6 +146,7 @@ export default function TablesBoardPage() {
                       title: table.name,
                       tableId: table.id,
                       waiterId: table.order.waiter?.id ?? null,
+                      lockedBy: table.order.lock?.user ?? null,
                     })}
                   />
                 ) : (

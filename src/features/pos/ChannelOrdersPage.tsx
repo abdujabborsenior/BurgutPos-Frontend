@@ -30,7 +30,7 @@ export default function ChannelOrdersPage() {
   const navigate = useNavigate();
   const canCreate = useCan(Permission.OrdersCreate);
   const { data: shift } = useShiftStatus();
-  const { actionsFor, dialogs } = useOrderDialogs();
+  const { actionsFor, lockedName, dialogs } = useOrderDialogs();
 
   const params: OrderListParams = {
     type: channel.type,
@@ -81,6 +81,7 @@ export default function ChannelOrdersPage() {
               tone={channel.tone}
               printCount={order.precheckCount}
               footer={order.waiter?.fullName ?? order.createdBy?.fullName ?? '—'}
+              lockedBy={lockedName(order.lock?.user ?? null)}
               extra={
                 channel.type === 'DELIVERY' && order.deliveryAddress ? (
                   <span className="mt-0.5 flex max-w-full items-center gap-1 truncate px-2 text-[11px] text-ink-500">
@@ -103,6 +104,7 @@ export default function ChannelOrdersPage() {
                 title: order.customerName ?? `Заказ #${order.number}`,
                 tableId: null,
                 waiterId: order.waiter?.id ?? null,
+                lockedBy: order.lock?.user ?? null,
               })}
             />
           ))}

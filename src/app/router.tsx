@@ -7,8 +7,8 @@ import { Logo } from '@/components/layout/Sidebar';
 import { Spinner } from '@/components/ui';
 import LoginPage from '@/features/auth/LoginPage';
 import { ReportModeProvider } from '@/features/reports/scope/ReportScope';
-import { Permission } from '@/lib/permissions';
-import { hasPermission, useAuthStore } from '@/stores/auth.store';
+import { Permission, SHIFT_READERS } from '@/lib/permissions';
+import { exclusiveMode, hasPermission, useAuthStore } from '@/stores/auth.store';
 
 const page = (loader: () => Promise<{ default: React.ComponentType }>) => lazy(loader);
 
@@ -42,6 +42,10 @@ const PaymentMethodsPage = page(() => import('@/features/settings/PaymentMethods
 const PrintersPage = page(() => import('@/features/settings/PrintersPage'));
 const OrderCheckPage = page(() => import('@/features/settings/OrderCheckPage'));
 const DishCheckPage = page(() => import('@/features/settings/DishCheckPage'));
+const MePage = page(() => import('@/features/me/MePage'));
+const AuditPage = page(() => import('@/features/team/AuditPage'));
+const CashOperationsPage = page(() => import('@/features/finance/CashOperationsPage'));
+const StockQuantitiesPage = page(() => import('@/features/stock/StockQuantitiesPage'));
 
 export function SplashScreen() {
   return (
@@ -72,6 +76,9 @@ function Guard({ permission, mode = 'all', children }: { permission: Permission 
 /** Sends the user to the first area their role can open. */
 function HomeRedirect() {
   const user = useAuthStore((state) => state.user);
+  const exclusive = exclusiveMode(user);
+  if (exclusive === 'dashboard') return <Navigate to="/dashboard" replace />;
+  if (exclusive === 'stock') return <Navigate to="/inventory/quantities" replace />;
   if (hasPermission(user, Permission.PosAccess)) return <Navigate to="/pos/tables" replace />;
   if (hasPermission(user, Permission.DashboardView)) return <Navigate to="/dashboard" replace />;
   for (const group of NAVIGATION) {
@@ -81,6 +88,12 @@ function HomeRedirect() {
     if (target) return <Navigate to={target.to} replace />;
   }
   return <ForbiddenPage />;
+}
+
+/** «Только дашборд» / «Управление остатками»: one screen, nothing else (not even «Я»). */
+function NotExclusive({ children }: { children: ReactNode }) {
+  const user = useAuthStore((state) => state.user);
+  return exclusiveMode(user) ? <ForbiddenPage /> : <>{children}</>;
 }
 
 const guarded = (permission: Permission | Permission[], element: ReactNode, mode: 'all' | 'any' = 'all') => (
@@ -111,7 +124,11 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <HomeRedirect /> },
-      { path: 'dashboard', element: guarded(Permission.DashboardView, <DashboardPage />) },
+      { path: 'me', element: <NotExclusive><MePage /></NotExclusive> },
+      {
+        path: 'dashboard',
+        element: guarded([Permission.DashboardView, Permission.DashboardOnly], <DashboardPage />, 'any'),
+      },
       { path: 'pos', element: <Navigate to="/pos/tables" replace /> },
       { path: 'pos/tables', element: guarded(Permission.PosAccess, <TablesBoardPage />) },
       { path: 'pos/takeaway', element: guarded(Permission.PosAccess, <ChannelOrdersPage key="TAKEAWAY" />) },
@@ -119,12 +136,14 @@ export const router = createBrowserRouter([
       { path: 'pos/hall', element: guarded(Permission.PosAccess, <ChannelOrdersPage key="HALL" />) },
       { path: 'pos/order/new', element: guarded(Permission.OrdersCreate, <OrderScreen key="new" />) },
       { path: 'pos/order/:orderId', element: guarded(Permission.PosAccess, <OrderScreen />) },
-      { path: 'menu/dishes', element: guarded(Permission.MenuView, <DishesPage />) },
-      { path: 'menu/categories', element: guarded(Permission.MenuView, <CategoriesPage />) },
-      { path: 'inventory/balance', element: guarded(Permission.StockView, <BalancePage />) },
-      { path: 'inventory/receipts', element: guarded(Permission.StockView, <ReceiptsPage />) },
-      { path: 'inventory/ingredients', element: guarded(Permission.StockView, <IngredientsPage />) },
-      { path: 'inventory/history', element: guarded(Permission.StockView, <HistoryPage />) },
+      { path: 'menu/dishes', element: guarded(Permission.AdminManage, <DishesPage />) },
+      { path: 'menu/categories', element: guarded(Permission.AdminManage, <CategoriesPage />) },
+      { path: 'inventory/balance', element: guarded(Permission.StockManage, <BalancePage />) },
+      { path: 'inventory/receipts', element: guarded(Permission.StockManage, <ReceiptsPage />) },
+      { path: 'inventory/ingredients', element: guarded(Permission.StockManage, <IngredientsPage />) },
+      { path: 'inventory/history', element: guarded(Permission.StockManage, <HistoryPage />) },
+      { path: 'inventory/quantities', element: guarded(Permission.StockQuantities, <StockQuantitiesPage />) },
+      { path: 'finance/operations', element: guarded(Permission.FinanceManage, <CashOperationsPage />) },
       { path: 'reports', element: <Navigate to="/reports/summary" replace /> },
       { path: 'reports/summary', element: guarded(Permission.ReportsView, <SummaryReportPage />) },
       { path: 'reports/orders', element: guarded(Permission.ReportsView, <OrdersReportPage />) },
@@ -135,7 +154,7 @@ export const router = createBrowserRouter([
       { path: 'reports/dishes', element: guarded(Permission.ReportsView, <DishesReportPage />) },
       { path: 'reports/categories', element: guarded(Permission.ReportsView, <CategoriesReportPage />) },
       { path: 'reports/cancellations', element: guarded(Permission.ReportsView, <CancellationsReportPage />) },
-      { path: 'shifts', element: guarded(Permission.ShiftsView, <ShiftsPage />) },
+      { path: 'shifts', element: guarded(SHIFT_READERS, <ShiftsPage />, 'any') },
       // Kept so older links and bookmarks still land somewhere sensible.
       { path: 'shifts/current', element: <Navigate to="/shifts" replace /> },
       { path: 'shifts/history', element: <Navigate to="/shifts" replace /> },
@@ -144,14 +163,15 @@ export const router = createBrowserRouter([
         path: `shifts/reports/${path}`,
         element: guarded(Permission.ReportsView, <ReportModeProvider mode="shift">{element}</ReportModeProvider>),
       })),
-      { path: 'team/employees', element: guarded(Permission.TeamView, <EmployeesPage />) },
-      { path: 'team/roles', element: guarded(Permission.TeamView, <RolesPage />) },
-      { path: 'team/login-history', element: guarded(Permission.TeamView, <LoginHistoryPage />) },
-      { path: 'halls/halls', element: guarded(Permission.HallsManage, <HallsPage />) },
-      { path: 'halls/tables', element: guarded(Permission.HallsManage, <TablesAdminPage />) },
+      { path: 'team/employees', element: guarded(Permission.AdminManage, <EmployeesPage />) },
+      { path: 'team/roles', element: guarded(Permission.RolesManage, <RolesPage />) },
+      { path: 'team/login-history', element: guarded(Permission.AuditView, <LoginHistoryPage />) },
+      { path: 'team/audit', element: guarded(Permission.AuditView, <AuditPage />) },
+      { path: 'halls/halls', element: guarded(Permission.AdminManage, <HallsPage />) },
+      { path: 'halls/tables', element: guarded(Permission.AdminManage, <TablesAdminPage />) },
       { path: 'settings/general', element: guarded(Permission.SettingsManage, <GeneralSettingsPage />) },
       { path: 'settings/payment-methods', element: guarded(Permission.SettingsManage, <PaymentMethodsPage />) },
-      { path: 'settings/printers', element: guarded(Permission.SettingsManage, <PrintersPage />) },
+      { path: 'settings/printers', element: guarded(Permission.AdminManage, <PrintersPage />) },
       { path: 'settings/order-check', element: guarded(Permission.SettingsManage, <OrderCheckPage />) },
       { path: 'settings/dish-check', element: guarded(Permission.SettingsManage, <DishCheckPage />) },
       { path: '*', element: <NotFoundPage /> },

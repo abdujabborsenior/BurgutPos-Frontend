@@ -35,18 +35,18 @@ type FormValues = z.output<Schema>;
 
 const COPY: Record<CashOperationType, { title: string; description: string; placeholder: string; submit: string; done: string }> = {
   IN: {
-    title: 'Внесение наличных',
+    title: 'Приход наличных',
     description: 'Наличные, добавленные в кассу в течение смены.',
     placeholder: 'Например: размен из сейфа',
-    submit: 'Внести',
-    done: 'Внесение проведено',
+    submit: 'Провести приход',
+    done: 'Приход проведён',
   },
   OUT: {
-    title: 'Изъятие наличных',
-    description: 'Наличные, изъятые из кассы в течение смены.',
+    title: 'Расход наличных',
+    description: 'Наличные, выданные из кассы в течение смены.',
     placeholder: 'Например: инкассация, оплата поставщику',
-    submit: 'Изъять',
-    done: 'Изъятие проведено',
+    submit: 'Провести расход',
+    done: 'Расход проведён',
   },
 };
 
@@ -139,7 +139,7 @@ export function CashOperationModal({
               hint={
                 withdrawal ? (
                   nothingToWithdraw ? (
-                    'В кассе нет наличных для изъятия'
+                    'В кассе нет наличных для расхода'
                   ) : (
                     <span className="flex flex-wrap items-center gap-x-2">
                       <span>

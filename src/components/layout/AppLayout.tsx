@@ -1,8 +1,9 @@
 import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import { Suspense } from 'react';
-import { Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { PageSpinner } from '@/components/ui';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
+import { useExclusiveMode } from '@/stores/auth.store';
 import { useUiStore } from '@/stores/ui.store';
 import { Sidebar } from './Sidebar';
 import { useNavigationGroups } from './useNavigationGroups';
@@ -13,6 +14,13 @@ export function AppLayout() {
   const setMobileSidebar = useUiStore((state) => state.setMobileSidebar);
   // Roles without any back-office section (e.g. waiters) get a full-width POS.
   const hasNavigation = useNavigationGroups().length > 0;
+  const exclusive = useExclusiveMode();
+  const location = useLocation();
+
+  // «Только дашборд»: the dashboard and nothing else — no menu, no other page.
+  if (exclusive === 'dashboard' && location.pathname !== '/dashboard') {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden bg-ink-50">

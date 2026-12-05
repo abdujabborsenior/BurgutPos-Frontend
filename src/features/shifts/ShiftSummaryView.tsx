@@ -242,12 +242,12 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
               <CashRow label="Начало смены" value={formatMoney(cash.opening)} />
               <CashRow label="Наличные оплаты" value={formatSignedMoney(cash.payments)} />
               <CashRow
-                label="Внесения"
+                label="Приход"
                 value={formatSignedMoney(cash.in)}
                 valueClassName={cash.in > 0 ? 'text-success-700' : undefined}
               />
               <CashRow
-                label="Изъятия"
+                label="Расход"
                 value={formatSignedMoney(-cash.out)}
                 valueClassName={cash.out > 0 ? 'text-warning-700' : undefined}
               />
@@ -298,7 +298,7 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
             subtitle={
               shift.cashOperations.length
                 ? `${shift.cashOperations.length} ${plural(shift.cashOperations.length, ['операция', 'операции', 'операций'])} за смену`
-                : 'Внесения и изъятия наличных'
+                : 'Приход и расход наличных'
             }
           />
           <div className="px-5 pt-4 pb-5">
@@ -312,7 +312,7 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
                   compact
                   icon={<ArrowDownUp />}
                   title="Операций не было"
-                  description="Внесения и изъятия наличных за смену появятся здесь."
+                  description="Приход и расход наличных за смену появятся здесь."
                 />
               }
             />

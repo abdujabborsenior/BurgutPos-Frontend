@@ -10,7 +10,9 @@ import {
   MoreHorizontal,
   Percent,
   Plus,
+  LockKeyhole,
   Printer,
+  Repeat,
   RotateCcw,
   Send,
   ShoppingCart,
@@ -28,7 +30,7 @@ import { Badge, Button, DropdownMenu, EmptyState, IconButton, PageSpinner, Selec
 import { cn } from '@/lib/cn';
 import { FRACTIONAL_DISH_UNITS, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatDuration, formatMoney, formatShortDateTime } from '@/lib/format';
-import { Permission } from '@/lib/permissions';
+import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
 import { printKitchenTickets } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore, useCan } from '@/stores/auth.store';
@@ -38,6 +40,7 @@ import { CartLines, SentLines, TotalsBlock } from './components/OrderLines';
 import { ShiftBanner } from './components/ShiftBanner';
 import { CancelItemModal } from './modals/CancelItemModal';
 import { CancelOrderModal } from './modals/CancelOrderModal';
+import { ChangeTypeModal } from './modals/ChangeTypeModal';
 import { DiscountModal } from './modals/DiscountModal';
 import { OrderInfoFields, OrderInfoModal } from './modals/OrderInfoModal';
 import { emptyOrderInfo, orderInfoSchema, type OrderInfoValues } from './modals/orderInfo';
@@ -45,6 +48,7 @@ import { PaymentModal } from './modals/PaymentModal';
 import { QuantityModal, type QuantityRequest } from './modals/QuantityModal';
 import { TransferModal, type TransferTarget } from './modals/TransferModal';
 import { useOrderActions } from './useOrderActions';
+import { useOrderLock } from './useOrderLock';
 import { useReopenOrder } from './useReopenOrder';
 import { useBoard, usePosMenu, useSettings, useShiftStatus, useWaiters } from './usePosData';
 import { usePrintOrder } from './usePrintOrder';
@@ -205,7 +209,7 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
   const queryClient = useQueryClient();
   const me = useAuthStore((state) => state.user);
   const canManageAll = useCan(Permission.OrdersManageAll);
-  const iServe = Boolean(me && !me.isSuperadmin && me.permissions.includes(Permission.OrdersServe));
+  const iServe = Boolean(me && !me.isSuperadmin && me.permissions.includes(WAITER_PERMISSION));
   const { data: settings } = useSettings();
   const { data: shift } = useShiftStatus();
   const board = useBoard();
@@ -386,21 +390,30 @@ function OpenOrder({ order }: { order: OrderDetail }) {
   const cart = useCart(cartKeyForOrder(order.id), settings?.allowNegativeStock ?? false);
   const { precheck } = useOrderActions();
 
-  const canCreate = useCan(Permission.OrdersCreate);
+  const canEdit = useCan(Permission.OrdersEdit);
   const canManageAll = useCan(Permission.OrdersManageAll);
+  const canUnlock = useCan(Permission.TablesUnlock);
   const owns = order.waiter?.id === me?.id || (!order.waiter && order.createdBy?.id === me?.id);
   const canModify = canManageAll || owns;
-  const canCancelItems = useCan(Permission.OrdersCancelItems) && canModify;
-  const canCancel = useCan(Permission.OrdersCancel) && canModify;
-  const canTransfer = useCan(Permission.OrdersTransfer) && canModify;
-  const canDiscount = useCan(Permission.OrdersDiscount) && canModify;
-  const canPay = useCan(Permission.OrdersPay) && canModify;
-  const editable = canCreate && canModify;
+  // «Блокировка стола»: while a colleague has the order open, it is read-only here.
+  const lock = useOrderLock(order.id, canModify);
+  const lockedOut = lock.state.status === 'locked';
+  const active = canModify && !lockedOut;
+  const canCancelItems = useCan(Permission.OrdersCancelItems) && active;
+  const canCancel = useCan(Permission.OrdersCancel) && active;
+  const canMoveTable = useCan(Permission.OrdersTransfer) && order.type === 'TABLE';
+  const canTransfer = (canMoveTable || canManageAll) && active;
+  const canChangeType = useCan(Permission.OrdersChangeType) && active;
+  const canDiscount = useCan(Permission.OrdersDiscount) && active;
+  const canPay = useCan(Permission.OrdersPay) && active;
+  const canPrint = useCan(Permission.OrdersPrint);
+  const editable = canEdit && active;
 
   const [cancelItem, setCancelItem] = useState<OrderItemView | null>(null);
   const [cancelOrder, setCancelOrder] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [transfer, setTransfer] = useState<TransferTarget | null>(null);
+  const [typeOpen, setTypeOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [paying, setPaying] = useState(false);
 
@@ -443,11 +456,33 @@ function OpenOrder({ order }: { order: OrderDetail }) {
           />
         ) : (
           <section className="flex flex-1 items-center justify-center rounded-2xl border border-ink-150/80 bg-white shadow-card">
-            <EmptyState
-              icon={<ChefHat />}
-              title="Только просмотр"
-              description={canCreate ? 'Это заказ другого официанта.' : 'У вашей роли нет права добавлять блюда.'}
-            />
+            {lockedOut ? (
+              <EmptyState
+                icon={<LockKeyhole />}
+                title="Стол заблокирован"
+                description={lock.state.status === 'locked' ? lock.state.message : undefined}
+                action={
+                  canUnlock && (
+                    <Button
+                      variant="secondary"
+                      leftIcon={<LockKeyhole className="size-4" />}
+                      loading={lock.takeOver.isPending}
+                      onClick={() => lock.takeOver.mutate()}
+                    >
+                      Снять блокировку
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<ChefHat />}
+                title="Только просмотр"
+                description={
+                  !canModify ? 'Это заказ другого официанта.' : 'У вашей роли нет права изменять заказы («Заказы»).'
+                }
+              />
+            )}
           </section>
         )}
 
@@ -468,12 +503,13 @@ function OpenOrder({ order }: { order: OrderDetail }) {
                 items={[
                   { label: 'Скидка', icon: <Percent />, onClick: () => setDiscountOpen(true), hidden: !canDiscount },
                   {
-                    label: order.type === 'TABLE' ? 'Перенести / официант' : 'Сменить официанта',
+                    label: canMoveTable && canManageAll ? 'Перенести / официант' : canMoveTable ? 'Сменить стол' : 'Сменить официанта',
                     icon: <ArrowLeftRight />,
                     onClick: () =>
                       setTransfer({ id: order.id, number: order.number, type: order.type, tableId: order.table?.id ?? null, waiterId: order.waiter?.id ?? null, title: orderTitle(order) }),
                     hidden: !canTransfer,
                   },
+                  { label: 'Сменить тип заказа', icon: <Repeat />, onClick: () => setTypeOpen(true), hidden: !canChangeType },
                   { label: 'Данные заказа', icon: <ClipboardEdit />, onClick: () => setInfoOpen(true), hidden: !editable },
                   { label: 'Печать для кухни', icon: <ChefHat />, onClick: () => printKitchenTickets(order, settings, undefined, { completedBy: me?.fullName }), hidden: activeItems.length === 0 },
                   { label: 'Отменить заказ', icon: <Ban />, onClick: () => setCancelOrder(true), danger: true, separatorBefore: true, hidden: !canCancel },
@@ -490,6 +526,11 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             {order.precheckAt && (
               <Badge tone="warning" size="sm" dot>
                 Счёт выдан {formatShortDateTime(order.precheckAt)}
+              </Badge>
+            )}
+            {lockedOut && order.lock && (
+              <Badge tone="warning" size="sm">
+                <LockKeyhole className="size-3" /> Открыт: {order.lock.user.fullName}
               </Badge>
             )}
             {order.customerPhone && <Badge size="sm">{order.customerPhone}</Badge>}
@@ -535,17 +576,19 @@ function OpenOrder({ order }: { order: OrderDetail }) {
                 Отправить · {formatMoney(cart.subtotal)}
               </Button>
             ) : (
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  leftIcon={<Printer className="size-[18px]" />}
-                  disabled={activeItems.length === 0 || !canModify}
-                  loading={precheck.isPending}
-                  onClick={() => precheck.mutate(order.id)}
-                >
-                  Счёт
-                </Button>
+              <div className={cn('mt-4 grid gap-2.5', canPrint ? 'grid-cols-2' : 'grid-cols-1')}>
+                {canPrint && (
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    leftIcon={<Printer className="size-[18px]" />}
+                    disabled={activeItems.length === 0 || !active}
+                    loading={precheck.isPending}
+                    onClick={() => precheck.mutate(order.id)}
+                  >
+                    Счёт
+                  </Button>
+                )}
                 {canPay ? (
                   <Button
                     size="lg"
@@ -590,6 +633,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
         }}
       />
       <OrderInfoModal order={infoOpen ? order : null} onClose={() => setInfoOpen(false)} onSaved={store} />
+      <ChangeTypeModal order={typeOpen ? order : null} onClose={() => setTypeOpen(false)} onChanged={store} />
       <PaymentModal
         orderId={paying ? order.id : null}
         onClose={() => setPaying(false)}
@@ -614,7 +658,8 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
   const back = backPath(order.type);
   const tone = order.status === 'PAID' ? 'success' : order.status === 'CANCELLED' ? 'danger' : 'neutral';
   const active = order.items.filter((item) => item.status === 'ACTIVE');
-  const canReopen = useCan(Permission.OrdersReopen) && order.status === 'PAID';
+  const canReopen = useCan(Permission.OrdersReopen) && (order.status === 'PAID' || order.status === 'CANCELLED');
+  const canPrint = useCan(Permission.OrdersPrint);
   const { reopen, pendingId } = useReopenOrder();
 
   return (
@@ -646,7 +691,7 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
             Восстановить
           </Button>
         )}
-        {order.status === 'PAID' && (
+        {order.status === 'PAID' && canPrint && (
           <Button variant="secondary" leftIcon={<Printer className="size-4" />} onClick={() => void printing.receipt(order, me?.fullName)}>
             Печать чека
           </Button>

@@ -37,6 +37,8 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 export default function DishesPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({
     sortBy: 'createdAt',
     sortOrder: 'DESC',
@@ -46,7 +48,7 @@ export default function DishesPage() {
   const categoryId = list.filters.category ? Number(list.filters.category) : undefined;
   const printerId = list.filters.printer ? Number(list.filters.printer) : undefined;
   const availability = list.filters.available;
-  const canManage = useCan(Permission.MenuManage);
+  const canManage = useCan(Permission.AdminManage);
   const canStock = useCan(Permission.StockManage);
   const confirm = useConfirm();
   const [formOpen, setFormOpen] = useState(false);
@@ -301,22 +303,24 @@ export default function DishesPage() {
                       variant="brand"
                       onClick={() => action.mutate({ kind: 'restore', dish: row })}
                     />
-                    <IconButton
-                      label="Удалить навсегда"
-                      icon={<Trash2 />}
-                      size="sm"
-                      className={DANGER_ICON}
-                      onClick={async () => {
-                        const ok = await confirm({
-                          title: `Удалить «${row.name}» навсегда?`,
-                          description:
-                            'Удалить можно только блюдо без продаж и приходов. Действие необратимо.',
-                          confirmText: 'Удалить',
-                          tone: 'danger',
-                        });
-                        if (ok) action.mutate({ kind: 'delete', dish: row });
-                      }}
-                    />
+                    {canPurge && (
+                      <IconButton
+                        label="Удалить навсегда"
+                        icon={<Trash2 />}
+                        size="sm"
+                        className={DANGER_ICON}
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `Удалить «${row.name}» навсегда?`,
+                            description:
+                              'Удалить можно только блюдо без продаж и приходов. Действие необратимо.',
+                            confirmText: 'Удалить',
+                            tone: 'danger',
+                          });
+                          if (ok) action.mutate({ kind: 'delete', dish: row });
+                        }}
+                      />
+                    )}
                   </>
                 )}
               </div>

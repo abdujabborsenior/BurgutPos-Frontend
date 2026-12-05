@@ -8,7 +8,9 @@ import type { OrderDetail } from '@/api/types';
 import { Button, EmptyState, Modal, PageSpinner, Segmented, Select, useConfirm } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
+import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
+import { useCan } from '@/stores/auth.store';
 import { useBoard, useWaiters } from '../usePosData';
 
 export interface TransferTarget {
@@ -22,8 +24,10 @@ export interface TransferTarget {
 }
 
 function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updated: OrderDetail) => void }) {
-  const isTable = order.type === 'TABLE';
-  const [tab, setTab] = useState<'table' | 'waiter'>(isTable ? 'table' : 'waiter');
+  // «Сменить стол» moves the order; another waiter is «Управление чужими столами».
+  const canMove = useCan(Permission.OrdersTransfer) && order.type === 'TABLE';
+  const canAssign = useCan(Permission.OrdersManageAll);
+  const [tab, setTab] = useState<'table' | 'waiter'>(canMove ? 'table' : 'waiter');
   const [waiterId, setWaiterId] = useState<number | null>(order.waiterId);
   const board = useBoard();
   const waiters = useWaiters();
@@ -54,7 +58,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
 
   return (
     <div className="flex flex-col gap-5">
-      {isTable && (
+      {canMove && canAssign && (
         <Segmented
           value={tab}
           onChange={setTab}
@@ -129,7 +133,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
       ) : waiters.isLoading ? (
         <PageSpinner />
       ) : !waiters.data?.length ? (
-        <EmptyState compact title="Нет официантов" description="Назначьте сотрудникам роль с правом «Официант»." />
+        <EmptyState compact title="Нет официантов" description="Назначьте сотрудникам роль с правом «Создание заказа»." />
       ) : (
         <div className="flex flex-col gap-4">
           <Select

@@ -43,6 +43,8 @@ const SUCCESS: Record<EmployeeAction, (name: string) => string> = {
 };
 
 export default function EmployeesPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({
     sortBy: 'fullName',
     sortOrder: 'ASC',
@@ -50,7 +52,7 @@ export default function EmployeesPage() {
   });
   const status = list.filters.status as ArchiveStatus;
   const roleId = list.filters.role === 'all' ? undefined : Number(list.filters.role) || undefined;
-  const canManage = useCan(Permission.TeamManage);
+  const canManage = useCan(Permission.AdminManage);
   const meId = useAuthStore((state) => state.user?.id);
   const confirm = useConfirm();
   const [editing, setEditing] = useState<UserView | null>(null);
@@ -265,14 +267,16 @@ export default function EmployeesPage() {
                         variant="brand"
                         onClick={() => void askActivate(row)}
                       />
-                      <IconButton
-                        label="Удалить навсегда"
-                        icon={<Trash2 />}
-                        size="sm"
-                        className={DANGER_ICON}
-                        disabled={self}
-                        onClick={() => void askDelete(row)}
-                      />
+                      {canPurge && (
+                        <IconButton
+                          label="Удалить навсегда"
+                          icon={<Trash2 />}
+                          size="sm"
+                          className={DANGER_ICON}
+                          disabled={self}
+                          onClick={() => void askDelete(row)}
+                        />
+                      )}
                     </>
                   )}
                 </div>

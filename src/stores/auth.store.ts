@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Profile } from '@/api/types';
-import type { Permission } from '@/lib/permissions';
+import { Permission } from '@/lib/permissions';
 
 export type AuthStatus = 'checking' | 'authenticated' | 'anonymous';
 
@@ -35,4 +35,20 @@ export function useCan(permission: Permission | Permission[], mode: 'all' | 'any
   return mode === 'all'
     ? list.every((item) => hasPermission(user, item))
     : list.some((item) => hasPermission(user, item));
+}
+
+/**
+ * A role made of one exclusive permission: «Только дашборд» opens the
+ * dashboard alone (no menu), «Управление остатками» — the stock counts alone.
+ * The superadmin holds everything and is never in such a mode.
+ */
+export function exclusiveMode(user: Profile | null): 'dashboard' | 'stock' | null {
+  if (!user || user.isSuperadmin) return null;
+  if (user.permissions.includes(Permission.DashboardOnly)) return 'dashboard';
+  if (user.permissions.includes(Permission.StockQuantities)) return 'stock';
+  return null;
+}
+
+export function useExclusiveMode() {
+  return exclusiveMode(useAuthStore((state) => state.user));
 }

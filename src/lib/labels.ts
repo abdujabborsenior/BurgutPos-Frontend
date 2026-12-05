@@ -84,6 +84,6 @@ export const SHIFT_STATUS_LABELS: Record<ShiftStatus, string> = {
 };
 
 export const CASH_OPERATION_LABELS: Record<CashOperationType, string> = {
-  IN: 'Внесение',
-  OUT: 'Изъятие',
+  IN: 'Приход',
+  OUT: 'Расход',
 };

@@ -118,10 +118,13 @@ export interface RoleView {
   updatedAt: string;
 }
 
-export interface PermissionGroup {
-  key: string;
+/** One switch of the role editor. */
+export interface PermissionInfo {
+  key: Permission;
   label: string;
-  permissions: { key: Permission; label: string; description: string }[];
+  description: string;
+  /** «Несовместимо с другими правами — выбирается отдельно». */
+  exclusive: boolean;
 }
 
 export interface PresenceUser {
@@ -451,6 +454,12 @@ export interface ShiftListRow {
 
 // ─────────────────────────────── Orders ───────────────────────────────
 
+/** «Блокировка стола»: who has the order open for editing right now (live locks only). */
+export interface OrderLock {
+  user: UserRef;
+  lockedAt: string;
+}
+
 export interface BoardOrder {
   id: number;
   /** Daily order number shown to people (#412). */
@@ -463,6 +472,7 @@ export interface BoardOrder {
   /** How many times the bill was printed for this order. */
   precheckCount: number;
   waiter: UserRef | null;
+  lock: OrderLock | null;
 }
 
 export interface BoardTable {
@@ -509,6 +519,8 @@ export interface OrderListItem {
   precheckCount: number;
   /** How many times the paid order was returned to work. */
   reopenCount: number;
+  /** Open orders only: who is editing it right now. */
+  lock: OrderLock | null;
   createdAt: string;
   closedAt: string | null;
 }
@@ -629,4 +641,60 @@ export interface DashboardWaiters {
     revenue: number;
     commission: number;
   }[];
+}
+
+// ───────────────────────────── Журнал событий ─────────────────────────────
+
+export interface AuditEventView {
+  id: number;
+  createdAt: string;
+  action: string;
+  actionLabel: string;
+  actor: UserRef | null;
+  actorName: string;
+  entityType: string | null;
+  entityId: number | null;
+  summary: string;
+}
+
+export interface AuditFilters {
+  actions: { value: string; label: string }[];
+  actors: UserRef[];
+}
+
+// ─────────────────────────── Финансы: кассовые операции ───────────────────────────
+
+export interface CashOperationRow {
+  id: number;
+  shiftId: number;
+  type: CashOperationType;
+  amount: number;
+  comment: string;
+  createdAt: string;
+  createdBy: UserRef | null;
+}
+
+export interface CashOperationTotals {
+  in: number;
+  out: number;
+  inCount: number;
+  outCount: number;
+  balance: number;
+}
+
+// ─────────────────────────────── Страница «Я» ───────────────────────────────
+
+export interface MeStats {
+  from: string;
+  to: string;
+  /** The waiter's commission, percent of dine-in sales. */
+  percent: number;
+  canSeeEarnings: boolean;
+  ordersCount: number;
+  revenue: number;
+  averageCheck: number;
+  base: number;
+  /** null — the role does not show earnings. */
+  earnings: number | null;
+  pending: { ordersCount: number; revenue: number; earnings: number | null };
 }

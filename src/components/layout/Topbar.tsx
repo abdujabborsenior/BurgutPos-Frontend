@@ -12,6 +12,7 @@ import {
   RotateCw,
   ShoppingBag,
   Truck,
+  UserRound,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -27,8 +28,8 @@ import { signOut } from '@/features/auth/session';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
-import { Permission } from '@/lib/permissions';
-import { useAuthStore, useCan } from '@/stores/auth.store';
+import { Permission, SHIFT_READERS } from '@/lib/permissions';
+import { useAuthStore, useCan, useExclusiveMode } from '@/stores/auth.store';
 import { usePresenceStore } from '@/stores/presence.store';
 import { useUiStore } from '@/stores/ui.store';
 import { PresenceModal } from './PresenceModal';
@@ -73,7 +74,7 @@ function ChannelTabs() {
 
 function ShiftIndicator() {
   const navigate = useNavigate();
-  const canView = useCan(Permission.ShiftsView);
+  const canView = useCan(SHIFT_READERS, 'any');
   const { data: shift, isLoading } = useQuery({ queryKey: qk.shiftStatus, queryFn: shiftsApi.status, refetchInterval: 120_000 });
   if (isLoading) return null;
   const open = Boolean(shift);
@@ -123,6 +124,7 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const setMobileSidebar = useUiStore((state) => state.setMobileSidebar);
   const canPos = useCan(Permission.PosAccess);
+  const exclusive = useExclusiveMode();
   const queryClient = useQueryClient();
   const fetching = useIsFetching();
   const fullscreen = useFullscreen();
@@ -182,7 +184,7 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
             onClick={() => void fullscreen.toggle()}
           />
         )}
-        <PresenceButton />
+        {!exclusive && <PresenceButton />}
 
         <DropdownMenu
           trigger={
@@ -207,6 +209,12 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
             </button>
           }
           items={[
+            {
+              label: 'Я',
+              icon: <UserRound />,
+              onClick: () => navigate('/me'),
+              hidden: Boolean(exclusive),
+            },
             {
               label: 'Сменить пароль',
               icon: <KeyRound />,

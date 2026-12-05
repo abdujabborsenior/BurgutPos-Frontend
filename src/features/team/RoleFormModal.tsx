@@ -57,9 +57,8 @@ export function RoleFormModal({
 
   const selected = useWatch({ control: form.control, name: 'permissions' });
   const effective = effectivePermissions(selected);
-  const total = catalog ? catalogKeys(catalog).length : 0;
   const ownRole = Boolean(role && me && !me.isSuperadmin && me.role?.id === role.id);
-  const losesTeamAccess = ownRole && !effective.has(Permission.TeamManage);
+  const losesTeamAccess = ownRole && !effective.has(Permission.RolesManage);
 
   const mutation = useMutation({
     mutationFn: (values: FormValues) => {
@@ -84,7 +83,7 @@ export function RoleFormModal({
       open={open}
       onClose={onClose}
       locked={mutation.isPending}
-      size="xl"
+      size="lg"
       icon={<ShieldCheck />}
       title={role ? 'Редактирование роли' : 'Новая роль'}
       description="Роль определяет, какие разделы и действия доступны сотрудникам."
@@ -131,26 +130,18 @@ export function RoleFormModal({
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <p>
-              Это ваша роль. Без права «Управление командой» вы сразу после сохранения потеряете возможность изменять
-              сотрудников и роли.
+              Это ваша роль. Без права «Права доступа» вы сразу после сохранения потеряете возможность изменять
+              роли.
             </p>
           </div>
         )}
 
         <section>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-semibold text-ink-900">Права доступа</h4>
-              <p className="mt-0.5 text-xs text-ink-500">
-                Просмотр включается автоматически вместе с управлением, доступ к кассе — с любым действием над
-                заказами.
-              </p>
-            </div>
-            {catalog && (
-              <span className="text-xs font-medium text-ink-600 tabular">
-                Выбрано {effective.size} из {total}
-              </span>
-            )}
+          <div className="mb-3">
+            <h4 className="text-[15px] font-semibold text-ink-900">Права доступа</h4>
+            <p className="mt-0.5 text-xs text-ink-500">
+              «Столы» включаются автоматически вместе с любым действием над заказами.
+            </p>
           </div>
           {errors.permissions?.message && (
             <p role="alert" className="mb-3 text-xs font-medium text-danger-600">
@@ -173,10 +164,9 @@ export function RoleFormModal({
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-40 rounded-xl" />
-              ))}
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-14 rounded-xl" />
+              <Skeleton className="h-96 rounded-xl" />
             </div>
           )}
         </section>

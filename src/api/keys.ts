@@ -22,6 +22,10 @@ export const qk = {
   userOptions: (permission?: string) => ['users', 'options', permission ?? 'all'] as const,
   roles: () => ['roles', 'list'] as const,
   loginEvents: (params: object) => ['login-events', params] as const,
+  audit: (params: object) => ['audit', 'list', params] as const,
+  auditFilters: ['audit', 'filters'] as const,
+  cashOperations: (params: object) => ['shifts', 'cash-operations', params] as const,
+  meStats: (params: object) => ['me', 'stats', params] as const,
   permissionCatalog: ['roles', 'permissions'] as const,
 
   halls: (status: string) => ['halls', 'list', status] as const,

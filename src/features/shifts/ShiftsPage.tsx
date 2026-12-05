@@ -136,6 +136,7 @@ function CurrentShiftCard({
   onClose: () => void;
 }) {
   const canManage = useCan(Permission.ShiftsManage);
+  const canCash = useCan(Permission.FinanceManage);
 
   if (loading) {
     return (
@@ -201,26 +202,28 @@ function CurrentShiftCard({
                 Отчёты смены
               </Button>
             </Link>
-            {canManage && (
+            {canCash && (
               <>
                 <Button
                   variant="secondary"
                   leftIcon={<ArrowDownToLine className="size-4" />}
                   onClick={() => onCash('IN')}
                 >
-                  Внесение
+                  Приход
                 </Button>
                 <Button
                   variant="secondary"
                   leftIcon={<ArrowUpFromLine className="size-4" />}
                   onClick={() => onCash('OUT')}
                 >
-                  Изъятие
-                </Button>
-                <Button variant="danger" leftIcon={<Lock className="size-4" />} onClick={onClose}>
-                  Закрыть смену
+                  Расход
                 </Button>
               </>
+            )}
+            {canManage && (
+              <Button variant="danger" leftIcon={<Lock className="size-4" />} onClick={onClose}>
+                Закрыть смену
+              </Button>
             )}
           </div>
         </div>

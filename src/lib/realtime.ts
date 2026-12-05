@@ -18,8 +18,8 @@ const SCOPE_KEYS: Record<string, QueryKey[]> = {
   halls: [['halls'], ['tables'], ['pos', 'board']],
   'payment-methods': [['payment-methods']],
   printers: [['printers']],
-  dashboard: [['dashboard'], ['reports']],
-  team: [['users'], ['roles']],
+  dashboard: [['dashboard'], ['reports'], ['me']],
+  team: [['users'], ['roles'], ['audit']],
 };
 
 let socket: Socket | null = null;

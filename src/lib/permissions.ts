@@ -1,27 +1,38 @@
 /** Mirrors the API permission keys (server is the source of truth). */
 export const Permission = {
-  DashboardView: 'dashboard.view',
   PosAccess: 'pos.access',
   OrdersCreate: 'orders.create',
-  OrdersServe: 'orders.serve',
   OrdersManageAll: 'orders.manage_all',
-  OrdersCancelItems: 'orders.cancel_items',
-  OrdersCancel: 'orders.cancel',
+  OrdersPreview: 'orders.preview',
+  TablesUnlock: 'tables.unlock',
   OrdersTransfer: 'orders.transfer',
-  OrdersDiscount: 'orders.discount',
+  OrdersCancel: 'orders.cancel',
+  OrdersChangeType: 'orders.change_type',
+  OrdersPrint: 'orders.print',
   OrdersPay: 'orders.pay',
   OrdersReopen: 'orders.reopen',
-  ShiftsView: 'shifts.view',
-  ShiftsManage: 'shifts.manage',
-  MenuView: 'menu.view',
-  MenuManage: 'menu.manage',
-  StockView: 'stock.view',
-  StockManage: 'stock.manage',
+  OrdersDiscount: 'orders.discount',
+  OrdersCancelItems: 'orders.cancel_items',
+  OrdersEdit: 'orders.edit',
+  AdminManage: 'admin.manage',
+  DashboardView: 'dashboard.view',
   ReportsView: 'reports.view',
-  TeamView: 'team.view',
-  TeamManage: 'team.manage',
-  HallsManage: 'halls.manage',
+  ShiftsManage: 'shifts.manage',
+  AuditView: 'audit.view',
   SettingsManage: 'settings.manage',
+  FinanceManage: 'finance.manage',
+  StockManage: 'stock.manage',
+  RolesManage: 'roles.manage',
+  ManagementAccess: 'management.access',
+  WaiterEarnings: 'waiter.earnings',
+  StockQuantities: 'stock.quantities',
+  DashboardOnly: 'dashboard.only',
 } as const;
 
 export type Permission = (typeof Permission)[keyof typeof Permission];
+
+/** Who can be the waiter of an order: whoever may open one (server: WAITER_PERMISSION). */
+export const WAITER_PERMISSION: Permission = Permission.OrdersCreate;
+
+/** Whoever may look at the shifts page: runs shifts, handles cash or reads reports. */
+export const SHIFT_READERS: Permission[] = [Permission.ShiftsManage, Permission.FinanceManage, Permission.ReportsView];

@@ -26,6 +26,8 @@ import { formatDateTime } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { BulkTablesModal } from './BulkTablesModal';
 import { TableFormModal } from './TableFormModal';
+import { useCan } from '@/stores/auth.store';
+import { Permission } from '@/lib/permissions';
 
 type TableAction = 'archive' | 'restore' | 'delete';
 
@@ -40,6 +42,8 @@ const SUCCESS: Record<TableAction, string> = {
 };
 
 export default function TablesAdminPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({
     sortBy: 'hall',
     sortOrder: 'ASC',
@@ -220,13 +224,15 @@ export default function TablesAdminPage() {
                 variant="brand"
                 onClick={() => action.mutate({ kind: 'restore', table: row })}
               />
-              <IconButton
-                label="Удалить навсегда"
-                icon={<Trash2 />}
-                size="sm"
-                className={DANGER_ICON}
-                onClick={() => void askDelete(row)}
-              />
+              {canPurge && (
+                <IconButton
+                  label="Удалить навсегда"
+                  icon={<Trash2 />}
+                  size="sm"
+                  className={DANGER_ICON}
+                  onClick={() => void askDelete(row)}
+                />
+              )}
             </>
           )}
         </div>

@@ -2,10 +2,12 @@ import { del, get, patch, post } from './http';
 import type {
   ArchiveStatus,
   ListParams,
+  AuditEventView,
+  AuditFilters,
   LoginEventType,
   LoginEventView,
   Paginated,
-  PermissionGroup,
+  PermissionInfo,
   RoleView,
   StatusCounts,
   UserOption,
@@ -54,10 +56,23 @@ export const usersApi = {
 export const rolesApi = {
   /** Every role: roles are not archived (one in use is kept, an unused one is deleted). */
   list: () => get<{ items: RoleView[] }>('/roles'),
-  permissions: () => get<PermissionGroup[]>('/roles/permissions'),
+  permissions: () => get<{ items: PermissionInfo[] }>('/roles/permissions').then((data) => data.items),
   create: (input: RoleInput) => post<RoleView>('/roles', input),
   update: (id: number, input: Partial<RoleInput>) => patch<RoleView>(`/roles/${id}`, input),
   remove: (id: number) => del(`/roles/${id}`),
+};
+
+export interface AuditParams extends ListParams {
+  action?: string;
+  actorId?: number;
+  from?: string;
+  to?: string;
+}
+
+/** Журнал событий. */
+export const auditApi = {
+  list: (params: AuditParams) => get<Paginated<AuditEventView>>('/audit', params),
+  filters: () => get<AuditFilters>('/audit/filters'),
 };
 
 /** История входа. */

@@ -71,6 +71,8 @@ function QuantityCell({ row }: { row: IngredientView }) {
 }
 
 export default function IngredientsPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({ sortBy: 'name', sortOrder: 'ASC', filters: { status: 'active' } });
   // Two tabs as in the reference; an old "all" link falls back to the active list.
   const status: ArchiveStatus = list.filters.status === 'archived' ? 'archived' : 'active';
@@ -240,15 +242,17 @@ export default function IngredientsPage() {
                   disabled={busy(row)}
                   onClick={() => action.mutate({ kind: 'restore', ingredient: row })}
                 />
-                <IconButton
-                  label="Удалить навсегда"
-                  icon={<Trash2 />}
-                  size="sm"
-                  variant="danger"
-                  loading={busy(row) && action.variables?.kind === 'delete'}
-                  disabled={busy(row)}
-                  onClick={() => void askDelete(row)}
-                />
+                {canPurge && (
+                  <IconButton
+                    label="Удалить навсегда"
+                    icon={<Trash2 />}
+                    size="sm"
+                    variant="danger"
+                    loading={busy(row) && action.variables?.kind === 'delete'}
+                    disabled={busy(row)}
+                    onClick={() => void askDelete(row)}
+                  />
+                )}
               </>
             ))}
         </div>

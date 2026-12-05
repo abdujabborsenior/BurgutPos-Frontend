@@ -35,6 +35,8 @@ import { formatMoney } from '@/lib/format';
 import { PAYMENT_TYPE_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
 import { PaymentMethodFormModal } from './PaymentMethodFormModal';
+import { useCan } from '@/stores/auth.store';
+import { Permission } from '@/lib/permissions';
 
 const TYPE_TONES: Record<PaymentMethodType, BadgeTone> = {
   CASH: 'success',
@@ -71,6 +73,8 @@ const SUCCESS: Record<MethodAction, string> = {
 };
 
 export default function PaymentMethodsPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({ filters: { status: 'active' } });
   const status = list.filters.status as ArchiveStatus;
   const confirm = useConfirm();
@@ -214,17 +218,19 @@ export default function PaymentMethodsPage() {
                   variant="brand"
                   onClick={() => action.mutate({ kind: 'restore', method: row })}
                 />
-                <span title={used ? reason : undefined} className="inline-flex">
-                  <IconButton
-                    label="Удалить навсегда"
-                    title={used ? reason : 'Удалить навсегда'}
-                    icon={<Trash2 />}
-                    size="sm"
-                    className={DANGER_ICON}
-                    disabled={used}
-                    onClick={() => void askDelete(row)}
-                  />
-                </span>
+                {canPurge && (
+                  <span title={used ? reason : undefined} className="inline-flex">
+                    <IconButton
+                      label="Удалить навсегда"
+                      title={used ? reason : 'Удалить навсегда'}
+                      icon={<Trash2 />}
+                      size="sm"
+                      className={DANGER_ICON}
+                      disabled={used}
+                      onClick={() => void askDelete(row)}
+                    />
+                  </span>
+                )}
               </>
             )}
           </div>

@@ -42,7 +42,7 @@ export function OrderDetailsModal({
   const order = query.data;
 
   const printing = usePrintOrder();
-  const canBill = useCan(Permission.PosAccess);
+  const canBill = useCan(Permission.OrdersPrint);
   const canReopen = useCan(Permission.OrdersReopen);
   const { reopen, pendingId } = useReopenOrder();
   const print = useMutation({
@@ -72,19 +72,21 @@ export function OrderDetailsModal({
         )
       }
       footer={
-        order && printable ? (
+        order && (printable || (canReopen && order.status === 'CANCELLED')) ? (
           <>
-            <Button
-              variant="secondary"
-              leftIcon={<Printer className="size-4" />}
-              loading={print.isPending}
-              disabled={order.status === 'OPEN' && !canBill}
-              title={order.status === 'OPEN' && !canBill ? 'Счёт печатается на кассе' : undefined}
-              onClick={() => print.mutate(order)}
-            >
-              {order.status === 'PAID' ? 'Печать чека' : 'Печать счёта'}
-            </Button>
-            {canReopen && order.status === 'PAID' && (
+            {printable && (
+              <Button
+                variant="secondary"
+                leftIcon={<Printer className="size-4" />}
+                loading={print.isPending}
+                disabled={!canBill}
+                title={!canBill ? 'Нет права «Печать чека»' : undefined}
+                onClick={() => print.mutate(order)}
+              >
+                {order.status === 'PAID' ? 'Печать чека' : 'Печать счёта'}
+              </Button>
+            )}
+            {canReopen && (order.status === 'PAID' || order.status === 'CANCELLED') && (
               <Button
                 variant="secondary"
                 leftIcon={<RotateCcw className="size-4" />}

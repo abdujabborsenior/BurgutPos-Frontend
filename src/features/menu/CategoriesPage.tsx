@@ -32,13 +32,15 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 export default function CategoriesPage() {
+  /** «Удалить навсегда» — «Управление» (расширенное управление). */
+  const canPurge = useCan(Permission.ManagementAccess);
   const list = useListState({
     sortBy: 'createdAt',
     sortOrder: 'DESC',
     filters: { status: 'active' },
   });
   const status = list.filters.status as ArchiveStatus;
-  const canManage = useCan(Permission.MenuManage);
+  const canManage = useCan(Permission.AdminManage);
   const confirm = useConfirm();
   const [editing, setEditing] = useState<CategoryView | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -189,13 +191,15 @@ export default function CategoriesPage() {
                       variant="brand"
                       onClick={() => action.mutate({ kind: 'restore', category: row })}
                     />
-                    <IconButton
-                      label="Удалить навсегда"
-                      icon={<Trash2 />}
-                      size="sm"
-                      className={DANGER_ICON}
-                      onClick={() => void askDelete(row)}
-                    />
+                    {canPurge && (
+                      <IconButton
+                        label="Удалить навсегда"
+                        icon={<Trash2 />}
+                        size="sm"
+                        className={DANGER_ICON}
+                        onClick={() => void askDelete(row)}
+                      />
+                    )}
                   </>
                 )}
               </div>

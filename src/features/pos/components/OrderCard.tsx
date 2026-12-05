@@ -1,13 +1,14 @@
-import { ArrowLeftRight, Ban, Eye, Lock, Printer } from 'lucide-react';
+import { ArrowLeftRight, Ban, Eye, Lock, LockKeyhole, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { IconButton } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatShortDateTime } from '@/lib/format';
-import { Permission } from '@/lib/permissions';
-import { useCan } from '@/stores/auth.store';
 
+/** What the employee may do with the tile — rights are resolved by the caller. */
 export interface OrderCardActions {
   onOpen: () => void;
+  /** «Просмотр заказа»: the content without opening the order. */
+  onPreview?: () => void;
   onTransfer?: () => void;
   onCancel?: () => void;
   onPay?: () => void;
@@ -42,6 +43,7 @@ export function OrderCard({
   tone = 'occupied',
   printCount = 0,
   extra,
+  lockedBy,
   actions,
 }: {
   title: string;
@@ -54,11 +56,10 @@ export function OrderCard({
   /** How many times the bill was printed — shown on the printer button. */
   printCount?: number;
   extra?: ReactNode;
+  /** «Блокировка стола»: a colleague has the order open right now. */
+  lockedBy?: string | null;
   actions: OrderCardActions;
 }) {
-  const canTransfer = useCan(Permission.OrdersTransfer);
-  const canCancel = useCan(Permission.OrdersCancel);
-  const canPay = useCan(Permission.OrdersPay);
   const colors = TONES[tone];
 
   return (
@@ -85,13 +86,28 @@ export function OrderCard({
         </span>
         <span className="mt-0.5 text-[21px] leading-tight font-bold text-ink-900 tabular">{formatMoney(total)}</span>
         {extra}
+        {lockedBy && (
+          <span
+            className="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning-700"
+            title={`Стол заблокирован: заказ сейчас открыт у сотрудника ${lockedBy}`}
+          >
+            <LockKeyhole className="size-3 shrink-0" />
+            <span className="truncate">{lockedBy}</span>
+          </span>
+        )}
       </button>
       <div className="flex shrink-0 items-center justify-center gap-0.5 pb-1.5">
-        <IconButton label="Открыть заказ" icon={<Eye />} size="sm" className={NEUTRAL} onClick={actions.onOpen} />
-        {actions.onTransfer && canTransfer && (
+        <IconButton
+          label={actions.onPreview ? 'Просмотр заказа' : 'Открыть заказ'}
+          icon={<Eye />}
+          size="sm"
+          className={NEUTRAL}
+          onClick={actions.onPreview ?? actions.onOpen}
+        />
+        {actions.onTransfer && (
           <IconButton label="Перенести" icon={<ArrowLeftRight />} size="sm" className={NEUTRAL} onClick={actions.onTransfer} />
         )}
-        {actions.onCancel && canCancel && (
+        {actions.onCancel && (
           <IconButton
             label="Отменить заказ"
             icon={<Ban />}
@@ -101,7 +117,7 @@ export function OrderCard({
             onClick={actions.onCancel}
           />
         )}
-        {actions.onPay && canPay && (
+        {actions.onPay && (
           <IconButton
             label="Закрыть и оплатить"
             icon={<Lock />}

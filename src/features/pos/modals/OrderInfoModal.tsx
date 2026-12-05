@@ -15,15 +15,6 @@ export function OrderInfoFields({ type, form }: { type: OrderType; form: UseForm
   const { errors } = form.formState;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {type === 'TABLE' || type === 'HALL' ? (
-        <Controller
-          control={form.control}
-          name="guests"
-          render={({ field }) => (
-            <NumericInput label="Гостей" value={field.value} onChange={field.onChange} min={1} max={500} error={errors.guests?.message} />
-          )}
-        />
-      ) : null}
       {type !== 'TABLE' && (
         <Input label="Имя клиента" error={errors.customerName?.message} {...form.register('customerName')} />
       )}
@@ -64,7 +55,6 @@ function OrderInfoForm({ order, onDone, onCancel }: { order: OrderDetail; onDone
   const form = useForm<OrderInfoValues>({
     resolver: zodResolver(orderInfoSchema(order.type)),
     defaultValues: {
-      guests: order.guests,
       customerName: order.customerName ?? '',
       customerPhone: order.customerPhone ?? '',
       deliveryAddress: order.deliveryAddress ?? '',
@@ -75,7 +65,6 @@ function OrderInfoForm({ order, onDone, onCancel }: { order: OrderDetail; onDone
   const mutation = useMutation({
     mutationFn: (values: OrderInfoValues) =>
       ordersApi.update(order.id, {
-        guests: values.guests,
         customerName: values.customerName || null,
         customerPhone: values.customerPhone || null,
         comment: values.comment || null,

@@ -6,10 +6,8 @@ import {
   Ban,
   ChefHat,
   ClipboardEdit,
-  Minus,
   MoreHorizontal,
   Percent,
-  Plus,
   LockKeyhole,
   Printer,
   Repeat,
@@ -34,9 +32,16 @@ import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
 import { printKitchenTickets } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore, useCan } from '@/stores/auth.store';
-import { cartKeyForNew, cartKeyForOrder, EMPTY_CART, useCartStore, type CartLine } from '@/stores/cart.store';
+import {
+  cartKeyForNew,
+  cartKeyForOrder,
+  EMPTY_CART,
+  serviceableSubtotal,
+  useCartStore,
+  type CartLine,
+} from '@/stores/cart.store';
 import { MenuPane } from './components/MenuPane';
-import { CartLines, SentLines, TotalsBlock } from './components/OrderLines';
+import { CartLines, SentLines, TakeawayModeButton, TotalsBlock } from './components/OrderLines';
 import { ShiftBanner } from './components/ShiftBanner';
 import { CancelItemModal } from './modals/CancelItemModal';
 import { CancelOrderModal } from './modals/CancelOrderModal';
@@ -52,8 +57,15 @@ import { useOrderLock } from './useOrderLock';
 import { useReopenOrder } from './useReopenOrder';
 import { useBoard, usePosMenu, useSettings, useShiftStatus, useWaiters } from './usePosData';
 import { usePrintOrder } from './usePrintOrder';
+import { takeOverTable, useTableDraftPresence, useTableDraftStatus } from './useTableDrafts';
 
 const ORDER_TYPES: OrderType[] = ['TABLE', 'TAKEAWAY', 'DELIVERY', 'HALL'];
+/** Orders eaten in the venue: only they have «С собой» lines (no service charge on those). */
+const EAT_IN: OrderType[] = ['TABLE', 'HALL'];
+
+/** «Обслуживание 10%», noting when «С собой» lines are left out of it. */
+const serviceLabel = (percent: number, someTakeaway: boolean) =>
+  `Обслуживание ${percent}%${someTakeaway ? ' · без «С собой»' : ''}`;
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 const backPath = (type: OrderType) =>
@@ -84,6 +96,9 @@ function useCart(cartKey: string, allowNegative: boolean) {
   const setComment = useCartStore((state) => state.setComment);
   const remove = useCartStore((state) => state.remove);
   const clear = useCartStore((state) => state.clear);
+  const takeawayMode = useCartStore((state) => state.takeawayModes[cartKey] === true);
+  const setTakeawayMode = useCartStore((state) => state.setTakeawayMode);
+  const toggleTakeaway = useCartStore((state) => state.toggleTakeaway);
   const { data: menu } = usePosMenu();
   const [quantityRequest, setQuantityRequest] = useState<(QuantityRequest & { onDone: (qty: number) => void }) | null>(null);
 
@@ -94,6 +109,7 @@ function useCart(cartKey: string, allowNegative: boolean) {
     return map;
   }, [lines]);
   const subtotal = round2(lines.reduce((sum, line) => sum + line.price * line.quantity, 0));
+  const serviceable = round2(serviceableSubtotal(lines));
 
   const available = (dishId: number, exceptLine?: CartLine) => {
     const dish = dishes.get(dishId);
@@ -152,6 +168,19 @@ function useCart(cartKey: string, allowNegative: boolean) {
     lines,
     quantities,
     subtotal,
+    /** Lines eaten in the hall — the service charge is counted on them. */
+    serviceable,
+    takeawayMode,
+    setTakeawayMode: (on: boolean) => setTakeawayMode(cartKey, on),
+    toggleTakeaway: (line: CartLine) => toggleTakeaway(cartKey, line.key),
+    /** The lines as the API takes them. */
+    toInput: () =>
+      lines.map((line) => ({
+        dishId: line.dishId,
+        quantity: line.quantity,
+        comment: line.comment || undefined,
+        takeaway: line.takeaway || undefined,
+      })),
     pick,
     changeQuantity,
     editQuantity,
@@ -190,17 +219,23 @@ function PanelHeader({ title, subtitle, back, right }: { title: React.ReactNode;
   );
 }
 
-function EmptyCart() {
+function EmptyCart({ hint = 'Выберите блюда в меню слева — они появятся здесь.' }: { hint?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-10 text-center">
       <span className="flex size-12 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
         <ShoppingCart className="size-6" />
       </span>
       <p className="mt-3 text-sm font-semibold text-ink-700">Заказ пуст</p>
-      <p className="mt-1 max-w-[220px] text-xs text-ink-500">Выберите блюда в меню слева — они появятся здесь.</p>
+      <p className="mt-1 max-w-[220px] text-xs text-ink-500">{hint}</p>
     </div>
   );
 }
+
+/** «Стол занят: Мохидил оформляет…» under the «Стол занят» heading → «Мохидил оформляет…». */
+const takenReason = (message: string) => {
+  const text = message.replace(/^Стол занят:\s*/, '');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 // ─────────────────────────────── New order ───────────────────────────────
 
@@ -209,6 +244,7 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
   const queryClient = useQueryClient();
   const me = useAuthStore((state) => state.user);
   const canManageAll = useCan(Permission.OrdersManageAll);
+  const canUnlock = useCan(Permission.TablesUnlock);
   const iServe = Boolean(me && !me.isSuperadmin && me.permissions.includes(WAITER_PERMISSION));
   const { data: settings } = useSettings();
   const { data: shift } = useShiftStatus();
@@ -218,22 +254,50 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
   const cartKey = cartKeyForNew(type, tableId);
   const cart = useCart(cartKey, settings?.allowNegativeStock ?? false);
   const [waiterId, setWaiterId] = useState<number | null>(iServe ? (me?.id ?? null) : null);
-  const [guests, setGuests] = useState<number | null>(null);
   const form = useForm<OrderInfoValues>({ resolver: zodResolver(orderInfoSchema(type)), defaultValues: emptyOrderInfo });
 
-  let table: (NonNullable<typeof board.data>[number]['tables'][number] & { hallName: string }) | null = null;
+  let table:
+    | (NonNullable<typeof board.data>[number]['tables'][number] & { hallName: string; hallServicePercent: number | null })
+    | null = null;
   for (const hall of board.data ?? []) {
     const found = hall.tables.find((item) => item.id === tableId);
     if (found) {
-      table = { ...found, hallName: hall.name };
+      table = { ...found, hallName: hall.name, hallServicePercent: hall.servicePercent };
       break;
     }
   }
 
-  const servicePercent = settings?.serviceChargeOrderTypes.includes(type) ? settings.serviceChargePercent : 0;
+  // «Стол занят — оформляется заказ»: the table is held while this screen is
+  // open — but only a free table or my own. A screen showing «Стол занят»
+  // waits: it does not snatch the table the moment a colleague's heartbeat is
+  // late; «Снять блокировку стола» is the deliberate way to take it.
+  const draftTableId = type === 'TABLE' ? tableId : null;
+  const draftStatus = useTableDraftStatus(draftTableId);
+  const othersDraft = table?.draft && table.draft.user.id !== me?.id ? table.draft : null;
+  const mayHold = table !== null && !table.order && (!othersDraft || draftStatus?.kind === 'held');
+  useTableDraftPresence(mayHold ? draftTableId : null);
+  const takenMessage =
+    draftStatus?.kind === 'held'
+      ? null
+      : draftStatus?.kind === 'taken'
+        ? draftStatus.message
+        : othersDraft
+          ? `Стол занят: ${othersDraft.user.fullName} оформляет здесь заказ`
+          : null;
+  const takeOver = useMutation({
+    mutationFn: () => takeOverTable(draftTableId as number, cart.lines),
+    onSuccess: () => toast.success('Блокировка стола снята — стол за вами'),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
+  // The same rule as the server: a hall's own percent (0 included) wins.
+  const servicePercent =
+    table?.hallServicePercent ??
+    (settings?.serviceChargeOrderTypes.includes(type) ? settings.serviceChargePercent : 0);
+  const eatIn = EAT_IN.includes(type);
   const watchedFee = useWatch({ control: form.control, name: 'deliveryFee' });
   const deliveryFee = type === 'DELIVERY' ? (watchedFee ?? 0) : 0;
-  const service = round2((cart.subtotal * servicePercent) / 100);
+  const service = round2((cart.serviceable * servicePercent) / 100);
   const total = round2(cart.subtotal + service + deliveryFee);
 
   const create = useMutation({
@@ -242,13 +306,12 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
         type,
         tableId: tableId ?? undefined,
         waiterId: canManageAll ? (waiterId ?? undefined) : undefined,
-        guests: (type === 'TABLE' ? guests : info.guests) ?? undefined,
         customerName: info.customerName || undefined,
         customerPhone: info.customerPhone || undefined,
         deliveryAddress: type === 'DELIVERY' ? info.deliveryAddress : undefined,
         deliveryFee: type === 'DELIVERY' ? (info.deliveryFee ?? 0) : undefined,
         comment: info.comment || undefined,
-        items: cart.lines.map((line) => ({ dishId: line.dishId, quantity: line.quantity, comment: line.comment || undefined })),
+        items: cart.toInput(),
       }),
     onSuccess: ({ order, addedItemIds }) => {
       cart.clear();
@@ -276,18 +339,41 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
     <div className="flex flex-col gap-4 lg:h-[calc(100dvh-108px)]">
       <ShiftBanner />
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-        <MenuPane
-          categories={menu.data}
-          loading={menu.isLoading}
-          cartQuantities={cart.quantities}
-          allowNegative={settings?.allowNegativeStock ?? false}
-          onPick={cart.pick}
-        />
+        {takenMessage ? (
+          <section className="flex flex-1 items-center justify-center rounded-2xl border border-ink-150/80 bg-white shadow-card">
+            <EmptyState
+              icon={<LockKeyhole />}
+              title="Стол занят"
+              description={takenReason(takenMessage)}
+              action={
+                canUnlock && (
+                  <Button
+                    variant="secondary"
+                    leftIcon={<LockKeyhole className="size-4" />}
+                    loading={takeOver.isPending}
+                    onClick={() => takeOver.mutate()}
+                  >
+                    Снять блокировку стола
+                  </Button>
+                )
+              }
+            />
+          </section>
+        ) : (
+          <MenuPane
+            categories={menu.data}
+            loading={menu.isLoading}
+            cartQuantities={cart.quantities}
+            allowNegative={settings?.allowNegativeStock ?? false}
+            onPick={cart.pick}
+          />
+        )}
         <PanelShell>
           <PanelHeader
             back={backPath(type)}
             title={title}
             subtitle={type === 'TABLE' && table ? `${table.hallName} · новый заказ` : 'Позиции ещё не отправлены'}
+            right={eatIn && !takenMessage ? <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} /> : undefined}
           />
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin">
             <div className="flex flex-col gap-4">
@@ -302,16 +388,7 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
                   ]}
                 />
               )}
-              {type === 'TABLE' ? (
-                <div className="flex items-center justify-between rounded-xl border border-ink-150 px-3.5 py-2.5">
-                  <span className="text-[13px] font-medium text-ink-700">Гостей</span>
-                  <div className="flex items-center gap-2">
-                    <IconButton label="Меньше гостей" icon={<Minus />} size="sm" variant="outline" disabled={!guests} onClick={() => setGuests((g) => (g && g > 1 ? g - 1 : null))} />
-                    <span className="w-8 text-center text-[15px] font-bold text-ink-900 tabular">{guests ?? '—'}</span>
-                    <IconButton label="Больше гостей" icon={<Plus />} size="sm" variant="outline" onClick={() => setGuests((g) => Math.min((g ?? 0) + 1, 500))} />
-                  </div>
-                </div>
-              ) : (
+              {type !== 'TABLE' && (
                 <form id="new-order-info" onSubmit={(event) => event.preventDefault()}>
                   <OrderInfoFields type={type} form={form} />
                 </form>
@@ -319,9 +396,16 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
               <div>
                 <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-ink-500 uppercase">Новые позиции</p>
                 {cart.lines.length === 0 ? (
-                  <EmptyCart />
+                  <EmptyCart hint={takenMessage ? 'Пока стол занят, заказ здесь не оформить.' : undefined} />
                 ) : (
-                  <CartLines lines={cart.lines} onQuantity={cart.changeQuantity} onEditQuantity={cart.editQuantity} onComment={cart.comment} onRemove={cart.remove} />
+                  <CartLines
+                    lines={cart.lines}
+                    onQuantity={cart.changeQuantity}
+                    onEditQuantity={cart.editQuantity}
+                    onComment={cart.comment}
+                    onRemove={cart.remove}
+                    onToggleTakeaway={eatIn ? cart.toggleTakeaway : undefined}
+                  />
                 )}
               </div>
             </div>
@@ -330,7 +414,9 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
             <TotalsBlock
               rows={[
                 { label: 'Сумма позиций', value: formatMoney(cart.subtotal) },
-                ...(servicePercent > 0 ? [{ label: `Обслуживание ${servicePercent}%`, value: formatMoney(service) }] : []),
+                ...(servicePercent > 0 && cart.lines.length > 0
+                  ? [{ label: serviceLabel(servicePercent, cart.serviceable < cart.subtotal), value: formatMoney(service) }]
+                  : []),
                 ...(deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(deliveryFee) }] : []),
               ]}
               total={total}
@@ -341,11 +427,11 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
               fullWidth
               className="mt-4"
               leftIcon={<Send className="size-5" />}
-              disabled={cart.lines.length === 0 || !shift}
+              disabled={cart.lines.length === 0 || !shift || Boolean(takenMessage)}
               loading={create.isPending}
               onClick={form.handleSubmit((info) => create.mutate(info), () => toast.error('Заполните данные клиента'))}
             >
-              {shift ? 'Создать заказ' : 'Смена не открыта'}
+              {!shift ? 'Смена не открыта' : takenMessage ? 'Стол занят' : 'Создать заказ'}
             </Button>
           </div>
         </PanelShell>
@@ -421,10 +507,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
 
   const send = useMutation({
     mutationFn: () =>
-      ordersApi.addItems(
-        order.id,
-        cart.lines.map((line) => ({ dishId: line.dishId, quantity: line.quantity, comment: line.comment || undefined })),
-      ),
+      ordersApi.addItems(order.id, cart.toInput()),
     onSuccess: ({ order: updated, addedItemIds }) => {
       cart.clear();
       store(updated);
@@ -498,6 +581,10 @@ function OpenOrder({ order }: { order: OrderDetail }) {
               </>
             }
             right={
+              <div className="flex items-center gap-2">
+              {editable && EAT_IN.includes(order.type) && (
+                <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} />
+              )}
               <DropdownMenu
                 trigger={<IconButton label="Действия с заказом" icon={<MoreHorizontal />} variant="outline" />}
                 items={[
@@ -515,6 +602,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
                   { label: 'Отменить заказ', icon: <Ban />, onClick: () => setCancelOrder(true), danger: true, separatorBefore: true, hidden: !canCancel },
                 ]}
               />
+              </div>
             }
           />
 
@@ -547,7 +635,14 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             {hasCart && (
               <div className="mt-4">
                 <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-brand-800 uppercase">Новые позиции · не отправлены</p>
-                <CartLines lines={cart.lines} onQuantity={cart.changeQuantity} onEditQuantity={cart.editQuantity} onComment={cart.comment} onRemove={cart.remove} />
+                <CartLines
+                  lines={cart.lines}
+                  onQuantity={cart.changeQuantity}
+                  onEditQuantity={cart.editQuantity}
+                  onComment={cart.comment}
+                  onRemove={cart.remove}
+                  onToggleTakeaway={EAT_IN.includes(order.type) ? cart.toggleTakeaway : undefined}
+                />
               </div>
             )}
           </div>
@@ -559,7 +654,9 @@ function OpenOrder({ order }: { order: OrderDetail }) {
                 ...(order.discountAmount > 0
                   ? [{ label: `Скидка${order.discountType === 'PERCENT' ? ` ${order.discountValue}%` : ''}`, value: `−${formatMoney(order.discountAmount)}`, tone: 'danger' as const }]
                   : []),
-                ...(order.serviceAmount > 0 ? [{ label: `Обслуживание ${order.servicePercent}%`, value: formatMoney(order.serviceAmount) }] : []),
+                ...(order.serviceAmount > 0
+                  ? [{ label: serviceLabel(order.servicePercent, activeItems.some((item) => item.takeaway)), value: formatMoney(order.serviceAmount) }]
+                  : []),
                 ...(order.deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }] : []),
               ]}
               total={order.total}

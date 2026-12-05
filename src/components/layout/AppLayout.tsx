@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { PageSpinner } from '@/components/ui';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
+import { TableDraftsSync } from '@/features/pos/useTableDrafts';
 import { useExclusiveMode } from '@/stores/auth.store';
 import { useUiStore } from '@/stores/ui.store';
 import { Sidebar } from './Sidebar';
@@ -24,6 +25,8 @@ export function AppLayout() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-ink-50">
+      {/* «Стол занят — оформляется заказ» follows unsent orders on every page. */}
+      <TableDraftsSync />
       {hasNavigation && (
         <div className="hidden lg:flex">
           <Sidebar />

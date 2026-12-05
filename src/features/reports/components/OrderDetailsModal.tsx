@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import type { OrderDetail, OrderItemView, OrderPrintKind } from '@/api/types';
 import { Badge, Button, Modal, Skeleton } from '@/components/ui';
+import { TakeawayMark } from '@/features/pos/components/OrderLines';
 import { usePrintOrder } from '@/features/pos/usePrintOrder';
 import { useReopenOrder } from '@/features/pos/useReopenOrder';
 import { cn } from '@/lib/cn';
@@ -293,9 +294,13 @@ function ItemRow({ item }: { item: OrderItemView }) {
     <tr className={cn(cancelled && 'bg-danger-50/40')}>
       <td className="px-3 py-2.5">
         <div
-          className={cn('font-medium', cancelled ? 'text-ink-500 line-through' : 'text-ink-900')}
+          className={cn(
+            'flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium',
+            cancelled ? 'text-ink-500 line-through' : 'text-ink-900',
+          )}
         >
           {item.name}
+          {item.takeaway && <TakeawayMark />}
         </div>
         {item.comment && <div className="text-ink-600 mt-0.5 text-xs">«{item.comment}»</div>}
         {/* The date never breaks in the middle: a long name wraps before it. */}

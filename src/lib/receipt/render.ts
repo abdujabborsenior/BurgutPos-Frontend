@@ -81,7 +81,7 @@ function placeOf(order: OrderDetail): string {
   return ORDER_TYPE_LABELS[order.type];
 }
 
-/** Same dish + price + comment are one line on paper. */
+/** Same dish + price + comment (+ «С собой») are one line on paper. */
 function groupLines(items: OrderItemView[]) {
   const groups = new Map<
     string,
@@ -92,11 +92,12 @@ function groupLines(items: OrderItemView[]) {
       quantity: number;
       total: number;
       comment: string | null;
+      takeaway: boolean;
     }
   >();
   for (const item of items) {
     if (item.status !== 'ACTIVE') continue;
-    const key = `${item.dishId}|${item.price}|${item.comment ?? ''}`;
+    const key = `${item.dishId}|${item.price}|${item.comment ?? ''}|${item.takeaway ? 1 : 0}`;
     const group = groups.get(key);
     if (group) {
       group.quantity += item.quantity;
@@ -109,10 +110,20 @@ function groupLines(items: OrderItemView[]) {
         quantity: item.quantity,
         total: item.total,
         comment: item.comment,
+        takeaway: item.takeaway,
       });
     }
   }
   return [...groups.values()];
+}
+
+/** The dish name with what goes under it: the kitchen comment, «с собой». */
+function lineName(item: { name: string; comment: string | null; takeaway: boolean }, takeawayNote: string): string {
+  return (
+    escapeHtml(item.name) +
+    (item.takeaway ? `<div class="note"><b>${takeawayNote}</b></div>` : '') +
+    (item.comment ? `<div class="note">${escapeHtml(item.comment)}</div>` : '')
+  );
 }
 
 export interface OrderCheckOptions {
@@ -155,7 +166,7 @@ export function renderOrderCheck({
     .map(
       (item) => `
       <tr>
-        <td>${escapeHtml(item.name)}${item.comment ? `<div class="note">${escapeHtml(item.comment)}</div>` : ''}</td>
+        <td>${lineName(item, 'с собой')}</td>
         <td>${formatQty(item.quantity)}</td>
         <td>${formatMoney(item.price)}</td>
         <td>${formatMoney(item.total)}</td>
@@ -177,7 +188,9 @@ export function renderOrderCheck({
       ? pair(
           layout,
           'subtotal',
-          `Обслуживание ${formatMoney(order.servicePercent)}%`,
+          `Обслуживание ${formatMoney(order.servicePercent)}%${
+            order.items.some((item) => item.status === 'ACTIVE' && item.takeaway) ? ' (кроме «с собой»)' : ''
+          }`,
           formatMoney(order.serviceAmount),
         )
       : '',
@@ -277,13 +290,18 @@ export function renderDishTicket({
   const stamp = now ?? new Date();
   const title =
     order.type === 'TABLE' && order.table ? order.table.name : ORDER_TYPE_LABELS[order.type];
-  const takeaway = order.type === 'TAKEAWAY' || order.type === 'DELIVERY';
+  // The whole page is packed: a take-away / delivery order, or only «С собой»
+  // lines of an order in the hall. Otherwise each packed line says so itself.
+  const takeaway =
+    order.type === 'TAKEAWAY' ||
+    order.type === 'DELIVERY' ||
+    (items.length > 0 && items.every((item) => item.takeaway));
 
   const rows = items
     .map(
       (item) => `
       <div class="row"${attr(layout, 'items')}>
-        <span>${escapeHtml(item.name)}${item.comment ? `<div class="note">${escapeHtml(item.comment)}</div>` : ''}</span>
+        <span>${lineName({ ...item, takeaway: item.takeaway && !takeaway }, 'С СОБОЙ')}</span>
         <span>${formatQty(item.quantity)}${item.unit === 'PCS' ? '' : ` ${DISH_UNIT_LABELS[item.unit]}`}</span>
       </div>`,
     )

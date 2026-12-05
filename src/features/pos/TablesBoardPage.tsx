@@ -2,15 +2,21 @@ import { LayoutGrid, MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import type { BoardTable } from '@/api/types';
 import { Button, EmptyState, PageSpinner, Segmented, type SegmentItem } from '@/components/ui';
 import { Permission } from '@/lib/permissions';
 import { useAuthStore, useCan } from '@/stores/auth.store';
-import { FreeTableCard, OrderCard } from './components/OrderCard';
+import { DraftTableCard, FreeTableCard, OrderCard } from './components/OrderCard';
 import { useOrderDialogs } from './components/OrderDialogs';
 import { ShiftBanner } from './components/ShiftBanner';
 import { useBoard, useShiftStatus } from './usePosData';
 
 type Filter = 'all' | 'open' | 'mine' | `hall:${number}`;
+
+/** A table someone is placing an order for is taken just like one with an order. */
+const isBusy = (table: BoardTable) => Boolean(table.order ?? table.draft);
+const isMine = (table: BoardTable, meId: number | undefined) =>
+  table.order ? table.order.waiter?.id === meId : table.draft?.user.id === meId;
 
 export default function TablesBoardPage() {
   const { data: halls, isLoading } = useBoard();
@@ -26,9 +32,9 @@ export default function TablesBoardPage() {
   const stats = useMemo(() => {
     const all = halls?.flatMap((hall) => hall.tables) ?? [];
     return {
-      open: all.filter((table) => table.order).length,
-      mine: all.filter((table) => table.order?.waiter?.id === me?.id).length,
-      perHall: new Map(halls?.map((hall) => [hall.id, hall.tables.filter((table) => table.order).length])),
+      open: all.filter(isBusy).length,
+      mine: all.filter((table) => isMine(table, me?.id)).length,
+      perHall: new Map(halls?.map((hall) => [hall.id, hall.tables.filter(isBusy).length])),
     };
   }, [halls, me?.id]);
 
@@ -39,8 +45,8 @@ export default function TablesBoardPage() {
       .map((hall) => ({
         ...hall,
         tables: hall.tables.filter((table) => {
-          if (filter === 'open') return Boolean(table.order);
-          if (filter === 'mine') return table.order?.waiter?.id === me?.id;
+          if (filter === 'open') return isBusy(table);
+          if (filter === 'mine') return isMine(table, me?.id);
           return true;
         }),
       }))
@@ -148,6 +154,16 @@ export default function TablesBoardPage() {
                       waiterId: table.order.waiter?.id ?? null,
                       lockedBy: table.order.lock?.user ?? null,
                     })}
+                  />
+                ) : table.draft ? (
+                  <DraftTableCard
+                    key={table.id}
+                    name={table.name}
+                    itemsCount={table.draft.itemsCount}
+                    total={table.draft.total}
+                    holder={table.draft.user.fullName}
+                    mine={table.draft.user.id === me?.id}
+                    onClick={() => openFreeTable(table.id)}
                   />
                 ) : (
                   <FreeTableCard key={table.id} name={table.name} onClick={() => openFreeTable(table.id)} />

@@ -21,6 +21,7 @@ const item = (
   quantity,
   total: price * quantity,
   comment,
+  takeaway: false,
   status: 'ACTIVE',
   createdAt: SAMPLE_AT.toISOString(),
   createdBy: { id: 1, fullName: 'Озода' },

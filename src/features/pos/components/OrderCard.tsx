@@ -1,8 +1,8 @@
-import { ArrowLeftRight, Ban, Eye, Lock, LockKeyhole, Printer } from 'lucide-react';
+import { ArrowLeftRight, Ban, Eye, Lock, LockKeyhole, PencilLine, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { IconButton } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { formatMoney, formatShortDateTime } from '@/lib/format';
+import { formatMoney, formatShortDateTime, plural } from '@/lib/format';
 
 /** What the employee may do with the tile — rights are resolved by the caller. */
 export interface OrderCardActions {
@@ -143,6 +143,63 @@ export function OrderCard({
         {footer}
       </div>
     </div>
+  );
+}
+
+/** Busy-but-unsent: the occupied green, striped like work in progress. */
+const DRAFT_BAR =
+  'bg-[repeating-linear-gradient(135deg,var(--color-occupied-500)_0_12px,var(--color-occupied-600)_12px_24px)]';
+
+/**
+ * «Стол занят — оформляется заказ»: someone is putting a new order together
+ * for the table and has not sent it yet. It reads as taken from across the
+ * room (the same green), the stripes and «Оформляется» tell it apart from an
+ * order the kitchen already has.
+ */
+export function DraftTableCard({
+  name,
+  itemsCount,
+  total,
+  holder,
+  mine,
+  onClick,
+}: {
+  name: string;
+  itemsCount: number;
+  total: number;
+  holder: string;
+  /** My own unsent order (from this or another device). */
+  mine: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={mine ? 'Продолжить оформление заказа' : `Стол занят: ${holder} оформляет здесь заказ`}
+      className="flex min-h-[156px] flex-col overflow-hidden rounded-2xl bg-white text-left shadow-raised ring-1 ring-occupied-500 transition-transform duration-150 hover:-translate-y-0.5"
+    >
+      <span className={cn('flex h-9 w-full shrink-0 items-center justify-center px-3 text-white', DRAFT_BAR)}>
+        <span className="truncate text-[15px] font-bold tracking-[0.01em] uppercase">{name}</span>
+      </span>
+      <span className="flex w-full flex-1 flex-col items-center justify-center px-2 py-1.5">
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.12em] text-occupied-600 uppercase">
+          <PencilLine className="size-3.5" />
+          Оформляется
+        </span>
+        <span className="mt-0.5 text-[21px] leading-tight font-bold text-ink-900 tabular">
+          {itemsCount > 0 ? formatMoney(total) : '—'}
+        </span>
+        <span className="mt-0.5 text-xs text-ink-500">
+          {itemsCount > 0
+            ? `${itemsCount} ${plural(itemsCount, ['позиция', 'позиции', 'позиций'])} · не отправлен`
+            : 'Позиции ещё не выбраны'}
+        </span>
+      </span>
+      <span className={cn('w-full shrink-0 truncate px-3 py-1 text-center text-[13px] font-semibold text-white', DRAFT_BAR)}>
+        {mine ? `${holder} · вы` : holder}
+      </span>
+    </button>
   );
 }
 

@@ -1,4 +1,4 @@
-import { ChevronDown, MessageSquare, Minus, Plus, Undo2, X } from 'lucide-react';
+import { ChevronDown, MessageSquare, Minus, Plus, ShoppingBag, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { OrderItemView } from '@/api/types';
 import { IconButton } from '@/components/ui';
@@ -6,6 +6,44 @@ import { cn } from '@/lib/cn';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS } from '@/lib/labels';
 import { formatMoney, formatQty, formatTime } from '@/lib/format';
 import type { CartLine } from '@/stores/cart.store';
+
+/** «С собой» on a line: orange, the colour of everything that leaves the venue. */
+export function TakeawayMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-md bg-togo-50 px-1.5 py-0.5 text-[11px] font-semibold text-togo-600 ring-1 ring-togo-500/25',
+        className,
+      )}
+      title="С собой — без обслуживания"
+    >
+      <ShoppingBag className="size-3" />С собой
+    </span>
+  );
+}
+
+/**
+ * «Режим «С собой»» in the corner of the order panel: lines added while it is
+ * on are taken away — no service charge, the kitchen packs them.
+ */
+export function TakeawayModeButton({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      title={on ? 'Выключить режим «С собой»' : 'Включить режим «С собой» (новые позиции)'}
+      className={cn(
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors',
+        on
+          ? 'bg-togo-500 text-white shadow-[0_1px_2px_rgb(18_16_72/0.15)] hover:bg-togo-600'
+          : 'border border-ink-200 bg-white text-ink-800 shadow-[0_1px_2px_rgb(18_16_72/0.05)] hover:border-togo-500/50 hover:text-togo-600',
+      )}
+    >
+      <ShoppingBag className="size-4" />С собой
+    </button>
+  );
+}
 
 export function SentLines({
   items,
@@ -24,7 +62,10 @@ export function SentLines({
       {active.map((item) => (
         <div key={item.id} className="group flex items-start gap-3 border-b border-ink-100 py-2.5 last:border-0">
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] leading-snug font-medium text-ink-900">{item.name}</p>
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[14px] leading-snug font-medium text-ink-900">
+              {item.name}
+              {item.takeaway && <TakeawayMark />}
+            </p>
             <p className="mt-0.5 text-xs text-ink-500 tabular">
               {formatQty(item.quantity)} {DISH_UNIT_LABELS[item.unit]} × {formatMoney(item.price)}
               <span className="text-ink-300"> · </span>
@@ -56,6 +97,7 @@ export function SentLines({
                   <div className="flex justify-between gap-2">
                     <span className="text-ink-500 line-through">
                       {item.name} × {formatQty(item.quantity)}
+                      {item.takeaway ? ' · с собой' : ''}
                     </span>
                     <span className="text-ink-500 line-through tabular">{formatMoney(item.total)}</span>
                   </div>
@@ -109,18 +151,27 @@ export function CartLines({
   onEditQuantity,
   onComment,
   onRemove,
+  onToggleTakeaway,
 }: {
   lines: CartLine[];
   onQuantity: (line: CartLine, quantity: number) => void;
   onEditQuantity: (line: CartLine) => void;
   onComment: (line: CartLine, comment: string) => void;
   onRemove: (line: CartLine) => void;
+  /** Eat-in orders only: a line can be switched to «С собой» and back. */
+  onToggleTakeaway?: (line: CartLine) => void;
 }) {
   const [commenting, setCommenting] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
       {lines.map((line) => (
-        <div key={line.key} className="rounded-xl bg-brand-50/70 p-2.5 ring-1 ring-brand-100">
+        <div
+          key={line.key}
+          className={cn(
+            'rounded-xl p-2.5 ring-1',
+            line.takeaway ? 'bg-togo-50/70 ring-togo-500/20' : 'bg-brand-50/70 ring-brand-100',
+          )}
+        >
           <div className="flex items-center gap-2">
             <p className="min-w-0 flex-1 text-[13.5px] leading-snug font-semibold text-ink-900">{line.name}</p>
             <Stepper line={line} onChange={(quantity) => onQuantity(line, quantity)} onEdit={() => onEditQuantity(line)} />
@@ -153,6 +204,23 @@ export function CartLines({
               >
                 <MessageSquare className="size-3 shrink-0" />
                 <span className="truncate">{line.comment || 'Комментарий'}</span>
+              </button>
+            )}
+            {onToggleTakeaway && (
+              <button
+                type="button"
+                aria-pressed={line.takeaway === true}
+                onClick={() => onToggleTakeaway(line)}
+                title={line.takeaway ? 'Вернуть в зал — с обслуживанием' : 'С собой — без обслуживания'}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors',
+                  line.takeaway
+                    ? 'bg-togo-500 text-white hover:bg-togo-600'
+                    : 'text-ink-400 hover:bg-togo-50 hover:text-togo-600',
+                )}
+              >
+                <ShoppingBag className="size-3" />
+                {line.takeaway ? 'С собой' : <span className="sr-only">С собой</span>}
               </button>
             )}
             <span className="text-[13px] font-semibold text-ink-900 tabular">{formatMoney(line.price * line.quantity)}</span>

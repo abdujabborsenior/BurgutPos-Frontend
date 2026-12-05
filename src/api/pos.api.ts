@@ -1,4 +1,4 @@
-import { del, get, patch, post } from './http';
+import { del, get, patch, post, put } from './http';
 import type {
   BoardHall,
   Counters,
@@ -12,6 +12,7 @@ import type {
   OrderStatus,
   OrderType,
   Paginated,
+  TableDraft,
 } from './types';
 
 export interface OrderListParams extends ListParams {
@@ -55,9 +56,23 @@ export interface ChangeTypeInput {
   deliveryFee?: number;
 }
 
+/** What the unsent order holds, so the board can show it. */
+export interface HoldTableInput {
+  itemsCount: number;
+  subtotal: number;
+  /** Lines without «С собой» — the service charge is counted on them. */
+  serviceableSubtotal: number;
+  /** «Снять блокировку стола»: take the table over from a colleague. */
+  force?: boolean;
+}
+
 export const posApi = {
   board: () => get<BoardHall[]>('/pos/board'),
   counters: () => get<Counters>('/pos/counters'),
+  /** «Стол занят — оформляется заказ»: takes / renews the table for a new order. */
+  holdTable: (tableId: number, input: HoldTableInput) =>
+    put<{ draft: TableDraft }>(`/pos/tables/${tableId}/draft`, input),
+  releaseTable: (tableId: number) => del(`/pos/tables/${tableId}/draft`),
 };
 
 export const ordersApi = {

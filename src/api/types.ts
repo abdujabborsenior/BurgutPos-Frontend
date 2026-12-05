@@ -475,16 +475,32 @@ export interface BoardOrder {
   lock: OrderLock | null;
 }
 
+/**
+ * «Стол занят — оформляется заказ»: someone is putting a new order together
+ * for the table and has not sent it yet.
+ */
+export interface TableDraft {
+  user: UserRef;
+  itemsCount: number;
+  /** What the order would come to, service charge included. */
+  total: number;
+  startedAt: string;
+}
+
 export interface BoardTable {
   id: number;
   name: string;
   seats: number | null;
   order: BoardOrder | null;
+  /** Only while the table has no order. */
+  draft: TableDraft | null;
 }
 
 export interface BoardHall {
   id: number;
   name: string;
+  /** The hall's own service charge; null — the general setting applies. */
+  servicePercent: number | null;
   tables: BoardTable[];
 }
 
@@ -537,6 +553,8 @@ export interface OrderItemView {
   quantity: number;
   total: number;
   comment: string | null;
+  /** Added in «С собой» mode: no service charge, packed by the kitchen. */
+  takeaway: boolean;
   status: OrderItemStatus;
   createdAt: string;
   createdBy: UserRef | null;
@@ -598,6 +616,8 @@ export interface OrderLineInput {
   dishId: number;
   quantity: number;
   comment?: string;
+  /** «С собой»: no service charge on the line, the kitchen packs it. */
+  takeaway?: boolean;
 }
 
 // ─────────────────────────────── Dashboard ───────────────────────────────

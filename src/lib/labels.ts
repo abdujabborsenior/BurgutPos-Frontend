@@ -1,6 +1,7 @@
 import type {
   CashOperationType,
   DishUnit,
+  ExpenseKind,
   IngredientUnit,
   OrderStatus,
   OrderType,
@@ -22,6 +23,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PAID: 'Оплачен',
   CANCELLED: 'Отменён',
   MERGED: 'Объединён',
+  EXPENSE: 'Расход сотрудника',
 };
 
 export const DISH_UNIT_LABELS: Record<DishUnit, string> = {
@@ -86,4 +88,10 @@ export const SHIFT_STATUS_LABELS: Record<ShiftStatus, string> = {
 export const CASH_OPERATION_LABELS: Record<CashOperationType, string> = {
   IN: 'Приход',
   OUT: 'Расход',
+};
+
+export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
+  COMPANY: 'Расход компании',
+  STAFF: 'Расход сотрудника',
+  OWNER: 'Расход шефа',
 };

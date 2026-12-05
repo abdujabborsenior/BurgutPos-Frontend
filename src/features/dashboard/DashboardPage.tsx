@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   Banknote,
+  ChefHat,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Crown,
   Receipt,
   ShoppingBag,
   TrendingUp,
@@ -149,19 +151,26 @@ export default function DashboardPage() {
               <>
                 <ul>
                   {s?.paymentMethods.map((method) => (
-                    <li
-                      key={method.id}
-                      className="border-ink-100 flex items-center justify-between border-b py-2.5 text-sm"
-                    >
-                      <span className="text-ink-700">{method.name}</span>
-                      <span
-                        className={cn(
-                          'tabular font-semibold',
-                          method.amount > 0 ? 'text-ink-900' : 'text-ink-400',
-                        )}
-                      >
-                        {formatMoney(method.amount)}
-                      </span>
+                    <li key={method.id} className="border-ink-100 border-b py-2.5 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink-700">{method.name}</span>
+                        <span
+                          className={cn(
+                            'tabular font-semibold',
+                            method.amount > 0 ? 'text-ink-900' : 'text-ink-400',
+                          )}
+                        >
+                          {formatMoney(method.amount)}
+                        </span>
+                      </div>
+                      {method.ownerMeals > 0 && (
+                        <div className="text-ink-500 mt-0.5 flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-1">
+                            <Crown className="size-3" /> в т.ч. расход шефа
+                          </span>
+                          <span className="tabular">{formatMoney(method.ownerMeals)}</span>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -224,6 +233,38 @@ export default function DashboardPage() {
             hint="По заказам за столами и в зале"
           />
         </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard
+          label={`Расход компании ${dayLabel}`}
+          icon={<Wallet />}
+          value={formatMoney(s?.expenses.company.amount ?? 0)}
+          loading={summary.isLoading}
+          hint={
+            s?.expenses.company.count
+              ? `Наличными ${formatMoney(s.expenses.company.cash)} · картой и онлайн ${formatMoney(s.expenses.company.amount - s.expenses.company.cash)}`
+              : 'Из кассы ничего не выдавалось'
+          }
+        />
+        <StatCard
+          label="Питание сотрудников"
+          icon={<ChefHat />}
+          value={formatMoney(s?.expenses.staff.amount ?? 0)}
+          loading={summary.isLoading}
+          hint={
+            s?.expenses.staff.count
+              ? `${s.expenses.staff.count} ${plural(s.expenses.staff.count, ['раз', 'раза', 'раз'])} · не входит в выручку`
+              : 'Не оформлялось'
+          }
+        />
+        <StatCard
+          label="Расход шефа"
+          icon={<Crown />}
+          value={formatMoney(s?.expenses.owner.amount ?? 0)}
+          loading={summary.isLoading}
+          hint={s?.expenses.owner.count ? 'Учтён в «Наличных» и выдан из кассы' : 'Не оформлялось'}
+        />
       </div>
 
       <Card>

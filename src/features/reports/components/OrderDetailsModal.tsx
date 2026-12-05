@@ -15,6 +15,7 @@ import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, ORDER_TYPE_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
+import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { ORDER_STATUS_VIEW } from './orderStatus';
 
 const PRINT_KIND_LABELS: Record<OrderPrintKind, string> = { PRECHECK: 'Счёт', RECEIPT: 'Чек' };
@@ -44,7 +45,7 @@ export function OrderDetailsModal({
 
   const printing = usePrintOrder();
   const canBill = useCan(Permission.OrdersPrint);
-  const canReopen = useCan(Permission.OrdersReopen);
+  const mayReopen = useCan(Permission.OrdersReopen);
   const { reopen, pendingId } = useReopenOrder();
   const print = useMutation({
     mutationFn: async (target: OrderDetail) => {
@@ -55,6 +56,9 @@ export function OrderDetailsModal({
   });
 
   const status = order ? ORDER_STATUS_VIEW[order.status] : null;
+  // A meal written off to «Расходы» is undone there, not restored here.
+  const liveExpense = order?.expense && !order.expense.cancelled ? order.expense : null;
+  const canReopen = mayReopen && !liveExpense;
   const printable = order?.status === 'PAID' || order?.status === 'OPEN';
 
   return (
@@ -67,6 +71,12 @@ export function OrderDetailsModal({
           <span className="flex flex-wrap items-center gap-2.5">
             Заказ #{order.number}
             <Badge tone={status.tone}>{status.label}</Badge>
+            {liveExpense && (
+              <Badge tone="brand">
+                {liveExpense.kind === 'STAFF' ? 'Питание' : EXPENSE_KIND_LABELS[liveExpense.kind]}
+                {liveExpense.employee ? ` · ${liveExpense.employee.fullName}` : ''}
+              </Badge>
+            )}
           </span>
         ) : (
           'Заказ'

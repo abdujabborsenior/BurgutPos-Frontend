@@ -41,6 +41,7 @@ const STATUS_OPTIONS: SelectOption<OrderStatus | null>[] = [
   { value: 'OPEN', label: 'Ожидает оплаты' },
   { value: 'PAID', label: 'Оплачен' },
   { value: 'CANCELLED', label: 'Отменён' },
+  { value: 'EXPENSE', label: 'Расход сотрудника' },
 ];
 
 const ORDER_TYPES: OrderType[] = ['TABLE', 'TAKEAWAY', 'DELIVERY', 'HALL'];

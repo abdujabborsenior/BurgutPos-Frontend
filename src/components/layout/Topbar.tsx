@@ -1,6 +1,7 @@
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
+  HandCoins,
   KeyRound,
   LayoutGrid,
   LogOut,
@@ -28,7 +29,7 @@ import { signOut } from '@/features/auth/session';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
-import { Permission, SHIFT_READERS } from '@/lib/permissions';
+import { EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
 import { useAuthStore, useCan, useExclusiveMode } from '@/stores/auth.store';
 import { usePresenceStore } from '@/stores/presence.store';
 import { useUiStore } from '@/stores/ui.store';
@@ -42,23 +43,21 @@ const CHANNELS: { type: OrderType; label: string; to: string; icon: React.ReactN
   { type: 'HALL', label: 'Зал', to: '/pos/hall', icon: <UtensilsCrossed /> },
 ];
 
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[13.5px] font-semibold transition-colors duration-150 [&>svg]:size-4',
+    isActive
+      ? 'bg-brand-900 text-white shadow-[0_6px_16px_-8px_rgb(29_26_107/0.9)]'
+      : 'text-ink-600 hover:bg-white hover:text-ink-900 hover:shadow-card',
+  );
+
 function ChannelTabs() {
   const { data } = useQuery({ queryKey: qk.counters, queryFn: posApi.counters, refetchInterval: 60_000 });
+  const canExpenses = useCan(EXPENSE_READERS, 'any');
   return (
     <nav aria-label="Каналы заказов" className="flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-none">
       {CHANNELS.map((channel) => (
-        <NavLink
-          key={channel.type}
-          to={channel.to}
-          className={({ isActive }) =>
-            cn(
-              'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[13.5px] font-semibold transition-colors duration-150 [&>svg]:size-4',
-              isActive
-                ? 'bg-brand-900 text-white shadow-[0_6px_16px_-8px_rgb(29_26_107/0.9)]'
-                : 'text-ink-600 hover:bg-white hover:text-ink-900 hover:shadow-card',
-            )
-          }
-        >
+        <NavLink key={channel.type} to={channel.to} className={tabClass}>
           {({ isActive }) => (
             <>
               {channel.icon}
@@ -68,6 +67,12 @@ function ChannelTabs() {
           )}
         </NavLink>
       ))}
+      {canExpenses && (
+        <NavLink to="/pos/expenses" className={tabClass}>
+          <HandCoins />
+          <span>Расходы</span>
+        </NavLink>
+      )}
     </nav>
   );
 }

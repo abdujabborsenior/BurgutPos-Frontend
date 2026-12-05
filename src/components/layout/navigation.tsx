@@ -151,7 +151,10 @@ export const NAVIGATION: NavGroup[] = [
     key: 'finance',
     label: 'Финансы',
     icon: <Wallet />,
-    children: [{ label: 'Кассовые операции', to: '/finance/operations', permission: Permission.FinanceManage }],
+    children: [
+      { label: 'Кассовые операции', to: '/finance/operations', permission: Permission.FinanceManage },
+      { label: 'Расходы', to: '/pos/expenses', permission: Permission.FinanceManage },
+    ],
   },
   {
     key: 'team',

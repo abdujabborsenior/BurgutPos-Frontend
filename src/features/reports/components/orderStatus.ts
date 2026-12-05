@@ -7,4 +7,5 @@ export const ORDER_STATUS_VIEW: Record<OrderStatus, { label: string; tone: Badge
   PAID: { label: 'Оплачен', tone: 'success' },
   CANCELLED: { label: 'Отменён', tone: 'danger' },
   MERGED: { label: 'Объединён', tone: 'neutral' },
+  EXPENSE: { label: 'Расход сотрудника', tone: 'brand' },
 };

@@ -20,6 +20,7 @@ const SCOPE_KEYS: Record<string, QueryKey[]> = {
   printers: [['printers']],
   dashboard: [['dashboard'], ['reports'], ['me']],
   team: [['users'], ['roles'], ['audit']],
+  expenses: [['expenses'], ['reports'], ['me'], ['dashboard']],
 };
 
 let socket: Socket | null = null;

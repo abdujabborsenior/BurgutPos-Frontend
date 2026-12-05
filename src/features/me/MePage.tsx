@@ -32,6 +32,7 @@ const STATUS_TONE: Record<OrderStatus, 'success' | 'warning' | 'danger' | 'neutr
   OPEN: 'warning',
   CANCELLED: 'danger',
   MERGED: 'neutral',
+  EXPENSE: 'neutral',
 };
 
 const percentLabel = (value: number) => String(Math.round(value * 100) / 100).replace('.', ',');
@@ -156,9 +157,13 @@ export default function MePage() {
             tone="brand"
             value={<span className="text-brand-800">{formatMoney(data.earnings ?? 0)}</span>}
             hint={
-              (data.pending.earnings ?? 0) > 0
-                ? `ещё ${formatMoney(data.pending.earnings ?? 0)} после оплаты открытых заказов`
-                : `${percentLabel(data.percent)}% от продаж в зале без обслуживания`
+              data.expenses.amount > 0
+                ? `Питание −${formatMoney(data.expenses.amount)} · к выплате ${
+                    (data.payout ?? 0) < 0 ? '−' : ''
+                  }${formatMoney(Math.abs(data.payout ?? 0))}`
+                : (data.pending.earnings ?? 0) > 0
+                  ? `ещё ${formatMoney(data.pending.earnings ?? 0)} после оплаты открытых заказов`
+                  : `${percentLabel(data.percent)}% от продаж в зале без обслуживания`
             }
           />
         ) : (

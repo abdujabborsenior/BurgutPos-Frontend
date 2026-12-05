@@ -7,7 +7,7 @@ import { Logo } from '@/components/layout/Sidebar';
 import { Spinner } from '@/components/ui';
 import LoginPage from '@/features/auth/LoginPage';
 import { ReportModeProvider } from '@/features/reports/scope/ReportScope';
-import { Permission, SHIFT_READERS } from '@/lib/permissions';
+import { EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
 import { exclusiveMode, hasPermission, useAuthStore } from '@/stores/auth.store';
 
 const page = (loader: () => Promise<{ default: React.ComponentType }>) => lazy(loader);
@@ -46,6 +46,8 @@ const MePage = page(() => import('@/features/me/MePage'));
 const AuditPage = page(() => import('@/features/team/AuditPage'));
 const CashOperationsPage = page(() => import('@/features/finance/CashOperationsPage'));
 const StockQuantitiesPage = page(() => import('@/features/stock/StockQuantitiesPage'));
+const ExpensesPage = page(() => import('@/features/expenses/ExpensesPage'));
+const ExpenseMealPage = page(() => import('@/features/expenses/ExpenseMealPage'));
 
 export function SplashScreen() {
   return (
@@ -134,6 +136,10 @@ export const router = createBrowserRouter([
       { path: 'pos/takeaway', element: guarded(Permission.PosAccess, <ChannelOrdersPage key="TAKEAWAY" />) },
       { path: 'pos/delivery', element: guarded(Permission.PosAccess, <ChannelOrdersPage key="DELIVERY" />) },
       { path: 'pos/hall', element: guarded(Permission.PosAccess, <ChannelOrdersPage key="HALL" />) },
+      // «Расходы»: the section decides itself what the role may see (see expenses/access.ts).
+      { path: 'pos/expenses', element: guarded(EXPENSE_READERS, <ExpensesPage />, 'any') },
+      { path: 'pos/expenses/:kind', element: guarded(EXPENSE_READERS, <ExpensesPage />, 'any') },
+      { path: 'pos/expenses/:kind/new', element: guarded(EXPENSE_READERS, <ExpenseMealPage />, 'any') },
       { path: 'pos/order/new', element: guarded(Permission.OrdersCreate, <OrderScreen key="new" />) },
       { path: 'pos/order/:orderId', element: guarded(Permission.PosAccess, <OrderScreen />) },
       { path: 'menu/dishes', element: guarded(Permission.AdminManage, <DishesPage />) },

@@ -251,6 +251,11 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
                 value={formatSignedMoney(-cash.out)}
                 valueClassName={cash.out > 0 ? 'text-warning-700' : undefined}
               />
+              <CashRow
+                label="Расходы наличными"
+                value={formatSignedMoney(-cash.expenses)}
+                valueClassName={cash.expenses > 0 ? 'text-warning-700' : undefined}
+              />
               <CashRow label="Ожидается в кассе" value={formatCurrency(cash.expected)} strong />
               {closed && (
                 <>

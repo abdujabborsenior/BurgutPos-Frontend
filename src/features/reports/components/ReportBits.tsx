@@ -15,6 +15,7 @@ const KPI_COLUMNS = {
   3: 'sm:grid-cols-3',
   4: 'sm:grid-cols-2 xl:grid-cols-4',
   5: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
+  7: 'sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7',
 } as const;
 
 /** Row of KPI tiles; dims while it still shows the previous filter's numbers. */

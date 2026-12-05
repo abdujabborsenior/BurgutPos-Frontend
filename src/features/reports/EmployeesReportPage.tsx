@@ -21,6 +21,10 @@ import { useReportScope } from './scope/useReportScope';
 
 type Figure = Exclude<keyof WaiterFigures, 'ordersCount'>;
 
+/** «К выплате» can go below zero (ate more than earned): "−12 970". */
+const formatSignedPayout = (value: number) =>
+  value < 0 ? `−${formatMoney(Math.abs(value))}` : formatMoney(value);
+
 /** Column titles follow the configured rates: "Без 10%", "Доля 6%". */
 function figureTitles(service: number, waiter: number): Record<Figure, string> {
   const s = formatMoney(service);
@@ -60,6 +64,8 @@ export default function EmployeesReportPage() {
       base: (row) => row.base,
       service: (row) => row.service,
       share: (row) => row.share,
+      expenses: (row) => row.expenses,
+      payout: (row) => row.payout,
     },
     defaultSort: { sortBy: 'share', sortOrder: 'DESC' },
   });
@@ -100,6 +106,33 @@ export default function EmployeesReportPage() {
         />
       ),
     })),
+    {
+      key: 'expenses',
+      header: 'Расход',
+      sortKey: 'expenses',
+      cell: (row) =>
+        row.expenses > 0 ? (
+          <span className="text-danger-600 tabular" title={countOf(row.expensesCount, ['раз', 'раза', 'раз'])}>
+            −{formatMoney(row.expenses)}
+          </span>
+        ) : (
+          <span className="text-ink-400 tabular">0</span>
+        ),
+    },
+    {
+      key: 'payout',
+      header: 'К выплате',
+      sortKey: 'payout',
+      cell: (row) => (
+        <StackedValue
+          value={row.payout}
+          pending={row.pending.share}
+          strong
+          tone={row.payout < 0 ? undefined : 'brand'}
+          format={formatSignedPayout}
+        />
+      ),
+    },
   ];
 
   return (
@@ -114,7 +147,7 @@ export default function EmployeesReportPage() {
         }
       />
       {scope.ready && !(query.isError && !data) && (
-        <KpiGrid stale={stale} columns={5}>
+        <KpiGrid stale={stale} columns={7}>
           {FIGURES.map((figure) => (
             <StatCard
               key={figure}
@@ -125,6 +158,28 @@ export default function EmployeesReportPage() {
               hint={totals && <Pending value={totals.pending[figure]} />}
             />
           ))}
+          <StatCard
+            label="Расход"
+            loading={loading}
+            value={
+              totals ? (
+                <span className={totals.expenses > 0 ? 'text-danger-600' : undefined}>
+                  {totals.expenses > 0 ? '−' : ''}
+                  {formatMoney(totals.expenses)}
+                </span>
+              ) : (
+                '—'
+              )
+            }
+            hint="Питание сотрудников"
+          />
+          <StatCard
+            label="К выплате"
+            tone="brand"
+            loading={loading}
+            value={totals ? formatSignedPayout(totals.payout) : '—'}
+            hint={totals && <Pending value={totals.pending.share} />}
+          />
         </KpiGrid>
       )}
       {scope.card()}
@@ -162,8 +217,9 @@ export default function EmployeesReportPage() {
       )}
       <ReportNote>
         База доли — заказы с обслуживанием (за столом) без самого обслуживания: заказы с собой,
-        доставка и зал в неё не входят. Оранжевым — заказы, которые ещё ожидают оплаты. Нажмите на
-        строку, чтобы открыть счета сотрудника.
+        доставка и зал в неё не входят. «Расход» — питание сотрудника за период (Расходы → Расход
+        сотрудника), «К выплате» — доля минус расход. Оранжевым — заказы, которые ещё ожидают
+        оплаты. Нажмите на строку, чтобы открыть счета сотрудника.
       </ReportNote>
       <EmployeeOrdersModal
         target={viewing}

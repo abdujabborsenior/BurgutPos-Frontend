@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   Ban,
   ChefHat,
+  HandCoins,
   ClipboardEdit,
   MoreHorizontal,
   Percent,
@@ -13,34 +14,37 @@ import {
   Repeat,
   RotateCcw,
   Send,
-  ShoppingCart,
   Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { getErrorCode, getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { ordersApi } from '@/api/pos.api';
-import type { OrderDetail, OrderItemView, OrderType, PosDish } from '@/api/types';
-import { Badge, Button, DropdownMenu, EmptyState, IconButton, PageSpinner, Select } from '@/components/ui';
+import type { OrderDetail, OrderItemView, OrderType } from '@/api/types';
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  EmptyState,
+  IconButton,
+  PageSpinner,
+  Select,
+} from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { FRACTIONAL_DISH_UNITS, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS } from '@/lib/labels';
+import { EXPENSE_KIND_LABELS, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatDuration, formatMoney, formatShortDateTime } from '@/lib/format';
 import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
+import { expensesPath } from '@/features/expenses/access';
+import { SettleExpenseModal } from '@/features/expenses/SettleExpenseModal';
 import { printKitchenTickets } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore, useCan } from '@/stores/auth.store';
-import {
-  cartKeyForNew,
-  cartKeyForOrder,
-  EMPTY_CART,
-  serviceableSubtotal,
-  useCartStore,
-  type CartLine,
-} from '@/stores/cart.store';
+import { cartKeyForNew, cartKeyForOrder, useCartStore } from '@/stores/cart.store';
 import { MenuPane } from './components/MenuPane';
+import { EmptyCart, PanelHeader, PanelShell } from './components/OrderPanel';
 import { CartLines, SentLines, TakeawayModeButton, TotalsBlock } from './components/OrderLines';
 import { ShiftBanner } from './components/ShiftBanner';
 import { CancelItemModal } from './modals/CancelItemModal';
@@ -50,8 +54,8 @@ import { DiscountModal } from './modals/DiscountModal';
 import { OrderInfoFields, OrderInfoModal } from './modals/OrderInfoModal';
 import { emptyOrderInfo, orderInfoSchema, type OrderInfoValues } from './modals/orderInfo';
 import { PaymentModal } from './modals/PaymentModal';
-import { QuantityModal, type QuantityRequest } from './modals/QuantityModal';
 import { TransferModal, type TransferTarget } from './modals/TransferModal';
+import { useCart } from './useCart';
 import { useOrderActions } from './useOrderActions';
 import { useOrderLock } from './useOrderLock';
 import { useReopenOrder } from './useReopenOrder';
@@ -69,7 +73,12 @@ const serviceLabel = (percent: number, someTakeaway: boolean) =>
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 const backPath = (type: OrderType) =>
-  ({ TABLE: '/pos/tables', TAKEAWAY: '/pos/takeaway', DELIVERY: '/pos/delivery', HALL: '/pos/hall' })[type];
+  ({
+    TABLE: '/pos/tables',
+    TAKEAWAY: '/pos/takeaway',
+    DELIVERY: '/pos/delivery',
+    HALL: '/pos/hall',
+  })[type];
 
 export default function OrderScreen() {
   const { orderId } = useParams();
@@ -85,150 +94,6 @@ export default function OrderScreen() {
     return <Navigate to="/pos/tables" replace />;
   }
   return <NewOrder key={`${type}-${tableId}`} type={type} tableId={tableId} />;
-}
-
-// ─────────────────────────────── Shared cart logic ───────────────────────────────
-
-function useCart(cartKey: string, allowNegative: boolean) {
-  const lines = useCartStore((state) => state.carts[cartKey] ?? EMPTY_CART);
-  const add = useCartStore((state) => state.add);
-  const setQuantity = useCartStore((state) => state.setQuantity);
-  const setComment = useCartStore((state) => state.setComment);
-  const remove = useCartStore((state) => state.remove);
-  const clear = useCartStore((state) => state.clear);
-  const takeawayMode = useCartStore((state) => state.takeawayModes[cartKey] === true);
-  const setTakeawayMode = useCartStore((state) => state.setTakeawayMode);
-  const toggleTakeaway = useCartStore((state) => state.toggleTakeaway);
-  const { data: menu } = usePosMenu();
-  const [quantityRequest, setQuantityRequest] = useState<(QuantityRequest & { onDone: (qty: number) => void }) | null>(null);
-
-  const dishes = useMemo(() => new Map((menu ?? []).flatMap((c) => c.dishes).map((dish) => [dish.id, dish])), [menu]);
-  const quantities = useMemo(() => {
-    const map = new Map<number, number>();
-    for (const line of lines) map.set(line.dishId, round2((map.get(line.dishId) ?? 0) + line.quantity));
-    return map;
-  }, [lines]);
-  const subtotal = round2(lines.reduce((sum, line) => sum + line.price * line.quantity, 0));
-  const serviceable = round2(serviceableSubtotal(lines));
-
-  const available = (dishId: number, exceptLine?: CartLine) => {
-    const dish = dishes.get(dishId);
-    if (!dish?.trackStock || allowNegative) return Infinity;
-    const inCart = (quantities.get(dishId) ?? 0) - (exceptLine?.quantity ?? 0);
-    return round2(dish.saleQty - inCart);
-  };
-
-  const pick = (dish: PosDish) => {
-    if (FRACTIONAL_DISH_UNITS.includes(dish.unit)) {
-      setQuantityRequest({
-        title: dish.name,
-        unit: dish.unit,
-        price: dish.price,
-        max: Number.isFinite(available(dish.id)) ? available(dish.id) : undefined,
-        onDone: (quantity) => add(cartKey, { dishId: dish.id, name: dish.name, price: dish.price, unit: dish.unit }, quantity),
-      });
-      return;
-    }
-    if (available(dish.id) < 1) {
-      toast.warning(`«${dish.name}»: недостаточно остатка`);
-      return;
-    }
-    add(cartKey, { dishId: dish.id, name: dish.name, price: dish.price, unit: dish.unit }, 1);
-  };
-
-  const changeQuantity = (line: CartLine, quantity: number) => {
-    if (quantity > line.quantity && quantity > available(line.dishId, line)) {
-      toast.warning(`«${line.name}»: недостаточно остатка`);
-      return;
-    }
-    setQuantity(cartKey, line.key, quantity);
-  };
-
-  const editQuantity = (line: CartLine) => {
-    const max = available(line.dishId, line);
-    setQuantityRequest({
-      title: line.name,
-      unit: line.unit,
-      price: line.price,
-      initial: line.quantity,
-      max: Number.isFinite(max) ? max : undefined,
-      onDone: (quantity) => setQuantity(cartKey, line.key, quantity),
-    });
-  };
-
-  const quantityModal = (
-    <QuantityModal
-      request={quantityRequest}
-      onClose={() => setQuantityRequest(null)}
-      onSubmit={(quantity) => quantityRequest?.onDone(quantity)}
-    />
-  );
-
-  return {
-    lines,
-    quantities,
-    subtotal,
-    /** Lines eaten in the hall — the service charge is counted on them. */
-    serviceable,
-    takeawayMode,
-    setTakeawayMode: (on: boolean) => setTakeawayMode(cartKey, on),
-    toggleTakeaway: (line: CartLine) => toggleTakeaway(cartKey, line.key),
-    /** The lines as the API takes them. */
-    toInput: () =>
-      lines.map((line) => ({
-        dishId: line.dishId,
-        quantity: line.quantity,
-        comment: line.comment || undefined,
-        takeaway: line.takeaway || undefined,
-      })),
-    pick,
-    changeQuantity,
-    editQuantity,
-    comment: (line: CartLine, value: string) => setComment(cartKey, line.key, value),
-    remove: (line: CartLine) => remove(cartKey, line.key),
-    clear: () => clear(cartKey),
-    quantityModal,
-  };
-}
-
-function PanelShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <aside
-      className={cn(
-        'flex min-h-0 w-full flex-col rounded-2xl border border-ink-150/80 bg-white shadow-card lg:w-[420px] lg:shrink-0 xl:w-[460px]',
-        className,
-      )}
-    >
-      {children}
-    </aside>
-  );
-}
-
-function PanelHeader({ title, subtitle, back, right }: { title: React.ReactNode; subtitle?: React.ReactNode; back: string; right?: React.ReactNode }) {
-  return (
-    <div className="flex items-start gap-3 border-b border-ink-100 px-5 py-4">
-      <Link to={back} aria-label="Назад" className="mt-0.5 rounded-lg p-1.5 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900">
-        <ArrowLeft className="size-[18px]" />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[17px] font-bold tracking-[-0.01em] text-ink-900 uppercase">{title}</h1>
-        {subtitle && <div className="mt-0.5 text-xs text-ink-500">{subtitle}</div>}
-      </div>
-      {right}
-    </div>
-  );
-}
-
-function EmptyCart({ hint = 'Выберите блюда в меню слева — они появятся здесь.' }: { hint?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
-        <ShoppingCart className="size-6" />
-      </span>
-      <p className="mt-3 text-sm font-semibold text-ink-700">Заказ пуст</p>
-      <p className="mt-1 max-w-[220px] text-xs text-ink-500">{hint}</p>
-    </div>
-  );
 }
 
 /** «Стол занят: Мохидил оформляет…» under the «Стол занят» heading → «Мохидил оформляет…». */
@@ -254,10 +119,16 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
   const cartKey = cartKeyForNew(type, tableId);
   const cart = useCart(cartKey, settings?.allowNegativeStock ?? false);
   const [waiterId, setWaiterId] = useState<number | null>(iServe ? (me?.id ?? null) : null);
-  const form = useForm<OrderInfoValues>({ resolver: zodResolver(orderInfoSchema(type)), defaultValues: emptyOrderInfo });
+  const form = useForm<OrderInfoValues>({
+    resolver: zodResolver(orderInfoSchema(type)),
+    defaultValues: emptyOrderInfo,
+  });
 
   let table:
-    | (NonNullable<typeof board.data>[number]['tables'][number] & { hallName: string; hallServicePercent: number | null })
+    | (NonNullable<typeof board.data>[number]['tables'][number] & {
+        hallName: string;
+        hallServicePercent: number | null;
+      })
     | null = null;
   for (const hall of board.data ?? []) {
     const found = hall.tables.find((item) => item.id === tableId);
@@ -318,7 +189,8 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
       queryClient.setQueryData(qk.order(order.id), order);
       invalidateScopes('board', 'counters', 'orders', 'stock');
       toast.success(`Заказ #${order.number} создан`);
-      if (settings?.autoPrintKitchenTicket) printKitchenTickets(order, settings, addedItemIds, { completedBy: me?.fullName });
+      if (settings?.autoPrintKitchenTicket)
+        printKitchenTickets(order, settings, addedItemIds, { completedBy: me?.fullName });
       navigate(`/pos/order/${order.id}`, { replace: true });
     },
     onError: (error) => {
@@ -329,18 +201,30 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
   });
 
   if (type === 'TABLE' && board.data && !table) {
-    return <EmptyState className="min-h-[60vh]" title="Стол не найден" description="Возможно, он был архивирован." action={<Link to="/pos/tables"><Button>К столам</Button></Link>} />;
+    return (
+      <EmptyState
+        className="min-h-[60vh]"
+        title="Стол не найден"
+        description="Возможно, он был архивирован."
+        action={
+          <Link to="/pos/tables">
+            <Button>К столам</Button>
+          </Link>
+        }
+      />
+    );
   }
   if (table?.order) return <Navigate to={`/pos/order/${table.order.id}`} replace />;
 
-  const title = type === 'TABLE' ? (table?.name ?? '…') : `Новый заказ · ${ORDER_TYPE_LABELS[type]}`;
+  const title =
+    type === 'TABLE' ? (table?.name ?? '…') : `Новый заказ · ${ORDER_TYPE_LABELS[type]}`;
 
   return (
     <div className="flex flex-col gap-4 lg:h-[calc(100dvh-108px)]">
       <ShiftBanner />
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         {takenMessage ? (
-          <section className="flex flex-1 items-center justify-center rounded-2xl border border-ink-150/80 bg-white shadow-card">
+          <section className="border-ink-150/80 shadow-card flex flex-1 items-center justify-center rounded-2xl border bg-white">
             <EmptyState
               icon={<LockKeyhole />}
               title="Стол занят"
@@ -372,10 +256,18 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
           <PanelHeader
             back={backPath(type)}
             title={title}
-            subtitle={type === 'TABLE' && table ? `${table.hallName} · новый заказ` : 'Позиции ещё не отправлены'}
-            right={eatIn && !takenMessage ? <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} /> : undefined}
+            subtitle={
+              type === 'TABLE' && table
+                ? `${table.hallName} · новый заказ`
+                : 'Позиции ещё не отправлены'
+            }
+            right={
+              eatIn && !takenMessage ? (
+                <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} />
+              ) : undefined
+            }
           />
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin">
+          <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-5 py-4">
             <div className="flex flex-col gap-4">
               {canManageAll && (
                 <Select
@@ -384,7 +276,10 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
                   onChange={setWaiterId}
                   options={[
                     { value: null, label: 'Без официанта' },
-                    ...(waiters.data ?? []).map((waiter) => ({ value: waiter.id, label: waiter.fullName })),
+                    ...(waiters.data ?? []).map((waiter) => ({
+                      value: waiter.id,
+                      label: waiter.fullName,
+                    })),
                   ]}
                 />
               )}
@@ -394,9 +289,13 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
                 </form>
               )}
               <div>
-                <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-ink-500 uppercase">Новые позиции</p>
+                <p className="text-ink-500 mb-2 text-xs font-semibold tracking-[0.06em] uppercase">
+                  Новые позиции
+                </p>
                 {cart.lines.length === 0 ? (
-                  <EmptyCart hint={takenMessage ? 'Пока стол занят, заказ здесь не оформить.' : undefined} />
+                  <EmptyCart
+                    hint={takenMessage ? 'Пока стол занят, заказ здесь не оформить.' : undefined}
+                  />
                 ) : (
                   <CartLines
                     lines={cart.lines}
@@ -410,14 +309,21 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
               </div>
             </div>
           </div>
-          <div className="border-t border-ink-100 px-5 py-4">
+          <div className="border-ink-100 border-t px-5 py-4">
             <TotalsBlock
               rows={[
                 { label: 'Сумма позиций', value: formatMoney(cart.subtotal) },
                 ...(servicePercent > 0 && cart.lines.length > 0
-                  ? [{ label: serviceLabel(servicePercent, cart.serviceable < cart.subtotal), value: formatMoney(service) }]
+                  ? [
+                      {
+                        label: serviceLabel(servicePercent, cart.serviceable < cart.subtotal),
+                        value: formatMoney(service),
+                      },
+                    ]
                   : []),
-                ...(deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(deliveryFee) }] : []),
+                ...(deliveryFee > 0
+                  ? [{ label: 'Доставка', value: formatMoney(deliveryFee) }]
+                  : []),
               ]}
               total={total}
               totalLabel="Итого"
@@ -429,7 +335,10 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
               leftIcon={<Send className="size-5" />}
               disabled={cart.lines.length === 0 || !shift || Boolean(takenMessage)}
               loading={create.isPending}
-              onClick={form.handleSubmit((info) => create.mutate(info), () => toast.error('Заполните данные клиента'))}
+              onClick={form.handleSubmit(
+                (info) => create.mutate(info),
+                () => toast.error('Заполните данные клиента'),
+              )}
             >
               {!shift ? 'Смена не открыта' : takenMessage ? 'Стол занят' : 'Создать заказ'}
             </Button>
@@ -444,7 +353,11 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
 // ─────────────────────────────── Existing order ───────────────────────────────
 
 function ExistingOrder({ orderId }: { orderId: number }) {
-  const { data: order, isLoading, error } = useQuery({
+  const {
+    data: order,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: qk.order(orderId),
     queryFn: () => ordersApi.get(orderId),
   });
@@ -455,7 +368,11 @@ function ExistingOrder({ orderId }: { orderId: number }) {
         className="min-h-[60vh]"
         title="Заказ не найден"
         description={getErrorMessage(error, 'Заказ не существует или был удалён.')}
-        action={<Link to="/pos/tables"><Button>К столам</Button></Link>}
+        action={
+          <Link to="/pos/tables">
+            <Button>К столам</Button>
+          </Link>
+        }
       />
     );
   }
@@ -463,7 +380,9 @@ function ExistingOrder({ orderId }: { orderId: number }) {
 }
 
 function orderTitle(order: OrderDetail) {
-  return order.type === 'TABLE' && order.table ? order.table.name : `${ORDER_TYPE_LABELS[order.type]} · #${order.number}`;
+  return order.type === 'TABLE' && order.table
+    ? order.table.name
+    : `${ORDER_TYPE_LABELS[order.type]} · #${order.number}`;
 }
 
 function OpenOrder({ order }: { order: OrderDetail }) {
@@ -492,6 +411,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
   const canChangeType = useCan(Permission.OrdersChangeType) && active;
   const canDiscount = useCan(Permission.OrdersDiscount) && active;
   const canPay = useCan(Permission.OrdersPay) && active;
+  const canFinance = useCan(Permission.FinanceManage);
   const canPrint = useCan(Permission.OrdersPrint);
   const editable = canEdit && active;
 
@@ -502,18 +422,20 @@ function OpenOrder({ order }: { order: OrderDetail }) {
   const [typeOpen, setTypeOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [settling, setSettling] = useState(false);
+  const canSettle = canPay && canFinance;
 
   const store = (updated: OrderDetail) => queryClient.setQueryData(qk.order(updated.id), updated);
 
   const send = useMutation({
-    mutationFn: () =>
-      ordersApi.addItems(order.id, cart.toInput()),
+    mutationFn: () => ordersApi.addItems(order.id, cart.toInput()),
     onSuccess: ({ order: updated, addedItemIds }) => {
       cart.clear();
       store(updated);
       invalidateScopes('board', 'counters', 'orders', 'stock');
       toast.success('Позиции отправлены');
-      if (settings?.autoPrintKitchenTicket) printKitchenTickets(updated, settings, addedItemIds, { completedBy: me?.fullName });
+      if (settings?.autoPrintKitchenTicket)
+        printKitchenTickets(updated, settings, addedItemIds, { completedBy: me?.fullName });
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));
@@ -538,7 +460,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             onPick={cart.pick}
           />
         ) : (
-          <section className="flex flex-1 items-center justify-center rounded-2xl border border-ink-150/80 bg-white shadow-card">
+          <section className="border-ink-150/80 shadow-card flex flex-1 items-center justify-center rounded-2xl border bg-white">
             {lockedOut ? (
               <EmptyState
                 icon={<LockKeyhole />}
@@ -562,7 +484,9 @@ function OpenOrder({ order }: { order: OrderDetail }) {
                 icon={<ChefHat />}
                 title="Только просмотр"
                 description={
-                  !canModify ? 'Это заказ другого официанта.' : 'У вашей роли нет права изменять заказы («Заказы»).'
+                  !canModify
+                    ? 'Это заказ другого официанта.'
+                    : 'У вашей роли нет права изменять заказы («Заказы»).'
                 }
               />
             )}
@@ -575,38 +499,94 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             title={orderTitle(order)}
             subtitle={
               <>
-                <span className="font-semibold text-ink-700">#{order.number}</span> · {formatShortDateTime(order.createdAt)} ·{' '}
-                {formatDuration(order.createdAt)}
+                <span className="text-ink-700 font-semibold">#{order.number}</span> ·{' '}
+                {formatShortDateTime(order.createdAt)} · {formatDuration(order.createdAt)}
                 {order.table?.hall ? ` · ${order.table.hall.name}` : ''}
               </>
             }
             right={
               <div className="flex items-center gap-2">
-              {editable && EAT_IN.includes(order.type) && (
-                <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} />
-              )}
-              <DropdownMenu
-                trigger={<IconButton label="Действия с заказом" icon={<MoreHorizontal />} variant="outline" />}
-                items={[
-                  { label: 'Скидка', icon: <Percent />, onClick: () => setDiscountOpen(true), hidden: !canDiscount },
-                  {
-                    label: canMoveTable && canManageAll ? 'Перенести / официант' : canMoveTable ? 'Сменить стол' : 'Сменить официанта',
-                    icon: <ArrowLeftRight />,
-                    onClick: () =>
-                      setTransfer({ id: order.id, number: order.number, type: order.type, tableId: order.table?.id ?? null, waiterId: order.waiter?.id ?? null, title: orderTitle(order) }),
-                    hidden: !canTransfer,
-                  },
-                  { label: 'Сменить тип заказа', icon: <Repeat />, onClick: () => setTypeOpen(true), hidden: !canChangeType },
-                  { label: 'Данные заказа', icon: <ClipboardEdit />, onClick: () => setInfoOpen(true), hidden: !editable },
-                  { label: 'Печать для кухни', icon: <ChefHat />, onClick: () => printKitchenTickets(order, settings, undefined, { completedBy: me?.fullName }), hidden: activeItems.length === 0 },
-                  { label: 'Отменить заказ', icon: <Ban />, onClick: () => setCancelOrder(true), danger: true, separatorBefore: true, hidden: !canCancel },
-                ]}
-              />
+                {editable && EAT_IN.includes(order.type) && (
+                  <TakeawayModeButton on={cart.takeawayMode} onChange={cart.setTakeawayMode} />
+                )}
+                <DropdownMenu
+                  trigger={
+                    <IconButton
+                      label="Действия с заказом"
+                      icon={<MoreHorizontal />}
+                      variant="outline"
+                    />
+                  }
+                  items={[
+                    {
+                      label: 'Скидка',
+                      icon: <Percent />,
+                      onClick: () => setDiscountOpen(true),
+                      hidden: !canDiscount,
+                    },
+                    {
+                      label:
+                        canMoveTable && canManageAll
+                          ? 'Перенести / официант'
+                          : canMoveTable
+                            ? 'Сменить стол'
+                            : 'Сменить официанта',
+                      icon: <ArrowLeftRight />,
+                      onClick: () =>
+                        setTransfer({
+                          id: order.id,
+                          number: order.number,
+                          type: order.type,
+                          tableId: order.table?.id ?? null,
+                          waiterId: order.waiter?.id ?? null,
+                          title: orderTitle(order),
+                        }),
+                      hidden: !canTransfer,
+                    },
+                    {
+                      label: 'Сменить тип заказа',
+                      icon: <Repeat />,
+                      onClick: () => setTypeOpen(true),
+                      hidden: !canChangeType,
+                    },
+                    {
+                      label: 'Данные заказа',
+                      icon: <ClipboardEdit />,
+                      onClick: () => setInfoOpen(true),
+                      hidden: !editable,
+                    },
+                    {
+                      label: 'Печать для кухни',
+                      icon: <ChefHat />,
+                      onClick: () =>
+                        printKitchenTickets(order, settings, undefined, {
+                          completedBy: me?.fullName,
+                        }),
+                      hidden: activeItems.length === 0,
+                    },
+                    {
+                      // The boss / an employee ate here: closed as «Расходы», not paid.
+                      label: 'Списать на расход',
+                      icon: <HandCoins />,
+                      onClick: () => setSettling(true),
+                      separatorBefore: true,
+                      hidden: !canSettle || activeItems.length === 0 || hasCart || !shift,
+                    },
+                    {
+                      label: 'Отменить заказ',
+                      icon: <Ban />,
+                      onClick: () => setCancelOrder(true),
+                      danger: true,
+                      separatorBefore: true,
+                      hidden: !canCancel,
+                    },
+                  ]}
+                />
               </div>
             }
           />
 
-          <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 px-5 py-2.5 text-xs">
+          <div className="border-ink-100 flex flex-wrap items-center gap-2 border-b px-5 py-2.5 text-xs">
             <Badge tone="brand" size="sm">
               {order.waiter ? order.waiter.fullName : 'Без официанта'}
             </Badge>
@@ -622,11 +602,15 @@ function OpenOrder({ order }: { order: OrderDetail }) {
               </Badge>
             )}
             {order.customerPhone && <Badge size="sm">{order.customerPhone}</Badge>}
-            {order.deliveryAddress && <span className="w-full truncate text-ink-500">Адрес: {order.deliveryAddress}</span>}
-            {order.comment && <span className="w-full truncate text-ink-500 italic">«{order.comment}»</span>}
+            {order.deliveryAddress && (
+              <span className="text-ink-500 w-full truncate">Адрес: {order.deliveryAddress}</span>
+            )}
+            {order.comment && (
+              <span className="text-ink-500 w-full truncate italic">«{order.comment}»</span>
+            )}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 scrollbar-thin">
+          <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-5 py-3">
             {activeItems.length === 0 && !hasCart && order.items.length === 0 ? (
               <EmptyCart />
             ) : (
@@ -634,7 +618,9 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             )}
             {hasCart && (
               <div className="mt-4">
-                <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-brand-800 uppercase">Новые позиции · не отправлены</p>
+                <p className="text-brand-800 mb-2 text-xs font-semibold tracking-[0.06em] uppercase">
+                  Новые позиции · не отправлены
+                </p>
                 <CartLines
                   lines={cart.lines}
                   onQuantity={cart.changeQuantity}
@@ -647,17 +633,33 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             )}
           </div>
 
-          <div className="border-t border-ink-100 px-5 py-4">
+          <div className="border-ink-100 border-t px-5 py-4">
             <TotalsBlock
               rows={[
                 { label: 'Сумма позиций', value: formatMoney(order.subtotal) },
                 ...(order.discountAmount > 0
-                  ? [{ label: `Скидка${order.discountType === 'PERCENT' ? ` ${order.discountValue}%` : ''}`, value: `−${formatMoney(order.discountAmount)}`, tone: 'danger' as const }]
+                  ? [
+                      {
+                        label: `Скидка${order.discountType === 'PERCENT' ? ` ${order.discountValue}%` : ''}`,
+                        value: `−${formatMoney(order.discountAmount)}`,
+                        tone: 'danger' as const,
+                      },
+                    ]
                   : []),
                 ...(order.serviceAmount > 0
-                  ? [{ label: serviceLabel(order.servicePercent, activeItems.some((item) => item.takeaway)), value: formatMoney(order.serviceAmount) }]
+                  ? [
+                      {
+                        label: serviceLabel(
+                          order.servicePercent,
+                          activeItems.some((item) => item.takeaway),
+                        ),
+                        value: formatMoney(order.serviceAmount),
+                      },
+                    ]
                   : []),
-                ...(order.deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }] : []),
+                ...(order.deliveryFee > 0
+                  ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }]
+                  : []),
               ]}
               total={order.total}
             />
@@ -707,9 +709,18 @@ function OpenOrder({ order }: { order: OrderDetail }) {
       </div>
 
       {cart.quantityModal}
-      <CancelItemModal orderId={order.id} item={cancelItem} onClose={() => setCancelItem(null)} onCancelled={store} />
+      <CancelItemModal
+        orderId={order.id}
+        item={cancelItem}
+        onClose={() => setCancelItem(null)}
+        onCancelled={store}
+      />
       <CancelOrderModal
-        order={cancelOrder ? { id: order.id, number: order.number, total: order.total, title: orderTitle(order) } : null}
+        order={
+          cancelOrder
+            ? { id: order.id, number: order.number, total: order.total, title: orderTitle(order) }
+            : null
+        }
         onClose={() => setCancelOrder(false)}
         onCancelled={(cancelled) => {
           store(cancelled);
@@ -717,7 +728,11 @@ function OpenOrder({ order }: { order: OrderDetail }) {
           navigate(back);
         }}
       />
-      <DiscountModal order={discountOpen ? order : null} onClose={() => setDiscountOpen(false)} onApplied={store} />
+      <DiscountModal
+        order={discountOpen ? order : null}
+        onClose={() => setDiscountOpen(false)}
+        onApplied={store}
+      />
       <TransferModal
         order={transfer}
         onClose={() => setTransfer(null)}
@@ -729,8 +744,25 @@ function OpenOrder({ order }: { order: OrderDetail }) {
           }
         }}
       />
-      <OrderInfoModal order={infoOpen ? order : null} onClose={() => setInfoOpen(false)} onSaved={store} />
-      <ChangeTypeModal order={typeOpen ? order : null} onClose={() => setTypeOpen(false)} onChanged={store} />
+      <OrderInfoModal
+        order={infoOpen ? order : null}
+        onClose={() => setInfoOpen(false)}
+        onSaved={store}
+      />
+      <ChangeTypeModal
+        order={typeOpen ? order : null}
+        onClose={() => setTypeOpen(false)}
+        onChanged={store}
+      />
+      <SettleExpenseModal
+        order={settling ? order : null}
+        onClose={() => setSettling(false)}
+        onSettled={(settled) => {
+          store(settled);
+          cart.clear();
+          navigate(back);
+        }}
+      />
       <PaymentModal
         orderId={paying ? order.id : null}
         onClose={() => setPaying(false)}
@@ -752,24 +784,38 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
   useEffect(() => {
     clearCart(cartKeyForOrder(order.id));
   }, [clearCart, order.id]);
-  const back = backPath(order.type);
-  const tone = order.status === 'PAID' ? 'success' : order.status === 'CANCELLED' ? 'danger' : 'neutral';
+  // A meal written off to «Расходы» goes back to its section.
+  const back = order.expense ? expensesPath(order.expense.kind) : backPath(order.type);
+  const tone =
+    order.status === 'PAID' ? 'success' : order.status === 'CANCELLED' ? 'danger' : 'neutral';
   const active = order.items.filter((item) => item.status === 'ACTIVE');
-  const canReopen = useCan(Permission.OrdersReopen) && (order.status === 'PAID' || order.status === 'CANCELLED');
+  // A meal written off to «Расходы» is undone there, not restored here.
+  const liveExpense = order.expense && !order.expense.cancelled ? order.expense : null;
+  const canReopen =
+    useCan(Permission.OrdersReopen) &&
+    !liveExpense &&
+    (order.status === 'PAID' || order.status === 'CANCELLED');
   const canPrint = useCan(Permission.OrdersPrint);
   const { reopen, pendingId } = useReopenOrder();
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-150/80 bg-white px-6 py-5 shadow-card">
-        <Link to={back} aria-label="Назад" className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900">
+      <div className="border-ink-150/80 shadow-card flex flex-wrap items-center gap-3 rounded-2xl border bg-white px-6 py-5">
+        <Link
+          to={back}
+          aria-label="Назад"
+          className="text-ink-500 hover:bg-ink-100 hover:text-ink-900 rounded-lg p-1.5"
+        >
           <ArrowLeft className="size-[18px]" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold text-ink-900">
-            Заказ #{order.number} · {order.type === 'TABLE' && order.table ? order.table.name : ORDER_TYPE_LABELS[order.type]}
+          <h1 className="text-ink-900 text-xl font-semibold">
+            Заказ #{order.number} ·{' '}
+            {order.type === 'TABLE' && order.table
+              ? order.table.name
+              : ORDER_TYPE_LABELS[order.type]}
           </h1>
-          <p className="mt-1 text-[13px] text-ink-500">
+          <p className="text-ink-500 mt-1 text-[13px]">
             Открыт {formatDateTime(order.createdAt)}
             {order.closedAt ? ` · закрыт ${formatDateTime(order.closedAt)}` : ''}
             {order.cancelledAt ? ` · отменён ${formatDateTime(order.cancelledAt)}` : ''}
@@ -778,6 +824,15 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
         <Badge tone={tone} dot>
           {ORDER_STATUS_LABELS[order.status]}
         </Badge>
+        {liveExpense && liveExpense.kind !== 'STAFF' && (
+          <Badge tone="brand">
+            {EXPENSE_KIND_LABELS[liveExpense.kind]}
+            {liveExpense.employee ? ` · ${liveExpense.employee.fullName}` : ''}
+          </Badge>
+        )}
+        {liveExpense?.kind === 'STAFF' && liveExpense.employee && (
+          <Badge tone="brand">{liveExpense.employee.fullName}</Badge>
+        )}
         {canReopen && (
           <Button
             variant="secondary"
@@ -789,14 +844,18 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
           </Button>
         )}
         {order.status === 'PAID' && canPrint && (
-          <Button variant="secondary" leftIcon={<Printer className="size-4" />} onClick={() => void printing.receipt(order, me?.fullName)}>
+          <Button
+            variant="secondary"
+            leftIcon={<Printer className="size-4" />}
+            onClick={() => void printing.receipt(order, me?.fullName)}
+          >
             Печать чека
           </Button>
         )}
       </div>
 
       {order.reopenCount > 0 && order.reopenedAt && (
-        <div className="rounded-2xl border border-warning-200 bg-warning-50 px-5 py-3.5 text-sm text-warning-700">
+        <div className="border-warning-200 bg-warning-50 text-warning-700 rounded-2xl border px-5 py-3.5 text-sm">
           <span className="font-semibold">
             Возвращался в работу{order.reopenCount > 1 ? ` (${order.reopenCount} раза)` : ''}:
           </span>{' '}
@@ -807,15 +866,18 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
       )}
 
       {order.status === 'CANCELLED' && order.cancelReason && (
-        <div className="rounded-2xl border border-danger-200 bg-danger-50 px-5 py-3.5 text-sm text-danger-700">
+        <div className="border-danger-200 bg-danger-50 text-danger-700 rounded-2xl border px-5 py-3.5 text-sm">
           <span className="font-semibold">Причина отмены:</span> {order.cancelReason}
           {order.cancelledBy ? ` · ${order.cancelledBy.fullName}` : ''}
         </div>
       )}
       {order.status === 'MERGED' && order.mergedIntoId && (
-        <div className="rounded-2xl border border-ink-200 bg-white px-5 py-3.5 text-sm text-ink-700">
+        <div className="border-ink-200 text-ink-700 rounded-2xl border bg-white px-5 py-3.5 text-sm">
           Позиции перенесены в{' '}
-          <Link to={`/pos/order/${order.mergedIntoId}`} className="font-semibold text-brand-700 hover:text-brand-900">
+          <Link
+            to={`/pos/order/${order.mergedIntoId}`}
+            className="text-brand-700 hover:text-brand-900 font-semibold"
+          >
             заказ #{order.mergedIntoId}
           </Link>
           .
@@ -823,16 +885,33 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
       )}
 
       <div className="grid gap-4 md:grid-cols-[1fr_280px]">
-        <section className="rounded-2xl border border-ink-150/80 bg-white p-5 shadow-card">
+        <section className="border-ink-150/80 shadow-card rounded-2xl border bg-white p-5">
           <SentLines items={order.items} canCancel={false} onCancel={() => undefined} />
           {active.length > 0 && (
-            <div className="mt-4 border-t border-ink-100 pt-4">
+            <div className="border-ink-100 mt-4 border-t pt-4">
               <TotalsBlock
                 rows={[
                   { label: 'Сумма позиций', value: formatMoney(order.subtotal) },
-                  ...(order.discountAmount > 0 ? [{ label: 'Скидка', value: `−${formatMoney(order.discountAmount)}`, tone: 'danger' as const }] : []),
-                  ...(order.serviceAmount > 0 ? [{ label: `Обслуживание ${order.servicePercent}%`, value: formatMoney(order.serviceAmount) }] : []),
-                  ...(order.deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }] : []),
+                  ...(order.discountAmount > 0
+                    ? [
+                        {
+                          label: 'Скидка',
+                          value: `−${formatMoney(order.discountAmount)}`,
+                          tone: 'danger' as const,
+                        },
+                      ]
+                    : []),
+                  ...(order.serviceAmount > 0
+                    ? [
+                        {
+                          label: `Обслуживание ${order.servicePercent}%`,
+                          value: formatMoney(order.serviceAmount),
+                        },
+                      ]
+                    : []),
+                  ...(order.deliveryFee > 0
+                    ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }]
+                    : []),
                 ]}
                 total={order.total}
                 totalLabel="Итого"
@@ -840,7 +919,7 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
             </div>
           )}
         </section>
-        <section className="flex flex-col gap-3 rounded-2xl border border-ink-150/80 bg-white p-5 text-sm shadow-card">
+        <section className="border-ink-150/80 shadow-card flex flex-col gap-3 rounded-2xl border bg-white p-5 text-sm">
           <Info label="Официант" value={order.waiter?.fullName} />
           <Info label="Создал" value={order.createdBy?.fullName} />
           {order.closedBy && <Info label="Кассир" value={order.closedBy.fullName} />}
@@ -849,20 +928,29 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
           {order.customerPhone && <Info label="Телефон" value={order.customerPhone} />}
           {order.deliveryAddress && <Info label="Адрес" value={order.deliveryAddress} />}
           {order.payments.length > 0 && (
-            <div className="mt-1 border-t border-ink-100 pt-3">
-              <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-ink-500 uppercase">Оплата</p>
+            <div className="border-ink-100 mt-1 border-t pt-3">
+              <p className="text-ink-500 mb-2 text-xs font-semibold tracking-[0.06em] uppercase">
+                Оплата
+              </p>
               {order.payments.map((payment) => (
                 <div key={payment.id} className="flex justify-between gap-3 py-0.5">
                   <span className={payment.isReversal ? 'text-danger-700' : 'text-ink-600'}>
                     {payment.isReversal ? `Сторно · ${payment.method.name}` : payment.method.name}
                   </span>
-                  <span className={cn('font-semibold tabular', payment.isReversal ? 'text-danger-700' : 'text-ink-900')}>
-                    {payment.isReversal ? `−${formatMoney(Math.abs(payment.amount))}` : formatMoney(payment.amount)}
+                  <span
+                    className={cn(
+                      'tabular font-semibold',
+                      payment.isReversal ? 'text-danger-700' : 'text-ink-900',
+                    )}
+                  >
+                    {payment.isReversal
+                      ? `−${formatMoney(Math.abs(payment.amount))}`
+                      : formatMoney(payment.amount)}
                   </span>
                 </div>
               ))}
               {order.changeAmount > 0 && (
-                <div className="flex justify-between py-0.5 text-ink-500">
+                <div className="text-ink-500 flex justify-between py-0.5">
                   <span>Сдача</span>
                   <span className="tabular">{formatMoney(order.changeAmount)}</span>
                 </div>
@@ -879,7 +967,7 @@ function Info({ label, value }: { label: string; value: string | null | undefine
   return (
     <div className="flex justify-between gap-3">
       <span className="text-ink-500">{label}</span>
-      <span className="text-right font-medium text-ink-900">{value ?? '—'}</span>
+      <span className="text-ink-900 text-right font-medium">{value ?? '—'}</span>
     </div>
   );
 }

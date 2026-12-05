@@ -41,7 +41,7 @@ export interface ApiErrorBody {
 // ─────────────────────────────── Enums ───────────────────────────────
 
 export type OrderType = 'TABLE' | 'TAKEAWAY' | 'DELIVERY' | 'HALL';
-export type OrderStatus = 'OPEN' | 'PAID' | 'CANCELLED' | 'MERGED';
+export type OrderStatus = 'OPEN' | 'PAID' | 'CANCELLED' | 'MERGED' | 'EXPENSE';
 export type OrderItemStatus = 'ACTIVE' | 'CANCELLED';
 export type DiscountType = 'PERCENT' | 'AMOUNT';
 export type DishUnit = 'PCS' | 'PORTION' | 'KG' | 'L';
@@ -417,12 +417,16 @@ export interface ShiftDetail {
     cancelledOrders: { count: number; total: number };
     payments: MethodAmount[];
     byType: { type: OrderType; count: number; total: number }[];
+    /** Live «Расходы» of the shift by kind. */
+    expenses: { kind: ExpenseKind; count: number; amount: number }[];
   };
   cash: {
     opening: number;
     payments: number;
     in: number;
     out: number;
+    /** «Расходы» paid out of the drawer: расход компании in cash and расход шефа. */
+    expenses: number;
     expected: number;
     counted: number | null;
     difference: number | null;
@@ -602,6 +606,8 @@ export interface OrderDetail extends OrderListItem {
   reopenedBy: UserRef | null;
   reopenReason: string | null;
   updatedAt: string;
+  /** The «Расход» the order was written off to (staff / boss meal). */
+  expense: OrderExpenseLink | null;
   items: OrderItemView[];
   payments: PaymentView[];
   prints: OrderPrintView[];
@@ -622,10 +628,29 @@ export interface OrderLineInput {
 
 // ─────────────────────────────── Dashboard ───────────────────────────────
 
+export interface DashboardExpenseFigure {
+  count: number;
+  amount: number;
+  /** The part paid out of the drawer in cash. */
+  cash: number;
+}
+
 export interface DashboardSummary {
   date: string;
-  paymentMethods: { id: number; name: string; type: PaymentMethodType; amount: number }[];
+  paymentMethods: {
+    id: number;
+    name: string;
+    type: PaymentMethodType;
+    amount: number;
+    /** The boss's meals booked to this (cash) method — part of `amount`. */
+    ownerMeals: number;
+  }[];
   total: number;
+  expenses: {
+    company: DashboardExpenseFigure;
+    staff: DashboardExpenseFigure;
+    owner: DashboardExpenseFigure;
+  };
   pending: { count: number; total: number };
   ordersCount: number;
   averageCheck: number;
@@ -716,5 +741,62 @@ export interface MeStats {
   base: number;
   /** null — the role does not show earnings. */
   earnings: number | null;
+  /** Own «Расход сотрудника» (meals) of the period. */
+  expenses: { count: number; amount: number };
+  /** The share left after the meals; null — the role does not show earnings. */
+  payout: number | null;
   pending: { ordersCount: number; revenue: number; earnings: number | null };
+}
+
+// ─────────────────────────────── «Расходы» ───────────────────────────────
+
+/** COMPANY — money out (cash / card); STAFF — an employee's meal; OWNER — the boss's meal. */
+export type ExpenseKind = 'COMPANY' | 'STAFF' | 'OWNER';
+export type MealKind = Exclude<ExpenseKind, 'COMPANY'>;
+
+export interface OrderExpenseLink {
+  id: number;
+  kind: ExpenseKind;
+  employee: UserRef | null;
+  cancelled: boolean;
+}
+
+export interface ExpenseLine {
+  name: string;
+  quantity: number;
+  unit: DishUnit;
+  total: number;
+}
+
+export interface ExpenseRow {
+  id: number;
+  kind: ExpenseKind;
+  shiftId: number;
+  /** Its shift is still open — the only time it can be cancelled. */
+  shiftOpen: boolean;
+  amount: number;
+  method: { id: number; name: string; type: PaymentMethodType } | null;
+  employee: UserRef | null;
+  order: { id: number; number: number; status: OrderStatus } | null;
+  lines: ExpenseLine[];
+  comment: string | null;
+  createdAt: string;
+  createdBy: UserRef | null;
+  cancelledAt: string | null;
+  cancelledBy: UserRef | null;
+  cancelReason: string | null;
+}
+
+export interface ExpenseTotals {
+  amount: number;
+  count: number;
+  cancelled: { amount: number; count: number };
+  byMethod: { id: number; name: string; type: PaymentMethodType; amount: number; count: number }[];
+  byEmployee: { employee: UserRef | null; amount: number; count: number }[];
+}
+
+export interface ExpenseMealResult {
+  expense: ExpenseRow;
+  order: OrderDetail;
+  addedItemIds?: number[];
 }

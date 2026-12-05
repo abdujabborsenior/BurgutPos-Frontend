@@ -106,6 +106,7 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
         ]
       : [],
     prints: [],
+    expense: null,
   };
 }
 

@@ -34,5 +34,8 @@ export type Permission = (typeof Permission)[keyof typeof Permission];
 /** Who can be the waiter of an order: whoever may open one (server: WAITER_PERMISSION). */
 export const WAITER_PERMISSION: Permission = Permission.OrdersCreate;
 
+/** «Расходы»: «Финансы» sees every section, an order-taker books his own meals. */
+export const EXPENSE_READERS: Permission[] = [Permission.FinanceManage, Permission.OrdersCreate];
+
 /** Whoever may look at the shifts page: runs shifts, handles cash or reads reports. */
 export const SHIFT_READERS: Permission[] = [Permission.ShiftsManage, Permission.FinanceManage, Permission.ReportsView];

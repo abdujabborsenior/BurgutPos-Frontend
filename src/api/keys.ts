@@ -26,6 +26,7 @@ export const qk = {
   auditFilters: ['audit', 'filters'] as const,
   cashOperations: (params: object) => ['shifts', 'cash-operations', params] as const,
   meStats: (params: object) => ['me', 'stats', params] as const,
+  expenses: (params: object) => ['expenses', 'list', params] as const,
   permissionCatalog: ['roles', 'permissions'] as const,
 
   halls: (status: string) => ['halls', 'list', status] as const,

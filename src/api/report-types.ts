@@ -172,13 +172,18 @@ export interface EmployeeReportRow extends WaiterFigures {
   userId: number | null;
   fullName: string | null;
   roleName: string | null;
+  /** «Расход»: the employee's meals of the period (расход сотрудника). */
+  expenses: number;
+  expensesCount: number;
+  /** «К выплате»: the share with the meals taken off it (may go below zero). */
+  payout: number;
   pending: WaiterFigures;
 }
 
 export interface EmployeesReport extends ReportRange {
   percent: ReportRates;
   items: EmployeeReportRow[];
-  totals: WaiterFigures & { pending: WaiterFigures };
+  totals: WaiterFigures & { expenses: number; payout: number; pending: WaiterFigures };
 }
 
 /** Where an order was served: its table (with the hall) or just its type. */

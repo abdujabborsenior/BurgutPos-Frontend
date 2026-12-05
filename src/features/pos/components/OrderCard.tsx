@@ -65,7 +65,7 @@ export function OrderCard({
   return (
     <div
       className={cn(
-        'group flex min-h-[156px] flex-col overflow-hidden rounded-2xl bg-white shadow-raised ring-1 transition-transform duration-150 hover:-translate-y-0.5',
+        'group shadow-raised flex min-h-[156px] flex-col overflow-hidden rounded-2xl bg-white ring-1 transition-transform duration-150 hover:-translate-y-0.5',
         colors.ring,
       )}
     >
@@ -81,14 +81,16 @@ export function OrderCard({
         onClick={actions.onOpen}
         className="flex flex-1 flex-col items-center justify-center px-2 pt-1.5 pb-0.5"
       >
-        <span className="text-xs text-ink-500 tabular">
+        <span className="text-ink-500 tabular text-xs">
           #{number} · {formatShortDateTime(createdAt)}
         </span>
-        <span className="mt-0.5 text-[21px] leading-tight font-bold text-ink-900 tabular">{formatMoney(total)}</span>
+        <span className="text-ink-900 tabular mt-0.5 text-[21px] leading-tight font-bold">
+          {formatMoney(total)}
+        </span>
         {extra}
         {lockedBy && (
           <span
-            className="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning-700"
+            className="bg-warning-50 text-warning-700 mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-semibold"
             title={`Стол заблокирован: заказ сейчас открыт у сотрудника ${lockedBy}`}
           >
             <LockKeyhole className="size-3 shrink-0" />
@@ -105,7 +107,13 @@ export function OrderCard({
           onClick={actions.onPreview ?? actions.onOpen}
         />
         {actions.onTransfer && (
-          <IconButton label="Перенести" icon={<ArrowLeftRight />} size="sm" className={NEUTRAL} onClick={actions.onTransfer} />
+          <IconButton
+            label="Перенести"
+            icon={<ArrowLeftRight />}
+            size="sm"
+            className={NEUTRAL}
+            onClick={actions.onTransfer}
+          />
         )}
         {actions.onCancel && (
           <IconButton
@@ -139,7 +147,12 @@ export function OrderCard({
           />
         )}
       </div>
-      <div className={cn('shrink-0 truncate px-3 py-1 text-center text-[13px] font-semibold text-white', colors.bar)}>
+      <div
+        className={cn(
+          'shrink-0 truncate px-3 py-1 text-center text-[13px] font-semibold text-white',
+          colors.bar,
+        )}
+      >
         {footer}
       </div>
     </div>
@@ -177,26 +190,36 @@ export function DraftTableCard({
       type="button"
       onClick={onClick}
       title={mine ? 'Продолжить оформление заказа' : `Стол занят: ${holder} оформляет здесь заказ`}
-      className="flex min-h-[156px] flex-col overflow-hidden rounded-2xl bg-white text-left shadow-raised ring-1 ring-occupied-500 transition-transform duration-150 hover:-translate-y-0.5"
+      className="shadow-raised ring-occupied-500 flex min-h-[156px] flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 transition-transform duration-150 hover:-translate-y-0.5"
     >
-      <span className={cn('flex h-9 w-full shrink-0 items-center justify-center px-3 text-white', DRAFT_BAR)}>
+      <span
+        className={cn(
+          'flex h-9 w-full shrink-0 items-center justify-center px-3 text-white',
+          DRAFT_BAR,
+        )}
+      >
         <span className="truncate text-[15px] font-bold tracking-[0.01em] uppercase">{name}</span>
       </span>
       <span className="flex w-full flex-1 flex-col items-center justify-center px-2 py-1.5">
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.12em] text-occupied-600 uppercase">
+        <span className="text-occupied-600 inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.12em] uppercase">
           <PencilLine className="size-3.5" />
           Оформляется
         </span>
-        <span className="mt-0.5 text-[21px] leading-tight font-bold text-ink-900 tabular">
+        <span className="text-ink-900 tabular mt-0.5 text-[21px] leading-tight font-bold">
           {itemsCount > 0 ? formatMoney(total) : '—'}
         </span>
-        <span className="mt-0.5 text-xs text-ink-500">
+        <span className="text-ink-500 mt-0.5 text-xs">
           {itemsCount > 0
             ? `${itemsCount} ${plural(itemsCount, ['позиция', 'позиции', 'позиций'])} · не отправлен`
             : 'Позиции ещё не выбраны'}
         </span>
       </span>
-      <span className={cn('w-full shrink-0 truncate px-3 py-1 text-center text-[13px] font-semibold text-white', DRAFT_BAR)}>
+      <span
+        className={cn(
+          'w-full shrink-0 truncate px-3 py-1 text-center text-[13px] font-semibold text-white',
+          DRAFT_BAR,
+        )}
+      >
         {mine ? `${holder} · вы` : holder}
       </span>
     </button>
@@ -204,18 +227,28 @@ export function DraftTableCard({
 }
 
 /** Free table: the name and one word, so a glance across the hall is enough. */
-export function FreeTableCard({ name, onClick, disabled }: { name: string; onClick: () => void; disabled?: boolean }) {
+export function FreeTableCard({
+  name,
+  onClick,
+  disabled,
+}: {
+  name: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex min-h-[156px] flex-col items-center justify-center rounded-2xl border border-ink-150 bg-white px-3 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-500 hover:bg-brand-50 hover:shadow-raised disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+      className="border-ink-150 shadow-card hover:border-brand-500 hover:bg-brand-50 hover:shadow-raised flex min-h-[156px] flex-col items-center justify-center rounded-2xl border bg-white px-3 transition-all duration-150 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
     >
-      <span className="line-clamp-2 text-center text-[19px] leading-tight font-bold tracking-[-0.01em] text-ink-900 uppercase">
+      <span className="text-ink-900 line-clamp-2 text-center text-[19px] leading-tight font-bold tracking-[-0.01em] uppercase">
         {name}
       </span>
-      <span className="mt-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-400 uppercase">Свободен</span>
+      <span className="text-ink-400 mt-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase">
+        Свободен
+      </span>
     </button>
   );
 }
@@ -243,13 +276,13 @@ export function NewOrderCard({
       onClick={onClick}
       disabled={disabled}
       title={hint}
-      className="flex min-h-[156px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 bg-white px-3 py-4 transition-colors duration-150 hover:border-brand-400 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-ink-200 disabled:hover:bg-white"
+      className="border-ink-200 hover:border-brand-400 hover:bg-brand-50 disabled:hover:border-ink-200 flex min-h-[156px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-white px-3 py-4 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white"
     >
-      <span className="text-[15px] font-semibold text-ink-900">{title}</span>
-      <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 [&_svg]:size-6">
+      <span className="text-ink-900 text-[15px] font-semibold">{title}</span>
+      <span className="bg-brand-50 text-brand-700 flex size-12 items-center justify-center rounded-full [&_svg]:size-6">
         {icon}
       </span>
-      <span className="text-[13px] font-medium text-ink-600">Создать заказ</span>
+      <span className="text-ink-600 text-[13px] font-medium">Создать заказ</span>
     </button>
   );
 }

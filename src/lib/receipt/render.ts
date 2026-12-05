@@ -118,7 +118,10 @@ function groupLines(items: OrderItemView[]) {
 }
 
 /** The dish name with what goes under it: the kitchen comment, «с собой». */
-function lineName(item: { name: string; comment: string | null; takeaway: boolean }, takeawayNote: string): string {
+function lineName(
+  item: { name: string; comment: string | null; takeaway: boolean },
+  takeawayNote: string,
+): string {
   return (
     escapeHtml(item.name) +
     (item.takeaway ? `<div class="note"><b>${takeawayNote}</b></div>` : '') +
@@ -189,7 +192,9 @@ export function renderOrderCheck({
           layout,
           'subtotal',
           `Обслуживание ${formatMoney(order.servicePercent)}%${
-            order.items.some((item) => item.status === 'ACTIVE' && item.takeaway) ? ' (кроме «с собой»)' : ''
+            order.items.some((item) => item.status === 'ACTIVE' && item.takeaway)
+              ? ' (кроме «с собой»)'
+              : ''
           }`,
           formatMoney(order.serviceAmount),
         )

@@ -76,15 +76,20 @@ export const posApi = {
 };
 
 export const ordersApi = {
-  list: (params: OrderListParams) => get<Paginated<OrderListItem> & { sum: number }>('/orders', params),
+  list: (params: OrderListParams) =>
+    get<Paginated<OrderListItem> & { sum: number }>('/orders', params),
   get: (id: number) => get<OrderDetail>(`/orders/${id}`),
   create: (input: CreateOrderInput) => post<OrderMutationResult>('/orders', input),
   addItems: (id: number, items: OrderLineInput[]) =>
     post<OrderMutationResult>(`/orders/${id}/items`, { items }),
-  cancelItem: (id: number, itemId: number, input: { quantity: number; reason: string; returnToStock: boolean }) =>
-    post<OrderDetail>(`/orders/${id}/items/${itemId}/cancel`, input),
+  cancelItem: (
+    id: number,
+    itemId: number,
+    input: { quantity: number; reason: string; returnToStock: boolean },
+  ) => post<OrderDetail>(`/orders/${id}/items/${itemId}/cancel`, input),
   update: (id: number, input: UpdateOrderInput) => patch<OrderDetail>(`/orders/${id}`, input),
-  changeWaiter: (id: number, waiterId: number) => post<OrderDetail>(`/orders/${id}/waiter`, { waiterId }),
+  changeWaiter: (id: number, waiterId: number) =>
+    post<OrderDetail>(`/orders/${id}/waiter`, { waiterId }),
   move: (id: number, tableId: number) => post<OrderDetail>(`/orders/${id}/move`, { tableId }),
   merge: (id: number, targetOrderId: number) =>
     post<OrderDetail>(`/orders/${id}/merge`, { targetOrderId }),
@@ -99,7 +104,8 @@ export const ordersApi = {
     post<OrderDetail>(`/orders/${id}/cancel`, input),
   /** «Восстановить»: a paid order (payments reversed in the open shift) or a cancelled one. */
   reopen: (id: number, reason: string) => post<OrderDetail>(`/orders/${id}/reopen`, { reason }),
-  changeType: (id: number, input: ChangeTypeInput) => post<OrderDetail>(`/orders/${id}/type`, input),
+  changeType: (id: number, input: ChangeTypeInput) =>
+    post<OrderDetail>(`/orders/${id}/type`, input),
   /** Takes / renews «блокировку стола»; `force` takes a colleague's lock over. */
   lock: (id: number, force = false) =>
     post<{ lock: OrderLock }>(`/orders/${id}/lock`, force ? { force: true } : {}),

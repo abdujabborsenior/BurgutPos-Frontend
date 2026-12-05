@@ -6,7 +6,12 @@ import { posApi, type HoldTableInput } from '@/api/pos.api';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
 import { useCan } from '@/stores/auth.store';
-import { serviceableSubtotal, tableIdOfCartKey, useCartStore, type CartLine } from '@/stores/cart.store';
+import {
+  serviceableSubtotal,
+  tableIdOfCartKey,
+  useCartStore,
+  type CartLine,
+} from '@/stores/cart.store';
 
 /** The server keeps a draft for 90 s without news; it is renewed every 30 s. */
 const HEARTBEAT_MS = 30_000;
@@ -34,7 +39,8 @@ interface TableDraftsState {
 const useTableDraftsStore = create<TableDraftsState>()((set) => ({
   open: {},
   status: {},
-  enter: (tableId) => set((state) => ({ open: { ...state.open, [tableId]: (state.open[tableId] ?? 0) + 1 } })),
+  enter: (tableId) =>
+    set((state) => ({ open: { ...state.open, [tableId]: (state.open[tableId] ?? 0) + 1 } })),
   leave: (tableId) =>
     set((state) => {
       const count = (state.open[tableId] ?? 0) - 1;
@@ -113,7 +119,9 @@ export function TableDraftsSync() {
         // Anything else (network, a closed shift): the next heartbeat tries again.
         if (!taken) return;
         if (store().status[tableId]?.kind === 'held' && taken.code === 'TABLE_DRAFT') {
-          toast.warning('Блокировку стола сняли — заказ оформляет другой сотрудник', { description: taken.message });
+          toast.warning('Блокировку стола сняли — заказ оформляет другой сотрудник', {
+            description: taken.message,
+          });
         }
         store().setStatus(tableId, taken);
         if (taken.code === 'TABLE_HAS_ORDER') invalidateScopes('board');

@@ -124,10 +124,10 @@ export default function TablesBoardPage() {
       ) : (
         visibleHalls.map((hall) => (
           <section key={hall.id}>
-            <h2 className="mb-3 flex items-center gap-2.5 text-[13px] font-bold tracking-[0.06em] text-ink-700 uppercase">
+            <h2 className="text-ink-700 mb-3 flex items-center gap-2.5 text-[13px] font-bold tracking-[0.06em] uppercase">
               {hall.name}
               {(stats.perHall.get(hall.id) ?? 0) > 0 && (
-                <span className="rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-800 tabular">
+                <span className="bg-brand-50 text-brand-800 tabular rounded-md px-1.5 py-0.5 text-[11px] font-bold">
                   {stats.perHall.get(hall.id)}
                 </span>
               )}
@@ -166,7 +166,11 @@ export default function TablesBoardPage() {
                     onClick={() => openFreeTable(table.id)}
                   />
                 ) : (
-                  <FreeTableCard key={table.id} name={table.name} onClick={() => openFreeTable(table.id)} />
+                  <FreeTableCard
+                    key={table.id}
+                    name={table.name}
+                    onClick={() => openFreeTable(table.id)}
+                  />
                 ),
               )}
             </div>

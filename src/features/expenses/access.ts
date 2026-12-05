@@ -10,7 +10,8 @@ export const EXPENSE_SLUGS: Record<ExpenseKind, string> = {
 };
 
 export const kindOfSlug = (slug: string | undefined): ExpenseKind | null =>
-  (Object.entries(EXPENSE_SLUGS).find(([, value]) => value === slug)?.[0] as ExpenseKind | undefined) ?? null;
+  (Object.entries(EXPENSE_SLUGS).find(([, value]) => value === slug)?.[0] as
+    ExpenseKind | undefined) ?? null;
 
 export const expensesPath = (kind: ExpenseKind) => `/pos/expenses/${EXPENSE_SLUGS[kind]}`;
 export const newMealPath = (kind: MealKind) => `${expensesPath(kind)}/new`;

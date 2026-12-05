@@ -78,6 +78,8 @@ export const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
   TRANSFER: 'Перемещение',
   WRITE_OFF: 'Списание',
   ADJUSTMENT: 'Инвентаризация',
+  EXPENSE: 'Расход компании',
+  EXPENSE_RETURN: 'Отмена расхода',
 };
 
 export const SHIFT_STATUS_LABELS: Record<ShiftStatus, string> = {
@@ -94,4 +96,10 @@ export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
   COMPANY: 'Расход компании',
   STAFF: 'Расход сотрудника',
   OWNER: 'Расход шефа',
+};
+
+/** Any stock unit — of a dish or of an ingredient — as it reads after a number. */
+export const STOCK_UNIT_LABELS: Record<DishUnit | IngredientUnit, string> = {
+  ...INGREDIENT_UNIT_LABELS,
+  ...DISH_UNIT_LABELS,
 };

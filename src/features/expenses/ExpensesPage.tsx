@@ -5,6 +5,7 @@ import {
   ChefHat,
   CreditCard,
   Crown,
+  Package,
   Plus,
   Receipt,
   Users,
@@ -46,7 +47,7 @@ import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
-import { DISH_UNIT_LABELS, EXPENSE_KIND_LABELS } from '@/lib/labels';
+import { EXPENSE_KIND_LABELS, STOCK_UNIT_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
 import { CancelExpenseModal } from './CancelExpenseModal';
@@ -70,7 +71,11 @@ const recordsWord = (count: number) => `${count} ${plural(count, ['запись'
 
 /** «Плов × 1» — whole units read as they are, weighed ones carry their unit. */
 const lineLabel = (line: ExpenseRow['lines'][number]) =>
-  `${line.name} × ${formatQty(line.quantity)}${line.unit === 'KG' || line.unit === 'L' ? ` ${DISH_UNIT_LABELS[line.unit]}` : ''}`;
+  `${line.name} × ${formatQty(line.quantity)}${line.unit === 'KG' || line.unit === 'L' ? ` ${STOCK_UNIT_LABELS[line.unit]}` : ''}`;
+
+/** Goods taken from the stock always say their unit: «Мол гўшти × 2,5 кг». */
+const goodsLabel = (line: ExpenseRow['lines'][number]) =>
+  `${line.name} × ${formatQty(line.quantity)} ${STOCK_UNIT_LABELS[line.unit]}`;
 
 /**
  * «Расходы» — the POS tab next to Столы / С собой / Доставка / Зал:
@@ -100,7 +105,9 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
   const { period, setPeriod } = usePeriodParams({ preset: 'today' });
   const list = useListState({ limit: 20 });
   const employeeId = toId(list.filters.employee);
-  const methodId = toId(list.filters.method);
+  // «Способ»: a payment method, or «goods» — taken from the stock.
+  const goodsOnly = list.filters.method === 'goods';
+  const methodId = goodsOnly ? undefined : toId(list.filters.method);
   const status = oneOf(list.filters.status, STATUSES);
   const users = useUserOptions();
   const methods = usePaymentMethods();
@@ -118,6 +125,7 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
     to: period.to,
     employeeId,
     methodId: kind === 'COMPANY' ? methodId : undefined,
+    subject: kind === 'COMPANY' && goodsOnly ? 'goods' : undefined,
     status,
   };
   const query = useQuery({
@@ -159,9 +167,15 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
           {
             key: 'lines',
             header: 'Блюда',
+            // The comment («Обед») sits under the dishes — no column of its own.
             cell: (row: ExpenseRow) => (
-              <span className="text-ink-800 block min-w-[220px] text-left">
-                {row.lines.length ? row.lines.map(lineLabel).join(', ') : '—'}
+              <span className="block min-w-[220px] text-left">
+                <span className="text-ink-800 block">
+                  {row.lines.length ? row.lines.map(lineLabel).join(', ') : '—'}
+                </span>
+                {row.comment && (
+                  <span className="text-ink-500 mt-0.5 block text-[12px]">{row.comment}</span>
+                )}
               </span>
             ),
           },
@@ -171,7 +185,11 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
             key: 'method',
             header: 'Способ',
             cell: (row: ExpenseRow) =>
-              row.method ? (
+              row.isGoods ? (
+                <Badge size="sm" tone="brand">
+                  Товар со склада
+                </Badge>
+              ) : row.method ? (
                 <Badge size="sm" tone={row.method.type === 'CASH' ? 'warning' : 'neutral'}>
                   {row.method.name}
                 </Badge>
@@ -194,15 +212,25 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
         </span>
       ),
     },
-    {
-      key: 'comment',
-      header: kind === 'COMPANY' ? 'На что' : 'Комментарий',
-      cell: (row) => (
-        <span className={cn('text-ink-800 block text-left', kind === 'COMPANY' && 'min-w-[200px]')}>
-          {row.comment || '—'}
-        </span>
-      ),
-    },
+    ...(meal
+      ? []
+      : [
+          {
+            key: 'comment',
+            header: 'На что',
+            // Goods: what was taken sits under what it was taken for.
+            cell: (row: ExpenseRow) => (
+              <span className="block min-w-[200px] text-left">
+                <span className="text-ink-800 block">{row.comment || '—'}</span>
+                {row.isGoods && row.lines.length > 0 && (
+                  <span className="text-ink-500 mt-0.5 block text-[12px]">
+                    {row.lines.map(goodsLabel).join(', ')}
+                  </span>
+                )}
+              </span>
+            ),
+          },
+        ]),
     ...(meal
       ? [
           {
@@ -285,12 +313,13 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
         >
           {kind === 'COMPANY' && (
             <Select
-              label="Способ оплаты"
-              value={methodId ?? null}
+              label="Способ"
+              value={goodsOnly ? 'goods' : (methodId ?? null)}
               onChange={(value) => list.setFilter('method', value)}
               options={[
                 { value: null, label: 'Все' },
                 ...(methods.data ?? []).map((method) => ({ value: method.id, label: method.name })),
+                { value: 'goods', label: 'Товар со склада' },
               ]}
             />
           )}
@@ -395,7 +424,7 @@ function Stats({
     const other = (totals?.byMethod ?? []).filter((method) => method.type !== 'CASH');
     const sum = (rows: typeof cash) => rows.reduce((total, row) => total + row.amount, 0);
     return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Всего расходов"
           icon={<Receipt />}
@@ -421,6 +450,13 @@ function Stats({
               ? other.map((row) => `${row.name}: ${formatMoney(row.amount)}`).join(' · ')
               : 'Наличные в кассе не меняются'
           }
+        />
+        <StatCard
+          label="Товаром со склада"
+          icon={<Package />}
+          loading={loading}
+          value={formatMoney(totals?.goods ?? 0)}
+          hint="По себестоимости, списано со склада"
         />
       </div>
     );

@@ -87,6 +87,8 @@ export const MOVEMENT_TONES: Record<StockMovementType, BadgeTone> = {
   WRITE_OFF: 'danger',
   RECEIPT_CANCEL: 'warning',
   ADJUSTMENT: 'warning',
+  EXPENSE: 'danger',
+  EXPENSE_RETURN: 'neutral',
 };
 
 export const ITEM_TYPE_FILTER_OPTIONS: { value: '' | StockItemType; label: string }[] = [

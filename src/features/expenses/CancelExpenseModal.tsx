@@ -65,7 +65,11 @@ export function CancelExpenseModal({
       description={
         expense
           ? `${formatCurrency(expense.amount)}${expense.employee ? ` · ${expense.employee.fullName}` : ''}${
-              returnsCash ? '. Наличные вернутся в кассу.' : ''
+              returnsCash
+                ? '. Наличные вернутся в кассу.'
+                : expense.isGoods
+                  ? '. Товар вернётся на склад.'
+                  : ''
             }${meal ? `. Заказ #${expense.order?.number} будет отменён.` : ''}`
           : undefined
       }

@@ -1,5 +1,7 @@
 import { get, post } from './http';
 import type {
+  ExpenseGoodsLineInput,
+  ExpenseGoodsOption,
   ExpenseKind,
   ExpenseMealResult,
   ExpenseRow,
@@ -15,6 +17,8 @@ export interface ExpenseListParams extends ListParams {
   employeeId?: number;
   methodId?: number;
   status?: 'active' | 'cancelled';
+  /** Расход компании: money or goods from the stock. */
+  subject?: 'money' | 'goods';
   from?: string;
   to?: string;
 }
@@ -25,6 +29,11 @@ export const expensesApi = {
     get<Paginated<ExpenseRow> & { totals: ExpenseTotals }>('/expenses', params),
   createCompany: (input: { amount: number; methodId: number; employeeId: number; comment: string }) =>
     post<ExpenseRow>('/expenses/company', input),
+  /** What can be taken from the stock. */
+  goodsOptions: () => get<ExpenseGoodsOption[]>('/expenses/goods'),
+  /** «Расход компании» товаром. */
+  createCompanyGoods: (input: { employeeId: number; comment: string; items: ExpenseGoodsLineInput[] }) =>
+    post<ExpenseRow>('/expenses/company/goods', input),
   createMeal: (input: {
     kind: MealKind;
     employeeId?: number;

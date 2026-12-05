@@ -52,7 +52,16 @@ export type StockLocation = 'SALE' | 'WAREHOUSE';
 /** «Заменить» / «Добавить» / «Убрать» in the stock windows. */
 export type StockAdjustMode = 'set' | 'add' | 'remove';
 export type StockMovementType =
-  'RECEIPT' | 'RECEIPT_CANCEL' | 'SALE' | 'SALE_RETURN' | 'TRANSFER' | 'WRITE_OFF' | 'ADJUSTMENT';
+  | 'RECEIPT'
+  | 'RECEIPT_CANCEL'
+  | 'SALE'
+  | 'SALE_RETURN'
+  | 'TRANSFER'
+  | 'WRITE_OFF'
+  | 'ADJUSTMENT'
+  /** «Расход компании» товаром and its cancellation. */
+  | 'EXPENSE'
+  | 'EXPENSE_RETURN';
 export type ShiftStatus = 'OPEN' | 'CLOSED';
 
 /** A line of the login log. */
@@ -633,6 +642,8 @@ export interface DashboardExpenseFigure {
   amount: number;
   /** The part paid out of the drawer in cash. */
   cash: number;
+  /** Goods taken from the stock (at cost). */
+  goods: number;
 }
 
 export interface DashboardSummary {
@@ -764,8 +775,30 @@ export interface OrderExpenseLink {
 export interface ExpenseLine {
   name: string;
   quantity: number;
-  unit: DishUnit;
+  /** A dish unit for meals; for goods also an ingredient unit (G, ML…). */
+  unit: DishUnit | IngredientUnit;
   total: number;
+}
+
+/** Something «Расход компании» can take from the stock. */
+export interface ExpenseGoodsOption {
+  itemType: StockItemType;
+  itemId: number;
+  name: string;
+  unit: DishUnit | IngredientUnit;
+  unitCost: number;
+  /** Ingredients: what is on stock. */
+  quantity: number | null;
+  /** Goods of the menu: in sale and in the warehouse. */
+  saleQty: number | null;
+  warehouseQty: number | null;
+}
+
+export interface ExpenseGoodsLineInput {
+  itemType: StockItemType;
+  itemId: number;
+  location?: StockLocation;
+  quantity: number;
 }
 
 export interface ExpenseRow {
@@ -775,6 +808,8 @@ export interface ExpenseRow {
   /** Its shift is still open — the only time it can be cancelled. */
   shiftOpen: boolean;
   amount: number;
+  /** Расход компании товаром: `lines` are the goods taken (valued at cost). */
+  isGoods: boolean;
   method: { id: number; name: string; type: PaymentMethodType } | null;
   employee: UserRef | null;
   order: { id: number; number: number; status: OrderStatus } | null;
@@ -790,6 +825,8 @@ export interface ExpenseRow {
 export interface ExpenseTotals {
   amount: number;
   count: number;
+  /** Расход компании товаром (at cost). */
+  goods: number;
   cancelled: { amount: number; count: number };
   byMethod: { id: number; name: string; type: PaymentMethodType; amount: number; count: number }[];
   byEmployee: { employee: UserRef | null; amount: number; count: number }[];

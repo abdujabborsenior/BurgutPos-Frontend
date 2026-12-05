@@ -243,7 +243,14 @@ export default function DashboardPage() {
           loading={summary.isLoading}
           hint={
             s?.expenses.company.count
-              ? `Наличными ${formatMoney(s.expenses.company.cash)} · картой и онлайн ${formatMoney(s.expenses.company.amount - s.expenses.company.cash)}`
+              ? [
+                  `Наличными ${formatMoney(s.expenses.company.cash)}`,
+                  `картой и онлайн ${formatMoney(s.expenses.company.amount - s.expenses.company.cash - s.expenses.company.goods)}`,
+                  s.expenses.company.goods > 0 &&
+                    `товаром ${formatMoney(s.expenses.company.goods)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : 'Из кассы ничего не выдавалось'
           }
         />

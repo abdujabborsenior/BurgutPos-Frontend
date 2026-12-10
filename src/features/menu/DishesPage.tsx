@@ -21,6 +21,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty } from '@/lib/format';
 import { DISH_UNIT_LABELS } from '@/lib/labels';
@@ -93,11 +94,13 @@ export default function DishesPage() {
     },
     onSuccess: (kind, { dish }) => {
       const messages = {
-        archive: `«${dish.name}» удалено — оно в архиве, история продаж сохранена`,
-        restore: `«${dish.name}» восстановлено`,
-        delete: `«${dish.name}» удалено`,
-        available: `«${dish.name}» снова в наличии`,
-        unavailable: `«${dish.name}» отмечено как «нет в наличии»`,
+        archive: t('«{name}» удалено — оно в архиве, история продаж сохранена', {
+          name: dish.name,
+        }),
+        restore: t('«{name}» восстановлено', { name: dish.name }),
+        delete: t('«{name}» удалено', { name: dish.name }),
+        available: t('«{name}» снова в наличии', { name: dish.name }),
+        unavailable: t('«{name}» отмечено как «нет в наличии»', { name: dish.name }),
       };
       toast.success(messages[kind]);
       invalidateScopes('menu', 'stock');
@@ -114,12 +117,12 @@ export default function DishesPage() {
    *  с экрана заказа у всех официантов сразу. */
   const askAvailability = async (dish: DishView) => {
     const ok = await confirm({
-      title: 'Подтвердите действие',
+      title: t('Подтвердите действие'),
       description: dish.isAvailable
-        ? `Отметить «${dish.name}» как «Закончилось»?`
-        : `Вернуть «${dish.name}» в наличие?`,
-      confirmText: dish.isAvailable ? 'Закончилось' : 'В наличии',
-      cancelText: 'Нет',
+        ? t('Отметить «{name}» как «Закончилось»?', { name: dish.name })
+        : t('Вернуть «{name}» в наличие?', { name: dish.name }),
+      confirmText: dish.isAvailable ? t('Закончилось') : t('В наличии'),
+      cancelText: t('Нет'),
     });
     if (ok) action.mutate({ kind: dish.isAvailable ? 'unavailable' : 'available', dish });
   };
@@ -127,7 +130,7 @@ export default function DishesPage() {
   const columns: Column<DishView>[] = [
     {
       key: 'photo',
-      header: 'Фото',
+      header: t('Фото'),
       cell: (row) =>
         row.imageUrl ? (
           <img
@@ -144,19 +147,19 @@ export default function DishesPage() {
     },
     {
       key: 'name',
-      header: 'Блюдо',
+      header: t('Блюдо'),
       sortKey: 'name',
       cell: (row) => <span className="text-ink-900 font-semibold">{row.name}</span>,
     },
     {
       key: 'sortOrder',
-      header: 'Порядок',
+      header: t('Порядок'),
       sortKey: 'sortOrder',
       cell: (row) => <span className="tabular">{row.sortOrder}</span>,
     },
     {
       key: 'category',
-      header: 'Категория',
+      header: t('Категория'),
       sortKey: 'category',
       cell: (row) => (
         <span className={cn(!row.category.isActive && 'text-ink-400')}>{row.category.name}</span>
@@ -164,12 +167,12 @@ export default function DishesPage() {
     },
     {
       key: 'printer',
-      header: 'Принтер',
+      header: t('Принтер'),
       cell: (row) => row.printer?.name ?? <span className="text-ink-400">—</span>,
     },
     {
       key: 'price',
-      header: 'Цена',
+      header: t('Цена'),
       sortKey: 'price',
       cell: (row) => (
         <span className="text-ink-900 tabular font-semibold">
@@ -184,13 +187,13 @@ export default function DishesPage() {
     },
     {
       key: 'available',
-      header: 'Наличие',
+      header: t('Наличие'),
       sortKey: 'isAvailable',
       cell: (row) => (
         <button
           type="button"
           disabled={!canManage || !row.isActive}
-          title={canManage ? 'Нажмите, чтобы изменить' : undefined}
+          title={canManage ? t('Нажмите, чтобы изменить') : undefined}
           onClick={() => void askAvailability(row)}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition-colors ring-inset disabled:cursor-default',
@@ -205,17 +208,17 @@ export default function DishesPage() {
               row.isAvailable ? 'bg-success-500' : 'bg-ink-400',
             )}
           />
-          {row.isAvailable ? 'В наличии' : 'Нет в наличии'}
+          {row.isAvailable ? t('В наличии') : t('Нет в наличии')}
         </button>
       ),
     },
     {
       key: 'stock',
-      header: 'Остаток',
+      header: t('Остаток'),
       sortKey: 'saleQty',
       cell: (row) => (
         <StockCellButton
-          hint="Изменить остаток"
+          hint={t('Изменить остаток')}
           disabled={!canStock}
           onClick={() => setStockDish(row)}
         >
@@ -236,11 +239,11 @@ export default function DishesPage() {
     },
     {
       key: 'ingredients',
-      header: 'Ингредиенты',
+      header: t('Ингредиенты'),
       cell: (row) => (
         <button
           type="button"
-          title="Показать рецепт"
+          title={t('Показать рецепт')}
           onClick={() => setRecipeDish(row)}
           className={cn(
             'tabular hover:bg-ink-100 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors',
@@ -254,24 +257,24 @@ export default function DishesPage() {
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       sortKey: 'createdAt',
       cell: (row) => <span className="text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) => row.createdBy?.fullName ?? <span className="text-ink-400">—</span>,
     },
     ...(canManage
       ? [
           {
             key: 'actions',
-            header: 'Действия',
+            header: t('Действия'),
             cell: (row: DishView) => (
               <div className="flex items-center justify-center gap-1">
                 <IconButton
-                  label="Редактировать"
+                  label={t('Редактировать')}
                   icon={<Pencil />}
                   size="sm"
                   className={ACTION_ICON}
@@ -279,16 +282,17 @@ export default function DishesPage() {
                 />
                 {row.isActive ? (
                   <IconButton
-                    label="Удалить"
+                    label={t('Удалить')}
                     icon={<Trash2 />}
                     size="sm"
                     className={DANGER_ICON}
                     onClick={async () => {
                       const ok = await confirm({
-                        title: `Удалить «${row.name}»?`,
-                        description:
+                        title: t('Удалить «{name}»?', { name: row.name }),
+                        description: t(
                           'Блюдо скроется с экрана заказа и перейдёт в архив. История продаж и остатки сохранятся, блюдо можно восстановить.',
-                        confirmText: 'Удалить',
+                        ),
+                        confirmText: t('Удалить'),
                         tone: 'danger',
                       });
                       if (ok) action.mutate({ kind: 'archive', dish: row });
@@ -297,7 +301,7 @@ export default function DishesPage() {
                 ) : (
                   <>
                     <IconButton
-                      label="Восстановить"
+                      label={t('Восстановить')}
                       icon={<ArchiveRestore />}
                       size="sm"
                       variant="brand"
@@ -305,16 +309,17 @@ export default function DishesPage() {
                     />
                     {canPurge && (
                       <IconButton
-                        label="Удалить навсегда"
+                        label={t('Удалить навсегда')}
                         icon={<Trash2 />}
                         size="sm"
                         className={DANGER_ICON}
                         onClick={async () => {
                           const ok = await confirm({
-                            title: `Удалить «${row.name}» навсегда?`,
-                            description:
+                            title: t('Удалить «{name}» навсегда?', { name: row.name }),
+                            description: t(
                               'Удалить можно только блюдо без продаж и приходов. Действие необратимо.',
-                            confirmText: 'Удалить',
+                            ),
+                            confirmText: t('Удалить'),
                             tone: 'danger',
                           });
                           if (ok) action.mutate({ kind: 'delete', dish: row });
@@ -333,27 +338,34 @@ export default function DishesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Блюда"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Блюда')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           canManage && (
             <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-              Добавить
+              {t('Добавить')}
             </Button>
           )
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             className="w-44"
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
           />
           <Select
@@ -361,7 +373,7 @@ export default function DishesPage() {
             onChange={(value) => list.setFilter('category', value)}
             className="w-52"
             options={[
-              { value: null, label: 'Все категории' },
+              { value: null, label: t('Все категории') },
               ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name })),
             ]}
           />
@@ -370,7 +382,7 @@ export default function DishesPage() {
             onChange={(value) => list.setFilter('printer', value)}
             className="w-44"
             options={[
-              { value: null, label: 'Все принтеры' },
+              { value: null, label: t('Все принтеры') },
               ...(printers.data ?? []).map((p) => ({ value: p.id, label: p.name })),
             ]}
           />
@@ -379,9 +391,9 @@ export default function DishesPage() {
             onChange={(value) => list.setFilter('available', value)}
             className="w-44"
             options={[
-              { value: null, label: 'Любое наличие' },
-              { value: 'yes', label: 'В наличии' },
-              { value: 'no', label: 'Нет в наличии' },
+              { value: null, label: t('Любое наличие') },
+              { value: 'yes', label: t('В наличии') },
+              { value: 'no', label: t('Нет в наличии') },
             ]}
           />
         </Toolbar>

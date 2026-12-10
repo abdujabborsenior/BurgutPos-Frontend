@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /** Mirrors the receipt catalog of the API (server is the source of truth). */
 
 export type ReceiptFont = 'SANS' | 'MONO';
@@ -30,8 +32,8 @@ export const FONT_LABELS: Record<ReceiptFont, string> = {
 };
 
 export const WEIGHT_LABELS: Record<ReceiptWeight, string> = {
-  NORMAL: 'Обычный',
-  BOLD: 'Жирный',
+  NORMAL: t('Обычный'),
+  BOLD: t('Жирный'),
 };
 
 const FALLBACK: ReceiptLineStyle = { enabled: true, font: 'SANS', weight: 'NORMAL', size: 24 };

@@ -1,7 +1,8 @@
-import { Search, UtensilsCrossed } from 'lucide-react';
+import { LayoutGrid, Search, UtensilsCrossed } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PosDish, PosMenuCategory } from '@/api/types';
 import { EmptyState, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { DISH_UNIT_LABELS } from '@/lib/labels';
 import { formatMoney, formatQty } from '@/lib/format';
@@ -48,7 +49,7 @@ function DishTile({
           {dish.unit !== 'PCS' && <span className="ml-1 text-[11px] font-medium text-ink-500">/ {DISH_UNIT_LABELS[dish.unit]}</span>}
         </span>
         {!dish.isAvailable ? (
-          <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-600">Нет в наличии</span>
+          <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-600">{t('Нет в наличии')}</span>
         ) : dish.trackStock ? (
           <span
             className={cn(
@@ -84,7 +85,8 @@ export function MenuPane({
   onPick: (dish: PosDish) => void;
   disabled?: boolean;
 }) {
-  const [active, setActive] = useState<number | 'all'>('all');
+  // Nothing is open at first: the waiter picks a category (or searches).
+  const [active, setActive] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -101,12 +103,16 @@ export function MenuPane({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const needle = search.trim().toLowerCase();
   const dishes = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const source =
-      active === 'all' || needle ? (categories ?? []).flatMap((category) => category.dishes) : (categories?.find((c) => c.id === active)?.dishes ?? []);
-    return needle ? source.filter((dish) => dish.name.toLowerCase().includes(needle)) : source;
-  }, [categories, active, search]);
+    if (needle) {
+      return (categories ?? [])
+        .flatMap((category) => category.dishes)
+        .filter((dish) => dish.name.toLowerCase().includes(needle));
+    }
+    return categories?.find((category) => category.id === active)?.dishes ?? [];
+  }, [categories, active, needle]);
+  const choosing = !needle && (active === null || !categories?.some((category) => category.id === active));
 
   return (
     <section className="flex min-h-[420px] min-w-0 flex-1 flex-col rounded-2xl border border-ink-150/80 bg-white shadow-card lg:min-h-0">
@@ -118,29 +124,37 @@ export function MenuPane({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Поиск блюда  ( / )"
+            placeholder={t('Поиск блюда  ( / )')}
             className="h-11 w-full rounded-xl border border-ink-200 bg-ink-25 pr-3 pl-10 text-sm text-ink-900 transition-colors placeholder:text-ink-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/12 focus:outline-none"
           />
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-none">
-          {[{ id: 'all' as const, name: 'Все' }, ...(categories ?? [])].map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => {
-                setActive(category.id);
-                setSearch('');
-              }}
-              className={cn(
-                'h-9 shrink-0 rounded-xl border px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors',
-                active === category.id && !search
-                  ? 'border-brand-900 bg-brand-900 text-white'
-                  : 'border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:text-ink-900',
-              )}
-            >
-              {category.name}
-            </button>
-          ))}
+        {/* Every category at once, wrapped — no sideways scrolling to find one. */}
+        <div role="tablist" aria-label={t('Категории меню')} className="flex flex-wrap gap-2">
+          {loading
+            ? Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-9 w-24 rounded-xl" />)
+            : (categories ?? []).map((category) => {
+                const selected = active === category.id && !needle;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => {
+                      setActive(category.id);
+                      setSearch('');
+                    }}
+                    className={cn(
+                      'h-9 max-w-full truncate rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
+                      selected
+                        ? 'border-brand-900 bg-brand-900 text-white shadow-[0_1px_2px_rgb(18_16_72/0.15)]'
+                        : 'border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50/60 hover:text-ink-900',
+                    )}
+                  >
+                    {category.name}
+                  </button>
+                );
+              })}
         </div>
       </div>
       <div className={cn('min-h-0 flex-1 overflow-y-auto p-4 scrollbar-thin', disabled && 'pointer-events-none opacity-50')}>
@@ -150,11 +164,17 @@ export function MenuPane({
               <Skeleton key={index} className="h-[112px] rounded-2xl" />
             ))}
           </div>
+        ) : choosing ? (
+          <EmptyState
+            icon={<LayoutGrid />}
+            title={t('Выберите категорию')}
+            description={t('Или найдите блюдо через поиск — клавиша «/».')}
+          />
         ) : dishes.length === 0 ? (
           <EmptyState
             icon={<UtensilsCrossed />}
-            title={search ? 'Ничего не найдено' : 'В категории нет блюд'}
-            description={search ? 'Попробуйте изменить запрос.' : undefined}
+            title={needle ? t('Ничего не найдено') : t('В категории нет блюд')}
+            description={needle ? t('Попробуйте изменить запрос.') : undefined}
           />
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">

@@ -5,14 +5,16 @@ import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { getErrorMessage } from '@/api/http';
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Logo } from '@/components/layout/Sidebar';
 import { Button, Input } from '@/components/ui';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/stores/auth.store';
 import { signIn } from './session';
 
 const schema = z.object({
-  login: z.string().trim().min(1, 'Введите логин'),
-  password: z.string().min(1, 'Введите пароль'),
+  login: z.string().trim().min(1, t('Введите логин')),
+  password: z.string().min(1, t('Введите пароль')),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -38,7 +40,7 @@ export default function LoginPage() {
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from && from !== '/login' ? from : '/', { replace: true });
     } catch (error) {
-      setServerError(getErrorMessage(error, 'Не удалось войти'));
+      setServerError(getErrorMessage(error, t('Не удалось войти')));
       form.setValue('password', '');
       form.setFocus('password');
     }
@@ -73,18 +75,19 @@ export default function LoginPage() {
         </div>
         <div className="relative max-w-lg">
           <h1 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.03em] text-white">
-            Касса, зал и склад ресторана — в одной системе.
+            {t('Касса, зал и склад ресторана — в одной системе.')}
           </h1>
           <p className="mt-5 text-base leading-relaxed text-brand-200">
-            Заказы по столам, на вынос и доставку, смены и отчёты в реальном времени на каждом
-            терминале.
+            {t(
+              'Заказы по столам, на вынос и доставку, смены и отчёты в реальном времени на каждом терминале.',
+            )}
           </p>
         </div>
         <div className="relative grid grid-cols-3 gap-4 text-brand-100">
           {[
-            ['Столы', 'занятость и счёт онлайн'],
-            ['Склад', 'остатки и техкарты'],
-            ['Отчёты', 'выручка и сотрудники'],
+            [t('Столы'), t('занятость и счёт онлайн')],
+            [t('Склад'), t('остатки и техкарты')],
+            [t('Отчёты'), t('выручка и сотрудники')],
           ].map(([title, text]) => (
             <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
               <p className="text-sm font-semibold text-white">{title}</p>
@@ -94,13 +97,16 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-6 py-12">
+      <section className="relative flex items-center justify-center px-6 py-12">
+        <div className="absolute top-5 right-5">
+          <LanguageSwitcher />
+        </div>
         <div className="w-full max-w-[400px]">
           <div className="mb-10 lg:hidden">
             <Logo />
           </div>
-          <h2 className="text-[26px] font-semibold tracking-[-0.02em] text-ink-900">Вход в систему</h2>
-          <p className="mt-2 text-sm text-ink-500">Введите логин и пароль, выданные администратором.</p>
+          <h2 className="text-[26px] font-semibold tracking-[-0.02em] text-ink-900">{t('Вход в систему')}</h2>
+          <p className="mt-2 text-sm text-ink-500">{t('Введите логин и пароль, выданные администратором.')}</p>
 
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-5" noValidate>
             {serverError && (
@@ -109,7 +115,7 @@ export default function LoginPage() {
               </div>
             )}
             <Input
-              label="Логин"
+              label={t('Логин')}
               inputSize="lg"
               autoComplete="username"
               autoFocus
@@ -118,7 +124,7 @@ export default function LoginPage() {
               {...form.register('login')}
             />
             <Input
-              label="Пароль"
+              label={t('Пароль')}
               inputSize="lg"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
@@ -129,7 +135,7 @@ export default function LoginPage() {
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-label={showPassword ? t('Скрыть пароль') : t('Показать пароль')}
                   className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -138,7 +144,7 @@ export default function LoginPage() {
               {...form.register('password')}
             />
             <Button type="submit" size="lg" fullWidth loading={isSubmitting} rightIcon={<LogIn className="size-[18px]" />}>
-              Войти
+              {t('Войти')}
             </Button>
           </form>
           <p className="mt-10 text-center text-xs text-ink-400">© {new Date().getFullYear()} BurgutPOS</p>

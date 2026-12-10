@@ -23,7 +23,8 @@ import {
 import { usePrintOrder } from '@/features/pos/usePrintOrder';
 import { useReopenOrder } from '@/features/pos/useReopenOrder';
 import { useListState } from '@/hooks/useListState';
-import { formatDateTime, formatMoney, formatQty } from '@/lib/format';
+import { t, tc } from '@/i18n';
+import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
 import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
@@ -37,22 +38,22 @@ import { usePaymentMethodOptions, useTableOptions, useUserOptions } from './comp
 import { useReportScope } from './scope/useReportScope';
 
 const STATUS_OPTIONS: SelectOption<OrderStatus | null>[] = [
-  { value: null, label: 'Все' },
-  { value: 'OPEN', label: 'Ожидает оплаты' },
-  { value: 'PAID', label: 'Оплачен' },
-  { value: 'CANCELLED', label: 'Отменён' },
-  { value: 'EXPENSE', label: 'Расход сотрудника' },
+  { value: null, label: t('Все') },
+  { value: 'OPEN', label: t('Ожидает оплаты') },
+  { value: 'PAID', label: t('Оплачен') },
+  { value: 'CANCELLED', label: t('Отменён') },
+  { value: 'EXPENSE', label: t('Расход сотрудника') },
 ];
 
 const ORDER_TYPES: OrderType[] = ['TABLE', 'TAKEAWAY', 'DELIVERY', 'HALL'];
 const TYPE_OPTIONS: SelectOption<OrderType | null>[] = [
-  { value: null, label: 'Все' },
+  { value: null, label: t('Все') },
   ...ORDER_TYPES.map((type) => ({ value: type, label: ORDER_TYPE_LABELS[type] })),
 ];
 
 const TIME_FILTERS = [
-  { value: 'opened' as const, label: 'По открытию' },
-  { value: 'closed' as const, label: 'По закрытию' },
+  { value: 'opened' as const, label: t('По открытию') },
+  { value: 'closed' as const, label: t('По закрытию') },
 ];
 
 const dateTime = (value: string | null) => (value ? <span className="whitespace-nowrap tabular">{formatDateTime(value)}</span> : <Dash />);
@@ -79,7 +80,7 @@ export default function OrdersReportPage() {
     [tables.data],
   );
   const methodOptions = useMemo<SelectOption<number | null>[]>(
-    () => [{ value: null, label: 'Все' }, ...(methods.data ?? [])],
+    () => [{ value: null, label: t('Все') }, ...(methods.data ?? [])],
     [methods.data],
   );
 
@@ -115,7 +116,7 @@ export default function OrdersReportPage() {
       if (row.status === 'OPEN') await printing.bill(row.id);
       else await printing.receipt(await reportsApi.order(row.id));
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось напечатать')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось напечатать'))),
   });
   const canReopen = useCan(Permission.OrdersReopen);
   const { reopen, pendingId } = useReopenOrder();
@@ -123,24 +124,24 @@ export default function OrdersReportPage() {
 
   const printLabel = (row: OrderReportRow) =>
     !canBill && (row.status === 'PAID' || row.status === 'OPEN')
-      ? 'Нет права «Печать чека»'
+      ? t('Нет права «Печать чека»')
       : row.status === 'PAID'
-        ? 'Печать чека'
+        ? t('Печать чека')
         : row.status === 'OPEN'
-          ? 'Печать счёта'
-          : 'Отменённый заказ не печатается';
+          ? t('Печать счёта')
+          : t('Отменённый заказ не печатается');
 
   const columns: Column<OrderReportRow>[] = [
     { key: 'id', header: 'ID', sortKey: 'id', cell: (row) => <span className="text-ink-600 tabular">{row.id}</span> },
     {
       key: 'number',
-      header: 'Номер заказа',
+      header: t('Номер заказа'),
       sortKey: 'number',
       cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.number}</span>,
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-0.5">
           <IconButton
@@ -156,8 +157,8 @@ export default function OrdersReportPage() {
               size="sm"
               label={
                 row.status === 'PAID' || row.status === 'CANCELLED'
-                  ? 'Восстановить'
-                  : 'Восстановить можно только оплаченный или отменённый заказ'
+                  ? t('Восстановить')
+                  : t('Восстановить можно только оплаченный или отменённый заказ')
               }
               icon={<RotateCcw />}
               disabled={row.status !== 'PAID' && row.status !== 'CANCELLED'}
@@ -168,46 +169,52 @@ export default function OrdersReportPage() {
         </div>
       ),
     },
-    { key: 'type', header: 'Тип', cell: (row) => ORDER_TYPE_LABELS[row.type] },
+    { key: 'type', header: t('Тип'), cell: (row) => ORDER_TYPE_LABELS[row.type] },
     {
       key: 'table',
-      header: 'Стол',
+      header: t('Стол'),
       cell: (row) => (row.table ? <span className="whitespace-nowrap">{row.table.name}</span> : <Dash />),
     },
-    { key: 'createdAt', header: 'Открыт', sortKey: 'createdAt', cell: (row) => dateTime(row.createdAt) },
-    { key: 'closedAt', header: 'Закрыт', sortKey: 'closedAt', cell: (row) => dateTime(row.closedAt ?? row.cancelledAt) },
+    { key: 'createdAt', header: tc('время', 'Открыт'), sortKey: 'createdAt', cell: (row) => dateTime(row.createdAt) },
+    { key: 'closedAt', header: tc('время', 'Закрыт'), sortKey: 'closedAt', cell: (row) => dateTime(row.closedAt ?? row.cancelledAt) },
     {
       key: 'waiter',
-      header: 'Официант',
+      header: t('Официант'),
       sortKey: 'waiter',
       cell: (row) => (row.waiter ? <span className="whitespace-nowrap">{row.waiter.fullName}</span> : <Dash />),
     },
     {
       key: 'closedBy',
-      header: 'Закрыл',
+      header: t('Закрыл'),
       sortKey: 'closedBy',
       cell: (row) => {
         const name = row.closedBy ?? row.cancelledBy;
         return name ? <span className="whitespace-nowrap">{name}</span> : <Dash />;
       },
     },
-    { key: 'shift', header: 'Смена №', sortKey: 'shift', cell: (row) => <span className="tabular">{row.shiftId}</span> },
-    { key: 'items', header: 'Блюд', sortKey: 'items', cell: (row) => <span className="tabular">{formatQty(row.itemsCount)}</span> },
+    { key: 'shift', header: t('Смена №'), sortKey: 'shift', cell: (row) => <span className="tabular">{row.shiftId}</span> },
+    { key: 'items', header: t('Блюд'), sortKey: 'items', cell: (row) => <span className="tabular">{formatQty(row.itemsCount)}</span> },
     {
       key: 'total',
-      header: 'Сумма',
+      header: t('Сумма'),
       sortKey: 'total',
       cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatMoney(row.total)}</span>,
     },
-    { key: 'payments', header: 'Тип оплаты', cell: (row) => <MethodChips payments={row.payments} /> },
+    { key: 'payments', header: t('Тип оплаты'), cell: (row) => <MethodChips payments={row.payments} /> },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       cell: (row) => (
-        <span title={row.reopenCount ? `Возвращался в работу: ${row.reopenCount}` : undefined}>
+        <span
+          title={
+            row.reopenCount ? t('Возвращался в работу: {count}', { count: row.reopenCount }) : undefined
+          }
+        >
           <Badge size="sm" tone={ORDER_STATUS_VIEW[row.status].tone}>
             {ORDER_STATUS_VIEW[row.status].label}
-            {row.reopenCount > 0 && <RotateCcw className="size-3" aria-label="возвращался в работу" />}
+            {row.reopenCount > 0 && (
+              <RotateCcw className="size-3" aria-label={t('возвращался в работу')} />
+            )}
           </Badge>
         </span>
       ),
@@ -217,31 +224,43 @@ export default function OrdersReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по заказам"
+        title={t('Отчёт по заказам')}
         kind="orders"
         exportParams={filters}
         facts={
           totals &&
-          `${countOf(totals.count, ['заказ', 'заказа', 'заказов'])} · оплачено ${formatCount(totals.paidCount)} · ожидает ${formatCount(totals.openCount)} · отменено ${formatCount(totals.cancelledCount)}`
+          t('{orders} · оплачено {paid} · ожидает {open} · отменено {cancelled}', {
+            orders: countOf(totals.count, plural(totals.count, ['заказ', 'заказа', 'заказов'])),
+            paid: formatCount(totals.paidCount),
+            open: formatCount(totals.openCount),
+            cancelled: formatCount(totals.cancelledCount),
+          })
         }
       />
 
       {scope.ready && !(query.isError && !data) && (
         <>
           <KpiGrid stale={stale}>
-            <StatCard label="Выручка (оплачено)" loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
+            <StatCard label={t('Выручка (оплачено)')} loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
             <StatCard
-              label="Ожидает оплаты"
+              label={t('Ожидает оплаты')}
               tone="warning"
               loading={loading}
               value={totals ? formatMoney(totals.pending) : '—'}
-              hint={totals && totals.openCount > 0 ? countOf(totals.openCount, ['открытый заказ', 'открытых заказа', 'открытых заказов']) : undefined}
+              hint={
+                totals && totals.openCount > 0
+                  ? countOf(
+                      totals.openCount,
+                      plural(totals.openCount, ['открытый заказ', 'открытых заказа', 'открытых заказов']),
+                    )
+                  : undefined
+              }
             />
-            <StatCard label="Заказов всего" loading={loading} value={totals ? formatCount(totals.count) : '—'} />
-            <StatCard label="Блюд" loading={loading} value={totals ? formatQty(totals.itemsCount) : '—'} />
+            <StatCard label={t('Заказов всего')} loading={loading} value={totals ? formatCount(totals.count) : '—'} />
+            <StatCard label={t('Блюд')} loading={loading} value={totals ? formatQty(totals.itemsCount) : '—'} />
           </KpiGrid>
           <AmountCard
-            title="Способы оплаты"
+            title={t('Способы оплаты')}
             loading={loading}
             className={stale ? 'opacity-60' : undefined}
             rows={data?.paymentMethods.map((method) => ({ key: method.methodId, label: method.name, value: method.amount }))}
@@ -255,7 +274,7 @@ export default function OrdersReportPage() {
         <div className="flex flex-col gap-4">
           {scope.mode === 'period' && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-ink-700">Фильтр по времени</span>
+              <span className="text-[13px] font-medium text-ink-700">{t('Фильтр по времени')}</span>
               <Segmented
                 size="sm"
                 items={TIME_FILTERS}
@@ -267,25 +286,25 @@ export default function OrdersReportPage() {
             </div>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <Select label="Статус" value={status ?? null} onChange={(value) => list.setFilter('status', value)} options={STATUS_OPTIONS} />
-          <Select label="Тип" value={type ?? null} onChange={(value) => list.setFilter('type', value)} options={TYPE_OPTIONS} />
+          <Select label={t('Статус')} value={status ?? null} onChange={(value) => list.setFilter('status', value)} options={STATUS_OPTIONS} />
+          <Select label={t('Тип')} value={type ?? null} onChange={(value) => list.setFilter('type', value)} options={TYPE_OPTIONS} />
           <Combobox
-            label="Стол"
+            label={t('Стол')}
             value={tableId ?? null}
             onChange={(value) => list.setFilter('tableId', value)}
             options={tableOptions}
-            placeholder="Все"
+            placeholder={t('Все')}
             clearable
           />
           <Combobox
-            label="Сотрудник"
+            label={t('Сотрудник')}
             value={waiterId ?? null}
             onChange={(value) => list.setFilter('waiterId', value)}
             options={waiters.data ?? []}
-            placeholder="Все"
+            placeholder={t('Все')}
             clearable
           />
-            <Select label="Тип оплаты" value={methodId ?? null} onChange={(value) => list.setFilter('methodId', value)} options={methodOptions} />
+            <Select label={t('Тип оплаты')} value={methodId ?? null} onChange={(value) => list.setFilter('methodId', value)} options={methodOptions} />
           </div>
         </div>,
       )}
@@ -309,7 +328,7 @@ export default function OrdersReportPage() {
               sortOrder={sortOrder}
               onSortChange={sortHandler({ sortBy, sortOrder }, fallbackSort, list.setSort)}
               onRowClick={(row) => setDetailId(row.id)}
-              empty={<ReportEmpty description="Измените период или фильтры" />}
+              empty={<ReportEmpty description={t('Измените период или фильтры')} />}
             />
             <Pagination
               page={list.page}

@@ -1,5 +1,6 @@
 import { ArrowLeft, ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 /** The right-hand panel of the order screen (and of a meal in «Расходы»). */
@@ -31,7 +32,7 @@ export function PanelHeader({
     <div className="border-ink-100 flex items-start gap-3 border-b px-5 py-4">
       <Link
         to={back}
-        aria-label="Назад"
+        aria-label={t('Назад')}
         className="text-ink-500 hover:bg-ink-100 hover:text-ink-900 mt-0.5 rounded-lg p-1.5 transition-colors"
       >
         <ArrowLeft className="size-[18px]" />
@@ -48,8 +49,8 @@ export function PanelHeader({
 }
 
 export function EmptyCart({
-  title = 'Заказ пуст',
-  hint = 'Выберите блюда в меню слева — они появятся здесь.',
+  title = t('Заказ пуст'),
+  hint = t('Выберите блюда в меню слева — они появятся здесь.'),
 }: {
   title?: string;
   hint?: string;

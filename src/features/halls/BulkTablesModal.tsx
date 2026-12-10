@@ -9,6 +9,7 @@ import { hallsApi, tablesApi } from '@/api/halls.api';
 import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { Button, Input, Modal, NumericInput, Select } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
@@ -18,26 +19,38 @@ const MAX_TABLES = 100;
 
 const number = z
   .number()
-  .int('Целое число')
-  .min(1, 'Не меньше 1')
-  .max(9999, 'Не больше 9999')
+  .int(t('Целое число'))
+  .min(1, t('Не меньше 1'))
+  .max(9999, t('Не больше 9999'))
   .nullable()
-  .refine((value) => value !== null, 'Укажите номер');
+  .refine((value) => value !== null, t('Укажите номер'));
 
 const schema = z
   .object({
     hallId: z
       .number()
       .nullable()
-      .refine((value) => value !== null, 'Выберите зал'),
-    prefix: z.string().trim().min(1, 'Укажите префикс').max(50, 'Не более 50 символов'),
+      .refine((value) => value !== null, t('Выберите зал')),
+    prefix: z
+      .string()
+      .trim()
+      .min(1, t('Укажите префикс'))
+      .max(50, t('Не более 50 символов')),
     from: number,
     to: number,
-    seats: z.number().int('Целое число').min(1, 'Не меньше 1').max(100, 'Не больше 100').nullable(),
+    seats: z
+      .number()
+      .int(t('Целое число'))
+      .min(1, t('Не меньше 1'))
+      .max(100, t('Не больше 100'))
+      .nullable(),
   })
-  .refine((data) => data.from <= data.to, { message: 'Не меньше начального номера', path: ['to'] })
+  .refine((data) => data.from <= data.to, {
+    message: t('Не меньше начального номера'),
+    path: ['to'],
+  })
   .refine((data) => data.to - data.from + 1 <= MAX_TABLES, {
-    message: `За один раз — не более ${MAX_TABLES} столов`,
+    message: t('За один раз — не более {max} столов', { max: MAX_TABLES }),
     path: ['to'],
   });
 
@@ -71,12 +84,17 @@ function Preview({ prefix, from, to }: { prefix: string; from: number | null; to
       aria-live="polite"
     >
       {!ready ? (
-        <p className="text-[13px] text-ink-500">Укажите префикс и диапазон номеров — здесь появится список столов.</p>
+        <p className="text-[13px] text-ink-500">
+          {t('Укажите префикс и диапазон номеров — здесь появится список столов.')}
+        </p>
       ) : invalid ? (
         <p className="text-[13px] font-medium text-danger-700">
           {count < 1
-            ? 'Начальный номер больше конечного'
-            : `Слишком много столов: ${count}. За один раз — не более ${MAX_TABLES}`}
+            ? t('Начальный номер больше конечного')
+            : t('Слишком много столов: {count}. За один раз — не более {max}', {
+                count,
+                max: MAX_TABLES,
+              })}
         </p>
       ) : (
         <>
@@ -99,7 +117,9 @@ function Preview({ prefix, from, to }: { prefix: string; from: number | null; to
               ),
             )}
           </div>
-          <p className="mt-2.5 text-xs text-ink-500">Столы, которые уже есть в зале, будут пропущены.</p>
+          <p className="mt-2.5 text-xs text-ink-500">
+            {t('Столы, которые уже есть в зале, будут пропущены.')}
+          </p>
         </>
       )}
     </div>
@@ -120,11 +140,13 @@ export function BulkTablesModal({
 
   const form = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { hallId: null, prefix: 'Стол', from: 1, to: 10, seats: null },
+    defaultValues: { hallId: null, prefix: t('Стол'), from: 1, to: 10, seats: null },
   });
 
   useEffect(() => {
-    if (open) form.reset({ hallId: defaultHallId, prefix: 'Стол', from: 1, to: 10, seats: null });
+    if (open) {
+      form.reset({ hallId: defaultHallId, prefix: t('Стол'), from: 1, to: 10, seats: null });
+    }
   }, [open, defaultHallId, form]);
 
   const [prefix, from, to] = useWatch({ control: form.control, name: ['prefix', 'from', 'to'] });
@@ -140,11 +162,15 @@ export function BulkTablesModal({
       }),
     onSuccess: ({ created, skipped }) => {
       if (created === 0) {
-        toast.warning(`Новых столов нет: все ${skipped} ${tablesWord(skipped)} уже существуют`);
+        toast.warning(
+          t('Новых столов нет: все {count} уже существуют', {
+            count: `${skipped} ${tablesWord(skipped)}`,
+          }),
+        );
       } else if (skipped > 0) {
-        toast.success(`Создано ${created}, пропущено ${skipped} (уже существуют)`);
+        toast.success(t('Создано {created}, пропущено {skipped} (уже существуют)', { created, skipped }));
       } else {
-        toast.success(`Создано ${created} ${tablesWord(created)}`);
+        toast.success(t('Создано {count}', { count: `${created} ${tablesWord(created)}` }));
       }
       invalidateScopes('halls');
       onClose();
@@ -160,15 +186,15 @@ export function BulkTablesModal({
       locked={mutation.isPending}
       size="lg"
       icon={<CopyPlus />}
-      title="Создать несколько столов"
-      description="Столы получат названия из префикса и номера: «Стол 1», «Стол 2» и так далее."
+      title={t('Создать несколько столов')}
+      description={t('Столы получат названия из префикса и номера: «Стол 1», «Стол 2» и так далее.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="bulk-tables-form" loading={mutation.isPending}>
-            Создать столы
+            {t('Создать столы')}
           </Button>
         </>
       }
@@ -184,23 +210,27 @@ export function BulkTablesModal({
           name="hallId"
           render={({ field }) => (
             <Select
-              label="Зал"
+              label={t('Зал')}
               required
-              placeholder={hallsQuery.isLoading ? 'Загрузка…' : 'Выберите зал'}
+              placeholder={hallsQuery.isLoading ? t('Загрузка…') : t('Выберите зал')}
               value={field.value}
               onChange={field.onChange}
               options={halls.map((hall) => ({ value: hall.id, label: hall.name }))}
-              hint={hallsQuery.isSuccess && halls.length === 0 ? 'Сначала создайте зал в разделе «Залы»' : undefined}
+              hint={
+                hallsQuery.isSuccess && halls.length === 0
+                  ? t('Сначала создайте зал в разделе «Залы»')
+                  : undefined
+              }
               error={errors.hallId?.message}
             />
           )}
         />
         <Input
-          label="Префикс названия"
+          label={t('Префикс названия')}
           required
           autoFocus
           maxLength={50}
-          placeholder="Например: ДИВАН"
+          placeholder={t('Например: ДИВАН')}
           error={errors.prefix?.message}
           {...form.register('prefix')}
         />
@@ -209,7 +239,7 @@ export function BulkTablesModal({
           name="from"
           render={({ field }) => (
             <NumericInput
-              label="Первый номер"
+              label={t('Первый номер')}
               required
               value={field.value}
               onChange={field.onChange}
@@ -225,7 +255,7 @@ export function BulkTablesModal({
           name="to"
           render={({ field }) => (
             <NumericInput
-              label="Последний номер"
+              label={t('Последний номер')}
               required
               value={field.value}
               onChange={field.onChange}
@@ -242,8 +272,8 @@ export function BulkTablesModal({
           render={({ field }) => (
             <NumericInput
               containerClassName="sm:col-span-2"
-              label="Мест за каждым столом"
-              hint="Необязательно"
+              label={t('Мест за каждым столом')}
+              hint={t('Необязательно')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}

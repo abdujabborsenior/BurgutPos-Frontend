@@ -1,3 +1,4 @@
+import { currentLang, t } from '@/i18n';
 import { APP_TIMEZONE } from './env';
 
 const NBSP = '\u00a0';
@@ -15,10 +16,13 @@ export function formatMoney(value: number | null | undefined): string {
   return normaliseSpaces(moneyFormatter.format(value));
 }
 
+/** «сум» in the interface language. */
+const CURRENCY = t('сум');
+
 /** 132 000 сум */
 export function formatCurrency(value: number | null | undefined): string {
   const money = formatMoney(value);
-  return money === '—' ? money : `${money}${NBSP}сум`;
+  return money === '—' ? money : `${money}${NBSP}${CURRENCY}`;
 }
 
 /** 1,5 · 12 · 0,125 */
@@ -135,10 +139,10 @@ export function formatDuration(from: DateInput, to: DateInput = new Date()): str
   const end = toDate(to);
   if (!start || !end) return '—';
   const minutes = Math.max(0, Math.floor((end.getTime() - start.getTime()) / 60000));
-  if (minutes < 60) return `${minutes} мин`;
+  if (minutes < 60) return t('{minutes} мин', { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return `${hours} ч ${String(rest).padStart(2, '0')} мин`;
+  return t('{hours} ч {minutes} мин', { hours, minutes: String(rest).padStart(2, '0') });
 }
 
 /**
@@ -151,17 +155,27 @@ export function formatElapsed(from: DateInput, to: DateInput = new Date()): stri
   const end = toDate(to);
   if (!start || !end) return '—';
   const seconds = Math.max(0, Math.round((end.getTime() - start.getTime()) / 1000));
-  if (seconds < 45) return 'меньше минуты';
+  if (seconds < 45) return t('меньше минуты');
   const minutes = Math.round(seconds / 60);
   if (minutes < 45) return `${minutes} ${plural(minutes, ['минута', 'минуты', 'минут'])}`;
   const hours = Math.round(minutes / 60);
-  if (minutes < 60 * 22) return `около ${hours} ${plural(hours, ['часа', 'часов', 'часов'])}`;
+  if (minutes < 60 * 22) {
+    return t('около {count} {unit}', {
+      count: hours,
+      unit: plural(hours, ['часа', 'часов', 'часов']),
+    });
+  }
   const days = Math.round(hours / 24);
   return `${days} ${plural(days, ['день', 'дня', 'дней'])}`;
 }
 
-/** Russian plural: plural(5, ['позиция', 'позиции', 'позиций']) → "позиций". */
+/**
+ * Russian plural: plural(5, ['позиция', 'позиции', 'позиций']) → "позиций".
+ * Uzbek does not change a noun after a number («5 ta pozitsiya» / «5 kun»):
+ * there it is the translation of the first form.
+ */
 export function plural(count: number, forms: [string, string, string]): string {
+  if (currentLang() !== 'ru') return t(forms[0]);
   const n = Math.abs(count) % 100;
   const n1 = n % 10;
   if (n > 10 && n < 20) return forms[2];

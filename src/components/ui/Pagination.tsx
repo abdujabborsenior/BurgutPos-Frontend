@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { t, tRich } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { Select } from './Select';
@@ -39,12 +40,14 @@ export function Pagination({
     <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
       <div className="flex items-center gap-2 text-[13px] text-ink-600">
         <span>
-          Всего: <span className="font-semibold text-ink-900 tabular">{formatMoney(total)}</span>
+          {tRich('Всего: {total}', {
+            total: <span className="font-semibold text-ink-900 tabular">{formatMoney(total)}</span>,
+          })}
         </span>
         {onLimitChange && (
           <>
             <span className="text-ink-300">·</span>
-            <span>На странице:</span>
+            <span>{t('На странице:')}</span>
             <Select
               size="sm"
               value={limit}
@@ -56,10 +59,10 @@ export function Pagination({
         )}
       </div>
       {totalPages > 1 && (
-        <nav aria-label="Страницы" className="flex items-center gap-1.5">
+        <nav aria-label={t('Страницы')} className="flex items-center gap-1.5">
           <button
             type="button"
-            aria-label="Предыдущая страница"
+            aria-label={t('Предыдущая страница')}
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
             className={cn(button, 'border-ink-200 bg-white text-ink-600 hover:border-ink-300 disabled:opacity-40')}
@@ -90,7 +93,7 @@ export function Pagination({
           )}
           <button
             type="button"
-            aria-label="Следующая страница"
+            aria-label={t('Следующая страница')}
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
             className={cn(button, 'border-ink-200 bg-white text-ink-600 hover:border-ink-300 disabled:opacity-40')}

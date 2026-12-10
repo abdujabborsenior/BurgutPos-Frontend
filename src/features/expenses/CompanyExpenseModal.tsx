@@ -10,17 +10,37 @@ import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { shiftsApi } from '@/api/shifts.api';
 import type { PaymentMethodType } from '@/api/types';
-import { Button, Combobox, Field, Modal, NumericInput, Segmented, Textarea } from '@/components/ui';
+import {
+  Button,
+  Combobox,
+  Field,
+  Input,
+  Modal,
+  NumericInput,
+  Segmented,
+  Switch,
+  Textarea,
+} from '@/components/ui';
 import { usePaymentMethods } from '@/features/pos/usePosData';
 import { useUserOptions } from '@/features/reports/components/useFilterOptions';
+import { t, tRich } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { formatCurrency, formatMoney } from '@/lib/format';
+import { formatCurrency, formatMoney, plural, todayKey } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore } from '@/stores/auth.store';
 import { lineProblem, type GoodsLine } from './goods';
 import { GoodsLines } from './GoodsLines';
 
 type Subject = 'money' | 'goods';
+
+/** Mirrors the API: «за период» covers at most about a quarter. */
+const MAX_PERIOD_DAYS = 93;
+
+/** Days in [from, to], both ends included. */
+const daysIn = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+
+const todayRange = () => ({ from: todayKey(), to: todayKey() });
 
 const METHOD_ICONS: Record<PaymentMethodType, React.ReactNode> = {
   CASH: <Banknote />,
@@ -35,25 +55,27 @@ function buildSchema(isCash: boolean, available: number) {
     amount: z
       .number()
       .nullable()
-      .refine((value) => value !== null, 'Укажите сумму')
-      .refine((value) => value > 0, 'Сумма должна быть больше нуля')
+      .refine((value) => value !== null, t('Укажите сумму'))
+      .refine((value) => value > 0, t('Сумма должна быть больше нуля'))
       .refine(
         (value) => !isCash || value <= available,
-        `Не больше ${formatMoney(Math.max(available, 0))} сум — столько ожидается в кассе`,
+        t('Не больше {sum} сум — столько ожидается в кассе', {
+          sum: formatMoney(Math.max(available, 0)),
+        }),
       ),
     methodId: z
       .number()
       .nullable()
-      .refine((value) => value !== null, 'Выберите способ оплаты'),
+      .refine((value) => value !== null, t('Выберите способ оплаты')),
     employeeId: z
       .number()
       .nullable()
-      .refine((value) => value !== null, 'Укажите, кто взял деньги'),
+      .refine((value) => value !== null, t('Укажите, кто взял деньги')),
     comment: z
       .string()
       .trim()
-      .min(1, 'Укажите, на что взяты деньги')
-      .max(500, 'Не более 500 символов'),
+      .min(1, t('Укажите, на что взяты деньги'))
+      .max(500, t('Не более 500 символов')),
   });
 }
 
@@ -77,6 +99,9 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
   const [subject, setSubject] = useState<Subject>('money');
   const [lines, setLines] = useState<GoodsLine[]>([]);
   const [goodsTried, setGoodsTried] = useState(false);
+  // «За период»: the days the money or the goods cover — продукты на неделю.
+  const [periodOn, setPeriodOn] = useState(false);
+  const [period, setPeriod] = useState(todayRange);
   const goodsMode = subject === 'goods';
   const goodsOptions = useQuery({
     queryKey: ['stock', 'expense-goods'],
@@ -111,24 +136,38 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
   // Cash cannot exceed the drawer — said right away, not after a click.
   const overDrawer = isCash && shift.data != null && amount !== null && amount > available;
   const linesInvalid = lines.some((line) => lineProblem(line) !== null);
+  const periodDays = period.from && period.to ? daysIn(period.from, period.to) : 0;
+  const periodProblem = !periodOn
+    ? null
+    : !period.from || !period.to
+      ? t('Укажите обе даты')
+      : period.to < period.from
+        ? t('Дата «по» раньше даты «с»')
+        : periodDays > MAX_PERIOD_DAYS
+          ? t('Не больше {count} дней', { count: MAX_PERIOD_DAYS })
+          : null;
+  const periodInput =
+    periodOn && !periodProblem ? { periodFrom: period.from, periodTo: period.to } : {};
   // «Провести расход» stays off until every required field is filled.
   const missing = (
     goodsMode
       ? [
-          lines.length === 0 && 'товар',
-          employeeId === null && 'кто взял',
-          !comment?.trim() && 'на что',
+          lines.length === 0 && t('товар'),
+          employeeId === null && t('кто взял'),
+          !comment?.trim() && t('на что'),
         ]
       : [
-          !method && 'способ оплаты',
-          !(amount !== null && amount > 0) && 'сумму',
-          employeeId === null && 'кто взял',
-          !comment?.trim() && 'на что',
+          !method && t('способ оплаты'),
+          !(amount !== null && amount > 0) && t('сумму'),
+          employeeId === null && t('кто взял'),
+          !comment?.trim() && t('на что'),
         ]
   ).filter(Boolean);
-  const ready = goodsMode
-    ? missing.length === 0 && !linesInvalid
-    : missing.length === 0 && !overDrawer && !(isCash && shift.isLoading);
+  const ready =
+    !periodProblem &&
+    (goodsMode
+      ? missing.length === 0 && !linesInvalid
+      : missing.length === 0 && !overDrawer && !(isCash && shift.isLoading));
 
   useEffect(() => {
     if (open) form.reset(defaults);
@@ -139,6 +178,8 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
     setSubject('money');
     setLines([]);
     setGoodsTried(false);
+    setPeriodOn(false);
+    setPeriod(todayRange());
     onClose();
   };
 
@@ -149,10 +190,11 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
         methodId: values.methodId as number,
         employeeId: values.employeeId as number,
         comment: values.comment,
+        ...periodInput,
       }),
     onSuccess: (expense) => {
       invalidateScopes('expenses', 'shift', 'dashboard');
-      toast.success('Расход компании проведён', {
+      toast.success(t('Расход компании проведён'), {
         description: `${formatCurrency(expense.amount)} · ${expense.method?.name ?? ''} · ${expense.employee?.fullName ?? ''}`,
       });
       close();
@@ -171,11 +213,12 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
           location: line.location ?? undefined,
           quantity: line.quantity as number,
         })),
+        ...periodInput,
       }),
     onSuccess: (expense) => {
       invalidateScopes('expenses', 'stock', 'dashboard');
-      toast.success('Расход компании проведён', {
-        description: `Товар со склада на ${formatCurrency(expense.amount)} · ${expense.employee?.fullName ?? ''}`,
+      toast.success(t('Расход компании проведён'), {
+        description: `${t('Товар со склада на {sum}', { sum: formatCurrency(expense.amount) })} · ${expense.employee?.fullName ?? ''}`,
       });
       close();
     },
@@ -195,16 +238,16 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
       locked={pending}
       size="md"
       icon={goodsMode ? <Package /> : <Banknote />}
-      title="Расход компании"
+      title={t('Расход компании')}
       description={
         goodsMode
-          ? 'Кто и что взял со склада и на что. Товар списывается по себестоимости.'
-          : 'Кто и сколько взял из кассы, на что и каким способом.'
+          ? t('Кто и что взял со склада и на что. Товар списывается по себестоимости.')
+          : t('Кто и сколько взял из кассы, на что и каким способом.')
       }
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={pending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button
             type="submit"
@@ -213,15 +256,15 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
             disabled={!ready}
             title={
               missing.length
-                ? `Заполните: ${missing.join(', ')}`
+                ? t('Заполните: {fields}', { fields: missing.join(', ') })
                 : overDrawer && !goodsMode
-                  ? 'Сумма больше, чем наличных в кассе'
+                  ? t('Сумма больше, чем наличных в кассе')
                   : linesInvalid && goodsMode
-                    ? 'Проверьте количество товаров'
-                    : undefined
+                    ? t('Проверьте количество товаров')
+                    : (periodProblem ?? undefined)
             }
           >
-            Провести расход
+            {t('Провести расход')}
           </Button>
         </>
       }
@@ -247,8 +290,8 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
           value={subject}
           onChange={setSubject}
           items={[
-            { value: 'money', label: 'Деньги', icon: <Banknote /> },
-            { value: 'goods', label: 'Товар со склада', icon: <Package /> },
+            { value: 'money', label: t('Деньги'), icon: <Banknote /> },
+            { value: 'goods', label: t('Товар со склада'), icon: <Package /> },
           ]}
         />
         {goodsMode ? (
@@ -264,7 +307,7 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
               control={form.control}
               name="methodId"
               render={({ field }) => (
-                <Field label="Способ оплаты" required error={errors.methodId?.message}>
+                <Field label={t('Способ оплаты')} required error={errors.methodId?.message}>
                   <div className="flex flex-wrap gap-2">
                     {(methods.data ?? []).map((item) => {
                       const active = field.value === item.id;
@@ -297,33 +340,38 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
               name="amount"
               render={({ field }) => (
                 <NumericInput
-                  label="Сумма"
+                  label={t('Сумма')}
                   required
                   autoFocus
                   inputSize="lg"
                   decimals={2}
                   min={0}
-                  suffix="сум"
+                  suffix={t('сум')}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   error={
                     errors.amount?.message ??
                     (overDrawer
-                      ? `Не больше ${formatMoney(Math.max(available, 0))} сум — столько ожидается в кассе`
+                      ? t('Не больше {sum} сум — столько ожидается в кассе', {
+                          sum: formatMoney(Math.max(available, 0)),
+                        })
                       : undefined)
                   }
                   hint={
-                    isCash ? (
-                      <>
-                        Наличные выдаются из кассы. Доступно:{' '}
-                        <span className="text-ink-700 tabular font-semibold">
-                          {formatCurrency(available)}
-                        </span>
-                      </>
-                    ) : method ? (
-                      `Оплата «${method.name}» — наличные в кассе не меняются`
-                    ) : undefined
+                    isCash
+                      ? tRich('Наличные выдаются из кассы. Доступно: {sum}', {
+                          sum: (
+                            <span className="text-ink-700 tabular font-semibold">
+                              {formatCurrency(available)}
+                            </span>
+                          ),
+                        })
+                      : method
+                        ? t('Оплата «{method}» — наличные в кассе не меняются', {
+                            method: method.name,
+                          })
+                        : undefined
                   }
                 />
               )}
@@ -335,29 +383,67 @@ export function CompanyExpenseModal({ open, onClose }: { open: boolean; onClose:
           name="employeeId"
           render={({ field }) => (
             <Combobox
-              label="Кто взял"
+              label={t('Кто взял')}
               required
               value={field.value}
               onChange={field.onChange}
               options={users.data ?? []}
-              placeholder="Выберите сотрудника"
+              placeholder={t('Выберите сотрудника')}
               error={errors.employeeId?.message}
             />
           )}
         />
         <Textarea
-          label="На что"
+          label={t('На что')}
           required
           rows={2}
           maxLength={500}
           placeholder={
             goodsMode
-              ? 'Например: для банкета, на кухню филиала, угощение гостям'
-              : 'Например: овощи на базаре, оплата поставщику, хозтовары'
+              ? t('Например: для банкета, на кухню филиала, угощение гостям')
+              : t('Например: овощи на базаре, оплата поставщику, хозтовары')
           }
           error={errors.comment?.message}
           {...form.register('comment')}
         />
+        <div className="border-ink-150 rounded-xl border px-3.5 py-3">
+          <Switch
+            checked={periodOn}
+            onChange={setPeriodOn}
+            label={t('За период')}
+            description={t('Например, продукты на неделю: с какого по какое число')}
+          />
+          {periodOn && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Input
+                type="date"
+                label={t('С')}
+                required
+                value={period.from}
+                max={period.to || undefined}
+                onChange={(event) =>
+                  setPeriod((current) => ({ ...current, from: event.target.value }))
+                }
+              />
+              <Input
+                type="date"
+                label={t('По')}
+                required
+                value={period.to}
+                min={period.from || undefined}
+                onChange={(event) =>
+                  setPeriod((current) => ({ ...current, to: event.target.value }))
+                }
+                error={periodProblem ?? undefined}
+                hint={
+                  periodProblem
+                    ? undefined
+                    : `${periodDays} ${plural(periodDays, ['день', 'дня', 'дней'])}`
+                }
+              />
+            </div>
+          )}
+        </div>
       </form>
     </Modal>
   );

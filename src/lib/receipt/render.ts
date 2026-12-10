@@ -1,4 +1,5 @@
 import type { OrderDetail, OrderItemView, Settings } from '@/api/types';
+import { t } from '@/i18n';
 import { formatDateTime, formatMoney, formatQty, formatReceiptDateTime } from '../format';
 import { DISH_UNIT_LABELS, ORDER_TYPE_LABELS } from '../labels';
 import { attr, isOn, lineStyle, styleCss, type ReceiptLayout } from './layout';
@@ -14,6 +15,7 @@ export const escapeHtml = (value: string | null | undefined): string =>
  * Paper styles. Sizes come from the receipt designer, so the rules here only
  * cover layout — never font size or weight of a configurable line.
  */
+// i18n-ignore — CSS: the Russian words are inside its comments
 export const RECEIPT_CSS = `
   @page { size: 80mm auto; margin: 0; }
   * { box-sizing: border-box; }
@@ -169,7 +171,7 @@ export function renderOrderCheck({
     .map(
       (item) => `
       <tr>
-        <td>${lineName(item, 'с собой')}</td>
+        <td>${lineName(item, t('с собой'))}</td>
         <td>${formatQty(item.quantity)}</td>
         <td>${formatMoney(item.price)}</td>
         <td>${formatMoney(item.total)}</td>
@@ -183,7 +185,9 @@ export function renderOrderCheck({
       ? pair(
           layout,
           'subtotal',
-          `Скидка${order.discountType === 'PERCENT' ? ` ${formatMoney(order.discountValue)}%` : ''}`,
+          order.discountType === 'PERCENT'
+            ? t('Скидка {percent}%', { percent: formatMoney(order.discountValue) })
+            : t('Скидка'),
           `−${formatMoney(order.discountAmount)}`,
         )
       : '',
@@ -191,20 +195,20 @@ export function renderOrderCheck({
       ? pair(
           layout,
           'subtotal',
-          `Обслуживание ${formatMoney(order.servicePercent)}%${
-            order.items.some((item) => item.status === 'ACTIVE' && item.takeaway)
-              ? ' (кроме «с собой»)'
-              : ''
-          }`,
+          order.items.some((item) => item.status === 'ACTIVE' && item.takeaway)
+            ? t('Обслуживание {percent}% (кроме «с собой»)', {
+                percent: formatMoney(order.servicePercent),
+              })
+            : t('Обслуживание {percent}%', { percent: formatMoney(order.servicePercent) }),
           formatMoney(order.serviceAmount),
         )
       : '',
     order.deliveryFee > 0
-      ? pair(layout, 'subtotal', 'Доставка', formatMoney(order.deliveryFee))
+      ? pair(layout, 'subtotal', t('Доставка'), formatMoney(order.deliveryFee))
       : '',
   ].join('');
   const totals = adjustments
-    ? pair(layout, 'subtotal', 'Подытог:', formatMoney(order.subtotal)) + adjustments
+    ? pair(layout, 'subtotal', t('Подытог:'), formatMoney(order.subtotal)) + adjustments
     : '';
 
   const payments =
@@ -222,28 +226,28 @@ export function renderOrderCheck({
             .join('');
           const change =
             order.changeAmount > 0
-              ? pair(layout, 'subtotal', 'Получено', formatMoney(order.receivedAmount)) +
-                pair(layout, 'subtotal', 'Сдача', formatMoney(order.changeAmount))
+              ? pair(layout, 'subtotal', t('Получено'), formatMoney(order.receivedAmount)) +
+                pair(layout, 'subtotal', t('Сдача'), formatMoney(order.changeAmount))
               : '';
           return lines + change;
         })()
       : '';
 
   const header = `
-      ${pair(layout, 'table', 'Тип заказа', order.type === 'TABLE' ? 'На стол' : ORDER_TYPE_LABELS[order.type])}
-      ${order.type === 'TABLE' ? pair(layout, 'table', 'Номер стола', placeOf(order)) : ''}
-      ${pair(layout, 'waiter', 'Официант', order.waiter?.fullName ?? '—')}
-      ${pair(layout, 'printedBy', 'Напечатал', printedBy ?? order.closedBy?.fullName ?? '')}
-      ${pair(layout, 'orderNumber', 'Номер заказа', `№ ${order.number}`)}
-      ${pair(layout, 'dateTime', 'Дата', formatReceiptDateTime(stamp))}
-      ${order.customerName ? pair(layout, 'waiter', 'Клиент', order.customerName) : ''}
-      ${order.customerPhone ? pair(layout, 'waiter', 'Телефон', order.customerPhone) : ''}
+      ${pair(layout, 'table', t('Тип заказа'), order.type === 'TABLE' ? t('На стол') : ORDER_TYPE_LABELS[order.type])}
+      ${order.type === 'TABLE' ? pair(layout, 'table', t('Номер стола'), placeOf(order)) : ''}
+      ${pair(layout, 'waiter', t('Официант'), order.waiter?.fullName ?? '—')}
+      ${pair(layout, 'printedBy', t('Напечатал'), printedBy ?? order.closedBy?.fullName ?? '')}
+      ${pair(layout, 'orderNumber', t('Номер заказа'), `№ ${order.number}`)}
+      ${pair(layout, 'dateTime', t('Дата'), formatReceiptDateTime(stamp))}
+      ${order.customerName ? pair(layout, 'waiter', t('Клиент'), order.customerName) : ''}
+      ${order.customerPhone ? pair(layout, 'waiter', t('Телефон'), order.customerPhone) : ''}
       ${order.deliveryAddress ? `<div class="line"${attr(layout, 'waiter')}>${escapeHtml(order.deliveryAddress)}</div>` : ''}`;
 
   const table = `
       <table class="items" style="${styleCss(itemsStyle)}">
         <thead>
-          <tr><th>Наименование</th><th>Кл</th><th>Цена</th><th>Итого</th></tr>
+          <tr><th>${t('Наименование')}</th><th>${t('Кл')}</th><th>${t('Цена')}</th><th>${t('Итого')}</th></tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>`;
@@ -258,7 +262,7 @@ export function renderOrderCheck({
         line(
           layout,
           'total',
-          `<div class="row"><span>Итого к оплате:</span><span>${formatMoney(order.total)}</span></div>`,
+          `<div class="row"><span>${t('Итого к оплате:')}</span><span>${formatMoney(order.total)}</span></div>`,
         ),
         payments,
         settings?.receiptFooter
@@ -306,7 +310,7 @@ export function renderDishTicket({
     .map(
       (item) => `
       <div class="row"${attr(layout, 'items')}>
-        <span>${lineName({ ...item, takeaway: item.takeaway && !takeaway }, 'С СОБОЙ')}</span>
+        <span>${lineName({ ...item, takeaway: item.takeaway && !takeaway }, t('С СОБОЙ'))}</span>
         <span>${formatQty(item.quantity)}${item.unit === 'PCS' ? '' : ` ${DISH_UNIT_LABELS[item.unit]}`}</span>
       </div>`,
     )
@@ -315,13 +319,13 @@ export function renderDishTicket({
   return `
     <div class="doc kitchen">
       ${station ? `<div class="center muted">${escapeHtml(station)}</div>` : ''}
-      ${variant === 'cancel' ? `<div class="center line"${attr(layout, 'cancelled')}>ОТМЕНЕНО</div>` : ''}
-      ${takeaway ? `<div class="center line"${attr(layout, 'takeaway')}>С СОБОЙ</div>` : ''}
+      ${variant === 'cancel' ? `<div class="center line"${attr(layout, 'cancelled')}>${t('ОТМЕНЕНО')}</div>` : ''}
+      ${takeaway ? `<div class="center line"${attr(layout, 'takeaway')}>${t('С СОБОЙ')}</div>` : ''}
       ${line(layout, 'title', escapeHtml(title.toUpperCase()), 'center line')}
       <div class="sep"></div>
-      ${pair(layout, 'orderNumber', 'Заказ', `№ ${order.number}`)}
-      ${line(layout, 'completedBy', `Выполнен: ${escapeHtml(completedBy ?? order.createdBy?.fullName ?? '—')}`)}
-      ${line(layout, 'waiter', `Официант: ${escapeHtml(order.waiter?.fullName ?? '—')}`)}
+      ${pair(layout, 'orderNumber', t('Заказ'), `№ ${order.number}`)}
+      ${line(layout, 'completedBy', t('Выполнен: {name}', { name: escapeHtml(completedBy ?? order.createdBy?.fullName ?? '—') }))}
+      ${line(layout, 'waiter', t('Официант: {name}', { name: escapeHtml(order.waiter?.fullName ?? '—') }))}
       ${line(layout, 'dateTime', escapeHtml(formatDateTime(stamp)))}
       <div class="sep"></div>
       ${rows}

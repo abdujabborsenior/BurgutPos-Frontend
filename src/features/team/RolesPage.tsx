@@ -20,6 +20,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
@@ -37,7 +38,7 @@ function PermissionShare({ count, total }: { count: number; total: number }) {
   return (
     <div
       className="mx-auto flex w-24 flex-col items-center gap-1.5"
-      title={`${share}% от всех прав`}
+      title={t('{share}% от всех прав', { share })}
     >
       <span className="tabular text-[13px]">
         <span className="text-ink-900 font-semibold">{count}</span>
@@ -84,7 +85,7 @@ export default function RolesPage() {
   const remove = useMutation({
     mutationFn: (role: RoleView) => rolesApi.remove(role.id),
     onSuccess: (_, role) => {
-      toast.success(`Роль «${role.name}» удалена`);
+      toast.success(t('Роль «{name}» удалена', { name: role.name }));
       invalidateScopes('team');
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -97,9 +98,9 @@ export default function RolesPage() {
 
   const askDelete = async (role: RoleView) => {
     const ok = await confirm({
-      title: `Удалить роль «${role.name}»?`,
-      description: 'Роль будет удалена без возможности восстановления.',
-      confirmText: 'Удалить',
+      title: t('Удалить роль «{name}»?', { name: role.name }),
+      description: t('Роль будет удалена без возможности восстановления.'),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) remove.mutate(role);
@@ -108,13 +109,13 @@ export default function RolesPage() {
   const columns: Column<RoleView>[] = [
     {
       key: 'name',
-      header: 'Роль',
+      header: t('Роль'),
       cell: (row) => (
         <span className="inline-flex items-center gap-2">
           <span className="text-ink-900 font-semibold">{row.name}</span>
           {row.id === myRoleId && (
             <Badge tone="brand" size="sm">
-              ваша роль
+              {t('ваша роль')}
             </Badge>
           )}
         </span>
@@ -122,7 +123,7 @@ export default function RolesPage() {
     },
     {
       key: 'description',
-      header: 'Описание',
+      header: t('Описание'),
       cell: (row) =>
         row.description ? (
           <span className="text-ink-600 mx-auto block max-w-sm text-[13px] whitespace-normal">
@@ -134,7 +135,7 @@ export default function RolesPage() {
     },
     {
       key: 'users',
-      header: 'Сотрудников',
+      header: t('Сотрудников'),
       cell: (row) => (
         <span className={row.usersCount ? 'tabular' : 'text-ink-400 tabular'}>
           {row.usersCount}
@@ -143,7 +144,7 @@ export default function RolesPage() {
     },
     {
       key: 'permissions',
-      header: 'Права доступа',
+      header: t('Права доступа'),
       cell: (row) => (
         <PermissionShare
           count={
@@ -157,7 +158,7 @@ export default function RolesPage() {
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       cell: (row) => (
         <span className="text-ink-700 tabular whitespace-nowrap">
           {formatDateTime(row.createdAt)}
@@ -166,26 +167,29 @@ export default function RolesPage() {
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) =>
         row.createdBy ? (
           <span className="whitespace-nowrap">{row.createdBy.fullName}</span>
         ) : (
-          <span className="text-ink-500">Система</span>
+          <span className="text-ink-500">{t('Система')}</span>
         ),
     },
     ...(canManage
       ? [
           {
             key: 'actions',
-            header: 'Действия',
+            header: t('Действия'),
             cell: (row: RoleView) => {
               const blocked = row.usersCount > 0;
-              const reason = `Роль назначена сотрудникам (${row.usersCount}). Сначала назначьте им другую роль`;
+              const reason = t(
+                'Роль назначена сотрудникам ({count}). Сначала назначьте им другую роль',
+                { count: row.usersCount },
+              );
               return (
                 <div className="flex items-center justify-center gap-1">
                   <IconButton
-                    label="Редактировать"
+                    label={t('Редактировать')}
                     icon={<Pencil />}
                     size="sm"
                     className={ACTION_ICON}
@@ -193,8 +197,8 @@ export default function RolesPage() {
                   />
                   <span title={blocked ? reason : undefined} className="inline-flex">
                     <IconButton
-                      label="Удалить"
-                      title={blocked ? reason : 'Удалить'}
+                      label={t('Удалить')}
+                      title={blocked ? reason : t('Удалить')}
                       icon={<Trash2 />}
                       size="sm"
                       className={DANGER_ICON}
@@ -214,19 +218,19 @@ export default function RolesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Роли"
-        subtitle="Готовые наборы прав для быстрого назначения сотрудникам."
+        title={t('Роли')}
+        subtitle={t('Готовые наборы прав для быстрого назначения сотрудникам.')}
         actions={
           canManage && (
             <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-              Добавить
+              {t('Добавить')}
             </Button>
           )
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
         </Toolbar>
         <DataTable
           columns={columns}
@@ -241,11 +245,11 @@ export default function RolesPage() {
             <EmptyState
               compact
               icon={<ShieldCheck />}
-              title={search ? 'Ничего не найдено' : 'Ролей пока нет'}
+              title={search ? t('Ничего не найдено') : t('Ролей пока нет')}
               description={
                 search
-                  ? 'Измените запрос поиска.'
-                  : 'Создайте роль, чтобы назначать её сотрудникам.'
+                  ? t('Измените запрос поиска.')
+                  : t('Создайте роль, чтобы назначать её сотрудникам.')
               }
             />
           }

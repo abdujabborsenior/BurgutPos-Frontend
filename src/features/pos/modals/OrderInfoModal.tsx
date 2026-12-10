@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail, OrderType } from '@/api/types';
 import { Button, Input, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { orderInfoSchema, type OrderInfoValues } from './orderInfo';
 
@@ -16,11 +17,11 @@ export function OrderInfoFields({ type, form }: { type: OrderType; form: UseForm
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {type !== 'TABLE' && (
-        <Input label="Имя клиента" error={errors.customerName?.message} {...form.register('customerName')} />
+        <Input label={t('Имя клиента')} error={errors.customerName?.message} {...form.register('customerName')} />
       )}
       {type !== 'TABLE' && (
         <Input
-          label="Телефон"
+          label={t('Телефон')}
           required={type === 'DELIVERY'}
           type="tel"
           placeholder="+998 90 123 45 67"
@@ -31,7 +32,7 @@ export function OrderInfoFields({ type, form }: { type: OrderType; form: UseForm
       {type === 'DELIVERY' && (
         <>
           <Input
-            label="Адрес доставки"
+            label={t('Адрес доставки')}
             required
             containerClassName="sm:col-span-2"
             error={errors.deliveryAddress?.message}
@@ -41,12 +42,19 @@ export function OrderInfoFields({ type, form }: { type: OrderType; form: UseForm
             control={form.control}
             name="deliveryFee"
             render={({ field }) => (
-              <NumericInput label="Стоимость доставки" value={field.value} onChange={field.onChange} min={0} suffix="сум" error={errors.deliveryFee?.message} />
+              <NumericInput
+                label={t('Стоимость доставки')}
+                value={field.value}
+                onChange={field.onChange}
+                min={0}
+                suffix={t('сум')}
+                error={errors.deliveryFee?.message}
+              />
             )}
           />
         </>
       )}
-      <Textarea label="Комментарий к заказу" rows={2} containerClassName="sm:col-span-2" error={errors.comment?.message} {...form.register('comment')} />
+      <Textarea label={t('Комментарий к заказу')} rows={2} containerClassName="sm:col-span-2" error={errors.comment?.message} {...form.register('comment')} />
     </div>
   );
 }
@@ -71,7 +79,7 @@ function OrderInfoForm({ order, onDone, onCancel }: { order: OrderDetail; onDone
         ...(order.type === 'DELIVERY' ? { deliveryAddress: values.deliveryAddress, deliveryFee: values.deliveryFee ?? 0 } : {}),
       }),
     onSuccess: (updated) => {
-      toast.success('Данные заказа сохранены');
+      toast.success(t('Данные заказа сохранены'));
       invalidateScopes('board', 'orders');
       onDone(updated);
     },
@@ -82,10 +90,10 @@ function OrderInfoForm({ order, onDone, onCancel }: { order: OrderDetail; onDone
       <OrderInfoFields type={order.type} form={form} />
       <div className="-mx-6 mt-6 -mb-5 flex justify-end gap-2.5 border-t border-ink-100 bg-ink-25 px-6 py-4">
         <Button variant="secondary" onClick={onCancel} disabled={mutation.isPending}>
-          Отмена
+          {t('Отмена')}
         </Button>
         <Button type="submit" loading={mutation.isPending}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
       </div>
     </form>
@@ -94,7 +102,7 @@ function OrderInfoForm({ order, onDone, onCancel }: { order: OrderDetail; onDone
 
 export function OrderInfoModal({ order, onClose, onSaved }: { order: OrderDetail | null; onClose: () => void; onSaved?: (order: OrderDetail) => void }) {
   return (
-    <Modal open={order !== null} onClose={onClose} size="lg" icon={<ClipboardEdit />} title="Данные заказа">
+    <Modal open={order !== null} onClose={onClose} size="lg" icon={<ClipboardEdit />} title={t('Данные заказа')}>
       {order && (
         <OrderInfoForm
           key={order.id}

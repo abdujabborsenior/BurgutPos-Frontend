@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { DiscountType, OrderDetail } from '@/api/types';
 import { Button, Modal, NumericInput, Segmented } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
@@ -30,7 +31,7 @@ function DiscountForm({ order, onDone, onCancel }: { order: OrderDetail; onDone:
   const mutation = useMutation({
     mutationFn: (input: { type: DiscountType | null; value: number }) => ordersApi.discount(order.id, input.type, input.value),
     onSuccess: (updated, input) => {
-      toast.success(input.type ? 'Скидка применена' : 'Скидка убрана');
+      toast.success(input.type ? t('Скидка применена') : t('Скидка убрана'));
       invalidateScopes('board', 'orders');
       onDone(updated);
     },
@@ -47,18 +48,18 @@ function DiscountForm({ order, onDone, onCancel }: { order: OrderDetail; onDone:
             setValue(null);
           }}
           items={[
-            { value: 'PERCENT', label: 'Процент' },
-            { value: 'AMOUNT', label: 'Сумма' },
+            { value: 'PERCENT', label: t('Процент') },
+            { value: 'AMOUNT', label: t('Сумма') },
           ]}
         />
         <NumericInput
-          label={type === 'PERCENT' ? 'Размер скидки, %' : 'Сумма скидки'}
+          label={type === 'PERCENT' ? t('Размер скидки, %') : t('Сумма скидки')}
           value={value}
           onChange={setValue}
           decimals={2}
           min={0}
           max={type === 'PERCENT' ? 100 : order.subtotal}
-          suffix={type === 'PERCENT' ? '%' : 'сум'}
+          suffix={type === 'PERCENT' ? '%' : t('сум')}
           inputSize="lg"
           autoFocus
         />
@@ -81,15 +82,15 @@ function DiscountForm({ order, onDone, onCancel }: { order: OrderDetail; onDone:
         )}
         <div className="grid grid-cols-3 gap-3 rounded-2xl border border-ink-150 bg-ink-25 p-4 text-sm">
           <div>
-            <p className="text-xs text-ink-500">Сумма позиций</p>
+            <p className="text-xs text-ink-500">{t('Сумма позиций')}</p>
             <p className="mt-0.5 font-semibold text-ink-900 tabular">{formatMoney(order.subtotal)}</p>
           </div>
           <div>
-            <p className="text-xs text-ink-500">Скидка</p>
+            <p className="text-xs text-ink-500">{t('Скидка')}</p>
             <p className="mt-0.5 font-semibold text-danger-600 tabular">−{formatMoney(invalid ? 0 : result.discount)}</p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-ink-500">Итого</p>
+            <p className="text-xs text-ink-500">{t('Итого')}</p>
             <p className="mt-0.5 text-base font-semibold text-brand-900 tabular">{formatMoney(invalid ? order.total : result.total)}</p>
           </div>
         </div>
@@ -97,17 +98,17 @@ function DiscountForm({ order, onDone, onCancel }: { order: OrderDetail; onDone:
       <div className="-mx-6 mt-6 -mb-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-ink-100 bg-ink-25 px-6 py-4">
         {order.discountType ? (
           <Button variant="danger-soft" disabled={mutation.isPending} onClick={() => mutation.mutate({ type: null, value: 0 })}>
-            Убрать скидку
+            {t('Убрать скидку')}
           </Button>
         ) : (
           <span />
         )}
         <div className="flex gap-2.5">
           <Button variant="secondary" onClick={onCancel} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button disabled={invalid} loading={mutation.isPending} onClick={() => mutation.mutate({ type, value: value ?? 0 })}>
-            Применить
+            {t('Применить')}
           </Button>
         </div>
       </div>
@@ -117,7 +118,7 @@ function DiscountForm({ order, onDone, onCancel }: { order: OrderDetail; onDone:
 
 export function DiscountModal({ order, onClose, onApplied }: { order: OrderDetail | null; onClose: () => void; onApplied?: (order: OrderDetail) => void }) {
   return (
-    <Modal open={order !== null} onClose={onClose} size="md" icon={<Percent />} title="Скидка на заказ">
+    <Modal open={order !== null} onClose={onClose} size="md" icon={<Percent />} title={t('Скидка на заказ')}>
       {order && (
         <DiscountForm
           key={order.id}

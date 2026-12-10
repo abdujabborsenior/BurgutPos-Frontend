@@ -22,6 +22,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { BulkTablesModal } from './BulkTablesModal';
@@ -36,9 +37,9 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 const SUCCESS: Record<TableAction, string> = {
-  archive: 'Стол удалён — он в архиве, история заказов сохранена',
-  restore: 'Стол восстановлен',
-  delete: 'Стол удалён',
+  archive: t('Стол удалён — он в архиве, история заказов сохранена'),
+  restore: t('Стол восстановлен'),
+  delete: t('Стол удалён'),
 };
 
 export default function TablesAdminPage() {
@@ -106,10 +107,11 @@ export default function TablesAdminPage() {
 
   const askArchive = async (table: TableView) => {
     const ok = await confirm({
-      title: `Удалить стол «${table.name}»?`,
-      description:
+      title: t('Удалить стол «{name}»?', { name: table.name }),
+      description: t(
         'Стол скроется с экрана столов и перейдёт в архив. История заказов сохранится, стол можно восстановить в любой момент.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', table });
@@ -117,10 +119,11 @@ export default function TablesAdminPage() {
 
   const askDelete = async (table: TableView) => {
     const ok = await confirm({
-      title: `Удалить стол «${table.name}» навсегда?`,
-      description:
+      title: t('Удалить стол «{name}» навсегда?', { name: table.name }),
+      description: t(
         'Удалить можно только стол без истории заказов — такой стол можно лишь архивировать. Действие необратимо.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', table });
@@ -129,20 +132,20 @@ export default function TablesAdminPage() {
   const columns: Column<TableView>[] = [
     {
       key: 'name',
-      header: 'Стол',
+      header: t('Стол'),
       sortKey: 'name',
       cell: (row) => <span className="text-ink-900 font-semibold">{row.name}</span>,
     },
     {
       key: 'hall',
-      header: 'Зал',
+      header: t('Зал'),
       sortKey: 'hall',
       cell: (row) => (
         <span className="inline-flex items-center gap-2">
           <span className="text-ink-800">{row.hall.name}</span>
           {!row.hall.isActive && (
             <Badge tone="neutral" size="sm">
-              зал в архиве
+              {t('зал в архиве')}
             </Badge>
           )}
         </span>
@@ -150,7 +153,7 @@ export default function TablesAdminPage() {
     },
     {
       key: 'seats',
-      header: 'Мест',
+      header: t('Мест'),
       sortKey: 'seats',
       cell: (row) =>
         row.seats === null ? (
@@ -161,33 +164,33 @@ export default function TablesAdminPage() {
     },
     {
       key: 'order',
-      header: 'Порядок',
+      header: t('Порядок'),
       sortKey: 'sortOrder',
       cell: (row) => <span className="tabular">{row.sortOrder}</span>,
     },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       cell: (row) =>
         row.isActive ? (
           <Badge tone="success" dot>
-            Активен
+            {t('Активен')}
           </Badge>
         ) : (
           <Badge tone="neutral" dot>
-            В архиве
+            {t('В архиве')}
           </Badge>
         ),
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       sortKey: 'createdAt',
       cell: (row) => <span className="text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) =>
         row.createdBy ? (
           <span className="whitespace-nowrap">{row.createdBy.fullName}</span>
@@ -197,11 +200,11 @@ export default function TablesAdminPage() {
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           <IconButton
-            label="Редактировать"
+            label={t('Редактировать')}
             icon={<Pencil />}
             size="sm"
             className={ACTION_ICON}
@@ -209,7 +212,7 @@ export default function TablesAdminPage() {
           />
           {row.isActive ? (
             <IconButton
-              label="Удалить"
+              label={t('Удалить')}
               icon={<Trash2 />}
               size="sm"
               className={DANGER_ICON}
@@ -218,7 +221,7 @@ export default function TablesAdminPage() {
           ) : (
             <>
               <IconButton
-                label="Восстановить"
+                label={t('Восстановить')}
                 icon={<ArchiveRestore />}
                 size="sm"
                 variant="brand"
@@ -226,7 +229,7 @@ export default function TablesAdminPage() {
               />
               {canPurge && (
                 <IconButton
-                  label="Удалить навсегда"
+                  label={t('Удалить навсегда')}
                   icon={<Trash2 />}
                   size="sm"
                   className={DANGER_ICON}
@@ -243,8 +246,15 @@ export default function TablesAdminPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Столы"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Столы')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           <>
             <Button
@@ -252,34 +262,34 @@ export default function TablesAdminPage() {
               leftIcon={<CopyPlus className="size-4" />}
               onClick={openBulk}
             >
-              Создать несколько
+              {t('Создать несколько')}
             </Button>
             <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-              Добавить стол
+              {t('Добавить стол')}
             </Button>
           </>
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={list.filters.hall}
             onChange={(value) => list.setFilter('hall', value)}
             options={[
-              { value: 'all', label: 'Все залы' },
+              { value: 'all', label: t('Все залы') },
               ...halls.map((hall) => ({ value: String(hall.id), label: hall.name })),
             ]}
-            placeholder="Все залы"
+            placeholder={t('Все залы')}
             className="w-52"
           />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-44"
           />
@@ -299,8 +309,10 @@ export default function TablesAdminPage() {
               <EmptyState
                 compact
                 icon={<Armchair />}
-                title="Столов пока нет"
-                description="Добавьте столы по одному или создайте сразу несколько с общим префиксом."
+                title={t('Столов пока нет')}
+                description={t(
+                  'Добавьте столы по одному или создайте сразу несколько с общим префиксом.',
+                )}
               />
             )
           }

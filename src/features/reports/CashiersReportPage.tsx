@@ -3,7 +3,8 @@ import { reportsApi } from '@/api/analytics.api';
 import { qk } from '@/api/keys';
 import type { CashierReportRow } from '@/api/report-types';
 import { DataTable, Pagination, Panel, StatCard, type Column } from '@/components/ui';
-import { formatMoney } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatMoney, plural } from '@/lib/format';
 import { KpiGrid, ReportEmpty, ReportError } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
 import { countOf, formatCount, visibleKinds } from './components/report-utils';
@@ -41,19 +42,19 @@ export default function CashiersReportPage() {
   const columns: Column<CashierReportRow>[] = [
     {
       key: 'name',
-      header: 'Кассир',
+      header: t('Кассир'),
       sortKey: 'name',
       cell: (row) => <span className="font-medium whitespace-nowrap text-ink-900">{row.fullName}</span>,
     },
     {
       key: 'payments',
-      header: 'Платежей',
+      header: t('Платежей'),
       sortKey: 'payments',
       cell: (row) => <span className="tabular">{formatCount(row.paymentsCount)}</span>,
     },
     {
       key: 'revenue',
-      header: 'Выручка',
+      header: t('Выручка'),
       sortKey: 'revenue',
       cell: (row) => <span className="font-medium text-ink-900 tabular">{formatMoney(row.revenue)}</span>,
     },
@@ -70,17 +71,17 @@ export default function CashiersReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по кассирам"
+        title={t('Отчёт по кассирам')}
         kind="cashiers"
         exportParams={params}
         facts={
           totals &&
-          `${countOf(data.items.length, ['кассир', 'кассира', 'кассиров'])} · ${countOf(totals.paymentsCount, ['платёж', 'платежа', 'платежей'])}`
+          `${countOf(data.items.length, plural(data.items.length, ['кассир', 'кассира', 'кассиров']))} · ${countOf(totals.paymentsCount, plural(totals.paymentsCount, ['платёж', 'платежа', 'платежей']))}`
         }
       />
       {scope.ready && !(query.isError && !data) && (
         <KpiGrid stale={stale} columns={kinds.length + 1 >= 5 ? 5 : 4}>
-          <StatCard label="Выручка" loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
+          <StatCard label={t('Выручка')} loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
           {kinds.map((kind) => (
             <StatCard key={kind.key} label={kind.label} loading={loading} value={totals ? formatMoney(totals[kind.key]) : '—'} />
           ))}
@@ -105,7 +106,7 @@ export default function CashiersReportPage() {
               sortBy={table.sortBy}
               sortOrder={table.sortOrder}
               onSortChange={table.onSortChange}
-              empty={<ReportEmpty title="Нет платежей за период" />}
+              empty={<ReportEmpty title={t('Нет платежей за период')} />}
             />
             <Pagination
               page={table.page}

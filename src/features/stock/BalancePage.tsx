@@ -20,6 +20,7 @@ import {
   useConfirm,
   type Column,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { useListState } from '@/hooks/useListState';
 import { formatQty, plural } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
@@ -38,9 +39,9 @@ type DishDialog = 'adjust' | 'transfer' | 'writeOff' | 'history';
 const BALANCE_SCOPE = ['stock', 'balance'] as const;
 
 const TRACKING_OPTIONS = [
-  { value: 'all', label: 'Все позиции' },
-  { value: 'true', label: 'С учётом остатка' },
-  { value: 'false', label: 'Без учёта' },
+  { value: 'all', label: t('Все позиции') },
+  { value: 'true', label: t('С учётом остатка') },
+  { value: 'false', label: t('Без учёта') },
 ];
 
 const canTransfer = (row: BalanceRow) =>
@@ -111,11 +112,14 @@ export default function BalancePage() {
       setPendingTracking((current) => ({ ...current, [row.id]: value })),
     onSuccess: (view, { row, value }) => {
       applyView(view);
-      if (!value) toast.success(`«${view.name}» продаётся без учёта остатка`);
-      else if (view.saleQty > 0) toast.success(`Учёт остатка «${view.name}» включён`);
+      if (!value) toast.success(t('«{name}» продаётся без учёта остатка', { name: view.name }));
+      else if (view.saleQty > 0)
+        toast.success(t('Учёт остатка «{name}» включён', { name: view.name }));
       else {
-        toast.warning(`Учёт остатка «${view.name}» включён`, {
-          description: `В продаже ${formatQtyUnit(view.saleQty, row.unit)} — оформите приход или переместите позицию со склада.`,
+        toast.warning(t('Учёт остатка «{name}» включён', { name: view.name }), {
+          description: t('В продаже {qty} — оформите приход или переместите позицию со склада.', {
+            qty: formatQtyUnit(view.saleQty, row.unit),
+          }),
         });
       }
       invalidateScopes('stock', 'menu');
@@ -132,10 +136,11 @@ export default function BalancePage() {
   const toggleTracking = async (row: BalanceRow, value: boolean) => {
     if (!value) {
       const ok = await confirm({
-        title: `Отключить учёт остатка «${row.name}»?`,
-        description:
+        title: t('Отключить учёт остатка «{name}»?', { name: row.name }),
+        description: t(
           'Позиция будет продаваться без ограничения количества: продажи перестанут списывать остаток. Текущие остатки сохранятся, учёт можно включить снова в любой момент.',
-        confirmText: 'Отключить учёт',
+        ),
+        confirmText: t('Отключить учёт'),
       });
       if (!ok) return;
     }
@@ -151,17 +156,17 @@ export default function BalancePage() {
   const columns: Column<BalanceRow>[] = [
     {
       key: 'name',
-      header: 'Название',
+      header: t('Название'),
       sortKey: 'name',
       cell: (row) => <span className="text-ink-900 font-semibold">{row.name}</span>,
     },
     {
       key: 'sale',
-      header: 'В продаже',
+      header: t('В продаже'),
       sortKey: 'saleQty',
       cell: (row) => (
         <StockCellButton
-          hint="Изменить остаток"
+          hint={t('Изменить остаток')}
           disabled={!canManage}
           onClick={() => setStockDish(row)}
         >
@@ -171,11 +176,11 @@ export default function BalancePage() {
     },
     {
       key: 'warehouse',
-      header: 'На складе',
+      header: t('На складе'),
       sortKey: 'warehouseQty',
       cell: (row) => (
         <StockCellButton
-          hint="Инвентаризация — изменить остаток на складе"
+          hint={t('Инвентаризация — изменить остаток на складе')}
           disabled={!canManage}
           onClick={() => openDialog(row, 'adjust')}
         >
@@ -185,7 +190,7 @@ export default function BalancePage() {
     },
     {
       key: 'total',
-      header: 'Всего',
+      header: t('Всего'),
       sortKey: 'totalQty',
       cell: (row) =>
         row.trackStock ? (
@@ -199,39 +204,41 @@ export default function BalancePage() {
     },
     {
       key: 'tracking',
-      header: 'Учитывать остаток',
+      header: t('Учитывать остаток'),
       cell: (row) => (
         <Switch
           size="sm"
           checked={pendingTracking[row.id] ?? row.trackStock}
           onChange={(value) => void toggleTracking(row, value)}
           disabled={!canManage || row.id in pendingTracking}
-          aria-label={`Учитывать остаток «${row.name}»`}
+          aria-label={t('Учитывать остаток «{name}»', { name: row.name })}
         />
       ),
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           {canManage && (
             <>
               <IconButton
-                label="Инвентаризация"
+                label={t('Инвентаризация')}
                 icon={<Pencil />}
                 size="sm"
                 onClick={() => openDialog(row, 'adjust')}
               />
               <IconButton
-                label={row.trackStock ? 'Перемещение' : 'Перемещение доступно при учёте остатка'}
+                label={
+                  row.trackStock ? t('Перемещение') : t('Перемещение доступно при учёте остатка')
+                }
                 icon={<ArrowLeftRight />}
                 size="sm"
                 disabled={!canTransfer(row)}
                 onClick={() => openDialog(row, 'transfer')}
               />
               <IconButton
-                label="Списание"
+                label={t('Списание')}
                 icon={<Trash2 />}
                 size="sm"
                 variant="danger"
@@ -241,7 +248,7 @@ export default function BalancePage() {
             </>
           )}
           <IconButton
-            label="История движения"
+            label={t('История движения')}
             icon={<History />}
             size="sm"
             onClick={() => openDialog(row, 'history')}
@@ -259,7 +266,7 @@ export default function BalancePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Остаток"
+        title={t('Остаток')}
         subtitle={
           total !== undefined
             ? `${formatQty(total)} ${plural(total, ['позиция', 'позиции', 'позиций'])}`
@@ -271,13 +278,13 @@ export default function BalancePage() {
           <SearchInput
             value={list.search}
             onChange={list.setSearch}
-            placeholder="Поиск по названию"
+            placeholder={t('Поиск по названию')}
           />
           <Select
             value={categoryId}
             onChange={(value) => list.setFilter('categoryId', value)}
             options={[
-              { value: '', label: 'Все категории' },
+              { value: '', label: t('Все категории') },
               ...(categories.data ?? []).map((category) => ({
                 value: String(category.id),
                 label: category.name,
@@ -339,8 +346,13 @@ export default function BalancePage() {
         description={
           historyRow &&
           (historyRow.trackStock
-            ? `В продаже: ${formatQtyUnit(historyRow.saleQty, historyRow.unit)} · На складе: ${formatQtyUnit(historyRow.warehouseQty, historyRow.unit)}`
-            : `Без учёта остатка · На складе: ${formatQtyUnit(historyRow.warehouseQty, historyRow.unit)}`)
+            ? t('В продаже: {sale} · На складе: {warehouse}', {
+                sale: formatQtyUnit(historyRow.saleQty, historyRow.unit),
+                warehouse: formatQtyUnit(historyRow.warehouseQty, historyRow.unit),
+              })
+            : t('Без учёта остатка · На складе: {warehouse}', {
+                warehouse: formatQtyUnit(historyRow.warehouseQty, historyRow.unit),
+              }))
         }
         onClose={closeDialog}
       />

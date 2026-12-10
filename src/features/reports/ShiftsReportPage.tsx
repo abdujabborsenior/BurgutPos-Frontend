@@ -3,7 +3,8 @@ import { reportsApi } from '@/api/analytics.api';
 import { qk } from '@/api/keys';
 import type { ShiftReportRow } from '@/api/report-types';
 import { Badge, DataTable, Pagination, Panel, PeriodCard, StatCard, type Column } from '@/components/ui';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { t, tc } from '@/i18n';
+import { formatDateTime, formatMoney, plural } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
 import { Dash, KpiGrid, Pending, ReportEmpty, ReportError, SignedMoney } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
@@ -48,18 +49,18 @@ export default function ShiftsReportPage() {
   });
 
   const columns: Column<ShiftReportRow>[] = [
-    { key: 'id', header: 'Смена №', sortKey: 'id', cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span> },
+    { key: 'id', header: t('Смена №'), sortKey: 'id', cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span> },
     {
       key: 'cashier',
-      header: 'Кассир',
+      header: t('Кассир'),
       sortKey: 'cashier',
       cell: (row) => <span className="whitespace-nowrap">{row.openedBy}</span>,
     },
-    { key: 'openedAt', header: 'Открыта', sortKey: 'openedAt', cell: (row) => dateTime(row.openedAt) },
-    { key: 'closedAt', header: 'Закрыта', sortKey: 'closedAt', cell: (row) => dateTime(row.closedAt) },
+    { key: 'openedAt', header: tc('время', 'Открыта'), sortKey: 'openedAt', cell: (row) => dateTime(row.openedAt) },
+    { key: 'closedAt', header: tc('время', 'Закрыта'), sortKey: 'closedAt', cell: (row) => dateTime(row.closedAt) },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       sortKey: 'status',
       cell: (row) => (
         <Badge size="sm" tone={row.status === 'OPEN' ? 'success' : 'neutral'} dot={row.status === 'OPEN'}>
@@ -69,17 +70,17 @@ export default function ShiftsReportPage() {
     },
     {
       key: 'payments',
-      header: 'Платежей',
+      header: t('Платежей'),
       sortKey: 'payments',
       cell: (row) => <span className="tabular">{formatCount(row.paymentsCount)}</span>,
     },
     {
       key: 'revenue',
-      header: 'Выручка',
+      header: t('Выручка'),
       sortKey: 'revenue',
       cell: (row) => <span className="font-medium text-ink-900 tabular">{formatMoney(row.revenue)}</span>,
     },
-    { key: 'pending', header: 'Ожидает оплаты', sortKey: 'pending', cell: (row) => <Pending value={row.pending} /> },
+    { key: 'pending', header: t('Ожидает оплаты'), sortKey: 'pending', cell: (row) => <Pending value={row.pending} /> },
     ...kinds.map(
       (kind): Column<ShiftReportRow> => ({
         key: kind.key,
@@ -90,7 +91,7 @@ export default function ShiftsReportPage() {
     ),
     {
       key: 'difference',
-      header: 'Расхождение',
+      header: t('Расхождение'),
       sortKey: 'difference',
       cell: (row) => <SignedMoney value={row.difference} />,
     },
@@ -99,15 +100,15 @@ export default function ShiftsReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по сменам"
+        title={t('Отчёт по сменам')}
         kind="shifts"
         exportParams={params}
-        facts={data && countOf(data.items.length, ['смена', 'смены', 'смен'])}
+        facts={data && countOf(data.items.length, plural(data.items.length, ['смена', 'смены', 'смен']))}
       />
       {!(query.isError && !data) && (
         <KpiGrid stale={stale} columns={5}>
-          <StatCard label="Выручка" loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
-          <StatCard label="Ожидает оплаты" tone="warning" loading={loading} value={totals ? formatMoney(totals.pending) : '—'} />
+          <StatCard label={t('Выручка')} loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
+          <StatCard label={t('Ожидает оплаты')} tone="warning" loading={loading} value={totals ? formatMoney(totals.pending) : '—'} />
           {kinds.map((kind) => (
             <StatCard key={kind.key} label={kind.label} loading={loading} value={totals ? formatMoney(totals[kind.key]) : '—'} />
           ))}
@@ -129,7 +130,7 @@ export default function ShiftsReportPage() {
               sortBy={table.sortBy}
               sortOrder={table.sortOrder}
               onSortChange={table.onSortChange}
-              empty={<ReportEmpty title="Нет смен за период" />}
+              empty={<ReportEmpty title={t('Нет смен за период')} />}
             />
             <Pagination
               page={table.page}

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { getErrorMessage } from '@/api/http';
 import type { MethodAmount } from '@/api/report-types';
 import { Button, EmptyState, type Column } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
@@ -96,11 +97,24 @@ export function StackedValue({
   lost?: number;
   format?: (value: number) => string;
   strong?: boolean;
-  tone?: 'brand';
+  /** «success» — money earned, «danger» — money that comes off it. */
+  tone?: 'brand' | 'success' | 'danger';
 }) {
   return (
     <div className="flex flex-col items-center leading-tight">
-      <span className={cn('tabular', strong && 'font-semibold', tone === 'brand' ? 'text-brand-700' : 'text-ink-900')}>
+      <span
+        className={cn(
+          'tabular',
+          strong && 'font-semibold',
+          tone === 'brand'
+            ? 'text-brand-700'
+            : tone === 'success'
+              ? 'text-success-700'
+              : tone === 'danger'
+                ? 'text-danger-600'
+                : 'text-ink-900',
+        )}
+      >
         {format(value)}
       </span>
       {Boolean(pending) && <Pending value={pending} format={format} className="text-[11.5px]" />}
@@ -183,7 +197,7 @@ export function OrderLink({ id, number }: { id: number; number: number }) {
   return (
     <Link
       to={`/pos/order/${id}`}
-      title={`Открыть заказ #${number}`}
+      title={t('Открыть заказ #{number}', { number })}
       className="font-semibold text-brand-700 tabular transition-colors hover:text-brand-950 hover:underline"
     >
       {number}
@@ -202,8 +216,8 @@ export function ReportNote({ children }: { children: ReactNode }) {
 }
 
 export function ReportEmpty({
-  title = 'Нет записей',
-  description = 'За выбранный период данных нет — выберите другой период',
+  title = t('Нет записей'),
+  description = t('За выбранный период данных нет — выберите другой период'),
 }: {
   title?: string;
   description?: string;
@@ -215,11 +229,11 @@ export function ReportError({ error, onRetry }: { error: unknown; onRetry: () =>
   return (
     <EmptyState
       icon={<TriangleAlert />}
-      title="Не удалось загрузить отчёт"
+      title={t('Не удалось загрузить отчёт')}
       description={getErrorMessage(error)}
       action={
         <Button variant="secondary" size="sm" leftIcon={<RotateCcw className="size-4" />} onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -237,7 +251,7 @@ export function TotalsRow<T>({
   columns,
   values,
   numbered = false,
-  label = 'Итого',
+  label = t('Итого'),
 }: {
   columns: Column<T>[];
   values: Partial<Record<string, ReactNode>>;

@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail, OrderItemView } from '@/api/types';
 import { Button, Checkbox, Modal, NumericInput } from '@/components/ui';
+import { t } from '@/i18n';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS } from '@/lib/labels';
 import { formatMoney, formatQty } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
@@ -33,7 +34,9 @@ function CancelItemForm({
   const mutation = useMutation({
     mutationFn: () => ordersApi.cancelItem(orderId, item.id, { quantity: quantity ?? 0, reason: reason.trim(), returnToStock }),
     onSuccess: (order) => {
-      toast.success(`Отменено: ${item.name} × ${formatQty(quantity ?? 0)}`);
+      toast.success(
+        t('Отменено: {name} × {quantity}', { name: item.name, quantity: formatQty(quantity ?? 0) }),
+      );
       invalidateScopes('board', 'counters', 'orders', 'stock');
       onDone(order);
     },
@@ -50,33 +53,35 @@ function CancelItemForm({
           </p>
         </div>
         <div>
-          <p className="mb-2 text-[13px] font-medium text-ink-700">Сколько отменить</p>
+          <p className="mb-2 text-[13px] font-medium text-ink-700">{t('Сколько отменить')}</p>
           {fractional ? (
             <NumericInput value={quantity} onChange={setQuantity} decimals={3} min={0} max={item.quantity} suffix={DISH_UNIT_LABELS[item.unit]} />
           ) : (
             <div className="flex items-center gap-3">
-              <Button variant="secondary" size="lg" className="w-12 px-0" aria-label="Меньше" disabled={(quantity ?? 1) <= 1} onClick={() => setQuantity((q) => Math.max(1, (q ?? 1) - 1))}>
+              <Button variant="secondary" size="lg" className="w-12 px-0" aria-label={t('Меньше')} disabled={(quantity ?? 1) <= 1} onClick={() => setQuantity((q) => Math.max(1, (q ?? 1) - 1))}>
                 <Minus className="size-4" />
               </Button>
               <span className="min-w-16 text-center text-2xl font-semibold text-ink-900 tabular">{quantity}</span>
-              <Button variant="secondary" size="lg" className="w-12 px-0" aria-label="Больше" disabled={(quantity ?? 1) >= item.quantity} onClick={() => setQuantity((q) => Math.min(item.quantity, (q ?? 1) + 1))}>
+              <Button variant="secondary" size="lg" className="w-12 px-0" aria-label={t('Больше')} disabled={(quantity ?? 1) >= item.quantity} onClick={() => setQuantity((q) => Math.min(item.quantity, (q ?? 1) + 1))}>
                 <Plus className="size-4" />
               </Button>
-              <span className="text-sm text-ink-500">из {formatQty(item.quantity)}</span>
+              <span className="text-sm text-ink-500">
+                {t('из {total}', { total: formatQty(item.quantity) })}
+              </span>
               {item.quantity > 1 && (
                 <button type="button" className="ml-auto text-[13px] font-semibold text-brand-700 hover:text-brand-900" onClick={() => setQuantity(item.quantity)}>
-                  Все
+                  {t('Все')}
                 </button>
               )}
             </div>
           )}
         </div>
-        <ReasonPicker value={reason} onChange={setReason} error={touched && reasonInvalid ? 'Укажите причину (минимум 3 символа)' : undefined} />
-        <Checkbox checked={returnToStock} onChange={setReturnToStock} label="Вернуть на склад" description="Снимите отметку, если блюдо уже приготовлено." />
+        <ReasonPicker value={reason} onChange={setReason} error={touched && reasonInvalid ? t('Укажите причину (минимум 3 символа)') : undefined} />
+        <Checkbox checked={returnToStock} onChange={setReturnToStock} label={t('Вернуть на склад')} description={t('Снимите отметку, если блюдо уже приготовлено.')} />
       </div>
       <div className="-mx-6 mt-6 -mb-5 flex justify-end gap-2.5 border-t border-ink-100 bg-ink-25 px-6 py-4">
         <Button variant="secondary" onClick={onCancel} disabled={mutation.isPending}>
-          Отмена
+          {t('Отмена')}
         </Button>
         <Button
           variant="danger"
@@ -87,7 +92,7 @@ function CancelItemForm({
             if (!reasonInvalid && !qtyInvalid) mutation.mutate();
           }}
         >
-          Отменить позицию
+          {t('Отменить позицию')}
         </Button>
       </div>
     </>
@@ -106,7 +111,7 @@ export function CancelItemModal({
   onCancelled?: (order: OrderDetail) => void;
 }) {
   return (
-    <Modal open={item !== null} onClose={onClose} size="md" icon={<Undo2 />} title="Отмена позиции">
+    <Modal open={item !== null} onClose={onClose} size="md" icon={<Undo2 />} title={t('Отмена позиции')}>
       {item && (
         <CancelItemForm
           key={item.id}

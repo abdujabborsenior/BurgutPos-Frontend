@@ -1,0 +1,261 @@
+import type { Dict } from '../t';
+
+/** Russian → Uzbek (Latin). Cyrillic is derived from it (../translit.ts). */
+export default {
+  // ── Login and password ───────────────────────────────────────────────────
+  'Введите логин': 'Loginni kiriting',
+  'Введите пароль': 'Parolni kiriting',
+  'Не удалось войти': 'Tizimga kirib boʻlmadi',
+  'Касса, зал и склад ресторана — в одной системе.':
+    'Restoran kassasi, zali va ombori — bitta tizimda.',
+  'Заказы по столам, на вынос и доставку, смены и отчёты в реальном времени на каждом терминале.':
+    'Stollar, olib ketish va yetkazib berish buyurtmalari, smenalar va hisobotlar — har bir terminalda real vaqtda.',
+  Столы: 'Stollar',
+  'занятость и счёт онлайн': 'bandlik va hisob onlayn',
+  Склад: 'Ombor',
+  'остатки и техкарты': 'qoldiqlar va texnologik kartalar',
+  Отчёты: 'Hisobotlar',
+  'выручка и сотрудники': 'tushum va xodimlar',
+  'Вход в систему': 'Tizimga kirish',
+  'Введите логин и пароль, выданные администратором.':
+    'Administrator bergan login va parolni kiriting.',
+  Логин: 'Login',
+  Пароль: 'Parol',
+  'Скрыть пароль': 'Parolni yashirish',
+  'Показать пароль': 'Parolni koʻrsatish',
+  Войти: 'Kirish',
+  'Введите текущий пароль': 'Joriy parolni kiriting',
+  'Минимум 6 символов': 'Kamida 6 ta belgi',
+  'Не более 128 символов': 'Koʻpi bilan 128 ta belgi',
+  'Пароли не совпадают': 'Parollar mos kelmadi',
+  'Пароль изменён. Другие устройства выйдут из системы':
+    'Parol oʻzgartirildi. Boshqa qurilmalar tizimdan chiqadi',
+  'Смена пароля': 'Parolni oʻzgartirish',
+  'Текущий пароль': 'Joriy parol',
+  'Новый пароль': 'Yangi parol',
+  'Повторите новый пароль': 'Yangi parolni takrorlang',
+
+  // ── Common actions and states ────────────────────────────────────────────
+  Сохранить: 'Saqlash',
+  Отмена: 'Bekor qilish',
+  Отменить: 'Bekor qilish',
+  Создать: 'Yaratish',
+  Добавить: 'Qoʻshish',
+  Изменить: 'Tahrirlash',
+  Редактировать: 'Tahrirlash',
+  Удалить: 'Oʻchirish',
+  'Удалить навсегда': 'Butunlay oʻchirish',
+  Восстановить: 'Tiklash',
+  Повторить: 'Qayta urinish',
+  Заменить: 'Almashtirish',
+  Загрузить: 'Yuklash',
+  Поиск: 'Qidirish',
+  Действия: 'Amallar',
+  Название: 'Nomi',
+  Тип: 'Turi',
+  Порядок: 'Tartib',
+  Статус: 'Holat',
+  Активен: 'Faol',
+  Активные: 'Faollar',
+  'В архиве': 'Arxivda',
+  Архив: 'Arxiv',
+  Все: 'Barchasi',
+  Да: 'Ha',
+  'Ничего не найдено': 'Hech narsa topilmadi',
+  'Измените запрос поиска.': 'Qidiruv soʻrovini oʻzgartiring.',
+  'Измените запрос или фильтр статуса.': 'Soʻrovni yoki holat filtrini oʻzgartiring.',
+  'Измените фильтр статуса.': 'Holat filtrini oʻzgartiring.',
+  '{active} активных · {archived} в архиве': '{active} ta faol · {archived} ta arxivda',
+  'Не меньше 0': 'Kamida 0',
+  'Не больше 100': 'Koʻpi bilan 100',
+  'Не больше 100 000': 'Koʻpi bilan 100 000',
+  'Целое число': 'Butun son',
+  'Не более 60 символов': 'Koʻpi bilan 60 ta belgi',
+  'Не более 120 символов': 'Koʻpi bilan 120 ta belgi',
+  'Не более 255 символов': 'Koʻpi bilan 255 ta belgi',
+  'Не более 500 символов': 'Koʻpi bilan 500 ta belgi',
+  'Не удалось загрузить настройки': 'Sozlamalarni yuklab boʻlmadi',
+
+  // ── General settings ─────────────────────────────────────────────────────
+  'Укажите значение, 0 — не начислять': 'Qiymatni kiriting, 0 — hisoblanmaydi',
+  'Укажите название заведения': 'Muassasa nomini kiriting',
+  'Некорректный номер телефона': 'Telefon raqami notoʻgʻri',
+  'Процент обслуживания равен 0 — надбавка к счёту не начисляется.':
+    'Xizmat haqi foizi 0 ga teng — hisobga ustama qoʻshilmaydi.',
+  'Не выбран ни один тип заказа — обслуживание не будет начисляться.':
+    'Birorta ham buyurtma turi tanlanmagan — xizmat haqi hisoblanmaydi.',
+  'Процент фиксируется в заказе в момент его открытия.':
+    'Foiz buyurtma ochilgan paytda unga qayd etiladi.',
+  'Настройки сохранены': 'Sozlamalar saqlandi',
+  'Изменений нет — настройки уже совпадают': 'Oʻzgarishlar yoʻq — sozlamalar allaqachon bir xil',
+  'Общие настройки': 'Umumiy sozlamalar',
+  'Последнее изменение: {date}': 'Oxirgi oʻzgarish: {date}',
+  'Отменить изменения': 'Oʻzgarishlarni bekor qilish',
+  Заведение: 'Muassasa',
+  'Название и контакты печатаются в шапке чека':
+    'Nomi va kontaktlari chek sarlavhasida chop etiladi',
+  'Название заведения': 'Muassasa nomi',
+  'Например: Чайхана «Бургут»': 'Masalan: «Burgut» choyxonasi',
+  Телефон: 'Telefon',
+  Адрес: 'Manzil',
+  'г. Ташкент, ул. Амира Темура, 1': 'Toshkent sh., Amir Temur koʻchasi, 1',
+  Чек: 'Chek',
+  'Дополнительный текст в начале и в конце чека': 'Chek boshida va oxirida qoʻshimcha matn',
+  'Шапка чека': 'Chek sarlavhasi',
+  'ИНН, режим работы, пароль от Wi-Fi': 'STIR, ish vaqti, Wi-Fi paroli',
+  'Печатается под названием и контактами заведения. До 500 символов.':
+    'Muassasa nomi va kontaktlari ostida chop etiladi. 500 tagacha belgi.',
+  'Подвал чека': 'Chekning pastki qismi',
+  'Спасибо за визит!': 'Tashrifingiz uchun rahmat!',
+  'Печатается в конце чека. До 500 символов.': 'Chek oxirida chop etiladi. 500 tagacha belgi.',
+  Обслуживание: 'Xizmat haqi',
+  'Надбавка к счёту за обслуживание': 'Xizmat uchun hisobga ustama',
+  '% от суммы заказа после скидки': 'Chegirmadan keyingi buyurtma summasidan %',
+  'Процент официанта у каждого свой — задаётся в карточке сотрудника (Команда → Сотрудники).':
+    'Ofitsiant foizi har kimda oʻziga xos — xodim kartochkasida belgilanadi (Jamoa → Xodimlar).',
+  'Начислять обслуживание для заказов': 'Xizmat haqi hisoblanadigan buyurtmalar',
+  'Склад и печать': 'Ombor va chop etish',
+  'Контроль остатков и автоматическая печать': 'Qoldiqlar nazorati va avtomatik chop etish',
+  'Продажа в минус': 'Minusga sotish',
+  'Разрешить продавать блюда с учётом остатков, даже когда остаток в продаже закончился. Остаток станет отрицательным.':
+    'Qoldigʻi hisobga olinadigan taomlarni sotuvdagi qoldiq tugaganda ham sotishga ruxsat berish. Qoldiq manfiy boʻladi.',
+  'Автопечать бегунков': 'Begunoklarni avtomatik chop etish',
+  'Печатать бегунок на принтеры приготовления сразу после отправки новых позиций заказа.':
+    'Buyurtmaning yangi pozitsiyalari yuborilishi bilanoq begunokni tayyorlash printerlarida chop etish.',
+  'Автопечать чека': 'Chekni avtomatik chop etish',
+  'Печатать чек для гостя автоматически после оплаты заказа.':
+    'Buyurtma toʻlangach, mehmon uchun chekni avtomatik chop etish.',
+  'Предпросмотр чека': 'Chekni oldindan koʻrish',
+  'Обновляется по мере ввода': 'Kiritish davomida yangilanadi',
+
+  // ── Receipt preview on the general settings page ─────────────────────────
+  'Плов чайханский': 'Choyxona palovi',
+  'Чай зелёный': 'Koʻk choy',
+  'Чек № 1024': 'Chek № 1024',
+  'Стол 5 · Официант: Азиз': 'Stol 5 · Ofitsiant: Aziz',
+  Подытог: 'Oraliq jami',
+  'Обслуживание {percent}': 'Xizmat haqi {percent}',
+  ИТОГО: 'Jami',
+  'Пример: заказ за столом, суммы в сумах': 'Namuna: stoldagi buyurtma, summalar soʻmda',
+
+  // ── Receipt designer: table bill and dish ticket ─────────────────────────
+  '{line}: шрифт': '{line}: shrift',
+  '{line}: начертание': '{line}: qalinlik',
+  '{line}: размер': '{line}: oʻlcham',
+  'Настройки чека сохранены': 'Chek sozlamalari saqlandi',
+  Предпросмотр: 'Oldindan koʻrish',
+  'Название сохранено': 'Nomi saqlandi',
+  'Логотип загружен': 'Logotip yuklandi',
+  'Логотип удалён': 'Logotip oʻchirildi',
+  'Не удалось сохранить логотип': 'Logotipni saqlab boʻlmadi',
+  'Название ресторана': 'Restoran nomi',
+  'Печатается первой строкой, если строка включена ниже':
+    'Quyida bu qator yoqilgan boʻlsa, birinchi qatorda chop etiladi',
+  'Например: Burgut': 'Masalan: Burgut',
+  Логотип: 'Logotip',
+  'PNG, JPG или WebP до 5 МБ. Печатается чёрно-белым, поэтому лучше контрастный.':
+    'PNG, JPG yoki WebP, 5 MB gacha. Oq-qora chop etiladi, shuning uchun kontrastlisi maʼqul.',
+  'Удалить логотип?': 'Logotip oʻchirilsinmi?',
+  'Чеки будут печататься без него.': 'Cheklar usiz chop etiladi.',
+  'Чек стола': 'Stol cheki',
+  'Что отображать на чеке стола': 'Stol chekida nimalar koʻrsatilsin',
+  'С собой': 'Olib ketish',
+  Доставка: 'Yetkazib berish',
+  Зал: 'Zal',
+  Заказ: 'Buyurtma',
+  'Чек блюда': 'Taom cheki',
+  'Что отображать на кухонном чеке': 'Oshxona chekida nimalar koʻrsatilsin',
+  // Sample order drawn in the previews: names and dishes in the page's language
+  // (mixed case: an all-caps word would stay Latin in Cyrillic, like an acronym).
+  'СТОЛ 5': 'Stol 5',
+  КУХНЯ: 'Oshxona',
+  ЗАЛ: 'Zal',
+  Кассир: 'Kassir',
+  Озода: 'Ozoda',
+  Алишер: 'Alisher',
+  Палов: 'Palov',
+  Чой: 'Choy',
+  'Ош 3кг': 'Osh 3kg',
+  'Istanbul Lazzat 15.000 сўмлик': 'Istanbul Lazzat 15.000 soʻmlik',
+  Наличные: 'Naqd pul',
+  'без сахара': 'shakarsiz',
+
+  // ── Printers ─────────────────────────────────────────────────────────────
+  'Укажите название принтера': 'Printer nomini kiriting',
+  'От 1 до 65535': '1 dan 65535 gacha',
+  'Укажите IP-адрес принтера': 'Printerning IP-manzilini kiriting',
+  'Укажите IP-адрес или имя принтера': 'Printerning IP-manzili yoki nomini kiriting',
+  'Сетевой принтер: сервер печатает на него по IP-адресу.':
+    'Tarmoq printeri: server unga IP-manzil orqali chop etadi.',
+  'Подключён к компьютеру кассы: печатает браузер этого терминала.':
+    'Kassa kompyuteriga ulangan: shu terminal brauzeri chop etadi.',
+  'Принтер сохранён': 'Printer saqlandi',
+  'Принтер добавлен': 'Printer qoʻshildi',
+  Принтер: 'Printer',
+  'Например: KASSA, ОШХОНА, БАР': 'Masalan: KASSA, OSHXONA, BAR',
+  'Обычно 9100': 'Odatda 9100',
+  'Принтер по умолчанию': 'Asosiy printer',
+  'Счета, чеки, отчёты и бегунки блюд без своего принтера':
+    'Hisoblar, cheklar, hisobotlar va oʻz printeri boʻlmagan taomlar begunoklari',
+  'Принтер удалён — он в архиве': 'Printer oʻchirildi — u arxivda',
+  'Принтер восстановлен': 'Printer tiklandi',
+  'Принтер удалён': 'Printer oʻchirildi',
+  'Пробный талон отправлен на «{name}»': 'Sinov taloni «{name}» printeriga yuborildi',
+  'Удалить принтер «{name}»?': '«{name}» printeri oʻchirilsinmi?',
+  'Принтер назначен блюдам ({count}): их бегунки пойдут на принтер по умолчанию, пока вы не назначите другой. Принтер перейдёт в архив, его можно восстановить.':
+    'Printer taomlarga biriktirilgan ({count}): boshqasini biriktirmaguningizcha ularning begunoklari asosiy printerga chiqadi. Printer arxivga oʻtadi, uni tiklash mumkin.',
+  'Принтер перейдёт в архив и пропадёт из выбора в карточке блюда. Его можно восстановить в любой момент.':
+    'Printer arxivga oʻtadi va taom kartochkasidagi tanlovdan yoʻqoladi. Uni istalgan vaqtda tiklash mumkin.',
+  'Удалить принтер «{name}» навсегда?': '«{name}» printeri butunlay oʻchirilsinmi?',
+  'Удалить можно только принтер, не назначенный ни одному блюду, в том числе архивному. Действие необратимо.':
+    'Faqat hech bir taomga, jumladan arxivdagisiga ham biriktirilmagan printerni oʻchirish mumkin. Bu amalni ortga qaytarib boʻlmaydi.',
+  'По умолчанию': 'Asosiy',
+  'Тестовая печать': 'Sinov uchun chop etish',
+  'Напечатать пробный талон на этот принтер': 'Shu printerda sinov talonini chop etish',
+  Принтеры: 'Printerlar',
+  'Принтеров пока нет': 'Hozircha printerlar yoʻq',
+  'Добавьте принтеры кассы и кухни и назначьте их блюдам в меню.':
+    'Kassa va oshxona printerlarini qoʻshing hamda ularni menyudagi taomlarga biriktiring.',
+  'В архиве нет принтеров': 'Arxivda printerlar yoʻq',
+  'Активных принтеров нет': 'Faol printerlar yoʻq',
+
+  // ── Payment methods ──────────────────────────────────────────────────────
+  'Способ оплаты удалён — он в архиве, история оплат сохранена':
+    'Toʻlov usuli oʻchirildi — u arxivda, toʻlovlar tarixi saqlandi',
+  'Способ оплаты восстановлен': 'Toʻlov usuli tiklandi',
+  'Способ оплаты удалён': 'Toʻlov usuli oʻchirildi',
+  'Удалить «{name}»?': '«{name}» oʻchirilsinmi?',
+  'Способ оплаты исчезнет с экрана оплаты и перейдёт в архив. История оплат и отчёты сохранятся, его можно восстановить в любой момент.':
+    'Toʻlov usuli toʻlov ekranidan yoʻqoladi va arxivga oʻtadi. Toʻlovlar tarixi va hisobotlar saqlanib qoladi, uni istalgan vaqtda tiklash mumkin.',
+  'Удалить «{name}» навсегда?': '«{name}» butunlay oʻchirilsinmi?',
+  'Способ оплаты будет удалён без возможности восстановления.':
+    'Toʻlov usuli tiklash imkoniyatisiz oʻchiriladi.',
+  Оплат: 'Toʻlovlar',
+  'Способом уже принимались оплаты — он остаётся в архиве, чтобы история оплат не потерялась':
+    'Bu usulda toʻlovlar qabul qilingan — toʻlovlar tarixi yoʻqolmasligi uchun u arxivda qoladi',
+  'Способ оплаты': 'Toʻlov usuli',
+  'Способов оплаты пока нет': 'Hozircha toʻlov usullari yoʻq',
+  'Добавьте наличные, карты и онлайн-сервисы, которыми принимаете оплату.':
+    'Toʻlov qabul qiladigan naqd pul, karta va onlayn xizmatlarni qoʻshing.',
+  'В архиве нет способов оплаты': 'Arxivda toʻlov usullari yoʻq',
+  'Активных способов оплаты нет': 'Faol toʻlov usullari yoʻq',
+  'Выдача сдачи, учитываются в кассе смены': 'Qaytim beriladi, smena kassasida hisobga olinadi',
+  'Терминал банка: Uzcard, Humo, Visa': 'Bank terminali: Uzcard, Humo, Visa',
+  'Click, Payme и другие сервисы': 'Click, Payme va boshqa xizmatlar',
+  'Сертификаты, перевод на счёт и прочее': 'Sertifikatlar, hisob raqamiga oʻtkazma va boshqalar',
+  'Укажите название': 'Nomini kiriting',
+  'Выберите тип': 'Turini tanlang',
+  'Способ оплаты сохранён': 'Toʻlov usuli saqlandi',
+  'Способ оплаты создан': 'Toʻlov usuli yaratildi',
+  'Редактирование способа оплаты': 'Toʻlov usulini tahrirlash',
+  'Новый способ оплаты': 'Yangi toʻlov usuli',
+  'Способы оплаты доступны кассиру при закрытии заказа.':
+    'Toʻlov usullari buyurtmani yopishda kassirga koʻrinadi.',
+  'Например: Uzcard': 'Masalan: Uzcard',
+  'Тип нельзя изменить: этим способом уже принимались оплаты. Для другого типа создайте новый способ.':
+    'Turini oʻzgartirib boʻlmaydi: bu usulda toʻlovlar qabul qilingan. Boshqa tur uchun yangi usul yarating.',
+  '«Наличные» позволяют выдавать сдачу и учитываются в кассе смены':
+    '«Naqd pul» qaytim berish imkonini beradi va smena kassasida hisobga olinadi',
+  'Чем меньше число, тем раньше способ на экране оплаты. Пусто — в конец.':
+    'Son qancha kichik boʻlsa, usul toʻlov ekranida shuncha oldinda turadi. Boʻsh — oxiriga.',
+} satisfies Dict;

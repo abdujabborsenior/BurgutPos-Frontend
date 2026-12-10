@@ -1,6 +1,7 @@
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 const SIZES = {
@@ -70,7 +71,7 @@ export function Modal({
                   type="button"
                   onClick={onClose}
                   disabled={locked}
-                  aria-label="Закрыть"
+                  aria-label={t('Закрыть')}
                   className="-mt-1 -mr-2 rounded-lg p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700 disabled:opacity-40"
                 >
                   <X className="size-[18px]" />
@@ -129,7 +130,7 @@ export function Drawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={t('Закрыть')}
               className="-mt-1 -mr-2 rounded-lg p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
             >
               <X className="size-[18px]" />

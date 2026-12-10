@@ -6,17 +6,26 @@ import { qk } from '@/api/keys';
 import { ordersApi, type OrderListParams } from '@/api/pos.api';
 import type { OrderType } from '@/api/types';
 import { PageSpinner } from '@/components/ui';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
-import { NewOrderCard, OrderCard, type OrderTone } from './components/OrderCard';
+import { eatInTone } from './components/boardTone';
+import { NewOrderCard, OrderCard } from './components/OrderCard';
 import { useOrderDialogs } from './components/OrderDialogs';
 import { ShiftBanner } from './components/ShiftBanner';
 import { useShiftStatus } from './usePosData';
 
-const CHANNELS: Record<string, { type: OrderType; title: string; icon: React.ReactNode; tone: OrderTone }> = {
-  '/pos/takeaway': { type: 'TAKEAWAY', title: 'С собой', icon: <ShoppingBag />, tone: 'togo' },
-  '/pos/delivery': { type: 'DELIVERY', title: 'Доставка', icon: <Truck />, tone: 'togo' },
-  '/pos/hall': { type: 'HALL', title: 'Зал', icon: <UtensilsCrossed />, tone: 'occupied' },
+/**
+ * `eatIn` — eaten here like at a table: coloured by what happened to the
+ * order (busy / bill printed / something taken off); `togo` — the channel's orange.
+ */
+const CHANNELS: Record<
+  string,
+  { type: OrderType; title: string; icon: React.ReactNode; tone: 'togo' | 'eatIn' }
+> = {
+  '/pos/takeaway': { type: 'TAKEAWAY', title: t('С собой'), icon: <ShoppingBag />, tone: 'togo' },
+  '/pos/delivery': { type: 'DELIVERY', title: t('Доставка'), icon: <Truck />, tone: 'togo' },
+  '/pos/hall': { type: 'HALL', title: t('Зал'), icon: <UtensilsCrossed />, tone: 'eatIn' },
 };
 
 /**
@@ -47,11 +56,11 @@ export default function ChannelOrdersPage() {
 
   const create = () => {
     if (!canCreate) {
-      toast.warning('У вас нет права создавать заказы');
+      toast.warning(t('У вас нет права создавать заказы'));
       return;
     }
     if (!shift) {
-      toast.warning('Смена не открыта. Откройте смену, чтобы принимать заказы');
+      toast.warning(t('Смена не открыта. Откройте смену, чтобы принимать заказы'));
       return;
     }
     navigate(`/pos/order/new?type=${channel.type}`);
@@ -69,7 +78,7 @@ export default function ChannelOrdersPage() {
             icon={channel.icon}
             onClick={create}
             disabled={!canCreate || !shift}
-            hint={!shift ? 'Смена не открыта' : undefined}
+            hint={!shift ? t('Смена не открыта') : undefined}
           />
           {data?.items.map((order) => (
             <OrderCard
@@ -78,20 +87,24 @@ export default function ChannelOrdersPage() {
               number={order.number}
               createdAt={order.createdAt}
               total={order.total}
-              tone={channel.tone}
+              tone={channel.tone === 'togo' ? 'togo' : eatInTone(order)}
               printCount={order.precheckCount}
+              precheckAt={order.precheckAt}
+              removedCount={order.removedCount}
               footer={order.waiter?.fullName ?? order.createdBy?.fullName ?? '—'}
               lockedBy={lockedName(order.lock?.user ?? null)}
               extra={
                 channel.type === 'DELIVERY' && order.deliveryAddress ? (
-                  <span className="mt-0.5 flex max-w-full items-center gap-1 truncate px-2 text-[11px] text-ink-500">
+                  <span className="text-ink-500 mt-0.5 flex max-w-full items-center gap-1 truncate px-2 text-[11px]">
                     <MapPin className="size-3 shrink-0" />
                     <span className="truncate">{order.deliveryAddress}</span>
                   </span>
                 ) : order.customerName ? (
-                  <span className="mt-0.5 max-w-full truncate px-2 text-[11px] text-ink-500">{order.customerName}</span>
+                  <span className="text-ink-500 mt-0.5 max-w-full truncate px-2 text-[11px]">
+                    {order.customerName}
+                  </span>
                 ) : order.customerPhone ? (
-                  <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-500">
+                  <span className="text-ink-500 mt-0.5 flex items-center gap-1 text-[11px]">
                     <Phone className="size-3" /> {order.customerPhone}
                   </span>
                 ) : null
@@ -101,7 +114,7 @@ export default function ChannelOrdersPage() {
                 number: order.number,
                 type: channel.type,
                 total: order.total,
-                title: order.customerName ?? `Заказ #${order.number}`,
+                title: order.customerName ?? t('Заказ #{number}', { number: order.number }),
                 tableId: null,
                 waiterId: order.waiter?.id ?? null,
                 lockedBy: order.lock?.user ?? null,

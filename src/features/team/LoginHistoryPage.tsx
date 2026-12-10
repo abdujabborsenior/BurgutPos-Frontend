@@ -22,14 +22,15 @@ import {
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
+import { t } from '@/i18n';
 import { useUserOptions } from '@/features/reports/components/useFilterOptions';
 import { oneOf, toId } from '@/features/reports/components/report-utils';
 import { formatDateTime, plural } from '@/lib/format';
 
-const EVENT_LABELS: Record<LoginEventType, string> = { IN: 'Вход', OUT: 'Выход' };
+const EVENT_LABELS: Record<LoginEventType, string> = { IN: t('Вход'), OUT: t('Выход') };
 
 const EVENT_OPTIONS: SelectOption<LoginEventType | null>[] = [
-  { value: null, label: 'Все' },
+  { value: null, label: t('Все') },
   { value: 'IN', label: EVENT_LABELS.IN },
   { value: 'OUT', label: EVENT_LABELS.OUT },
 ];
@@ -39,13 +40,13 @@ const dash = <span className="text-ink-400">—</span>;
 const columns: Column<LoginEventView>[] = [
   {
     key: 'createdAt',
-    header: 'Дата',
+    header: t('Дата'),
     sortKey: 'createdAt',
     cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
   },
   {
     key: 'user',
-    header: 'Сотрудник',
+    header: t('Сотрудник'),
     sortKey: 'user',
     cell: (row) =>
       row.user ? (
@@ -58,7 +59,7 @@ const columns: Column<LoginEventView>[] = [
   },
   {
     key: 'type',
-    header: 'Событие',
+    header: t('Событие'),
     cell: (row) => (
       <Badge size="sm" tone={row.type === 'IN' ? 'success' : 'neutral'}>
         {EVENT_LABELS[row.type]}
@@ -67,7 +68,7 @@ const columns: Column<LoginEventView>[] = [
   },
   {
     key: 'device',
-    header: 'Устройство',
+    header: t('Устройство'),
     cell: (row) =>
       row.device === '—' ? (
         dash
@@ -117,23 +118,27 @@ export default function LoginHistoryPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="История входа"
-        subtitle={total === undefined ? ' ' : `${total} ${plural(total, ['запись', 'записи', 'записей'])}`}
+        title={t('История входа')}
+        subtitle={
+          total === undefined
+            ? ' '
+            : `${total} ${plural(total, ['запись', 'записи', 'записей'])}`
+        }
       />
       <PeriodCard value={period} onChange={setPeriod}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Select
-            label="Событие"
+            label={t('Событие')}
             value={type ?? null}
             onChange={(value) => list.setFilter('event', value)}
             options={EVENT_OPTIONS}
           />
-          <Field label="Сотрудник">
+          <Field label={t('Сотрудник')}>
             <Combobox
               value={userId ?? null}
               onChange={(value) => list.setFilter('userId', value)}
               options={userOptions}
-              placeholder="Все"
+              placeholder={t('Все')}
               clearable
             />
           </Field>
@@ -141,7 +146,7 @@ export default function LoginHistoryPage() {
       </PeriodCard>
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск по сотруднику" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск по сотруднику')} />
         </Toolbar>
         <DataTable
           columns={columns}
@@ -157,8 +162,8 @@ export default function LoginHistoryPage() {
             <EmptyState
               compact
               icon={<LogIn />}
-              title="Нет записей"
-              description="За выбранный период входов не было — измените период или фильтры."
+              title={t('Нет записей')}
+              description={t('За выбранный период входов не было — измените период или фильтры.')}
             />
           }
         />

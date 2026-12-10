@@ -28,6 +28,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t, tc } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatDuration, formatMoney, plural } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
@@ -54,18 +55,18 @@ function Money({ value }: { value: number | null }) {
 const columns: Column<ShiftListRow>[] = [
   {
     key: 'id',
-    header: 'Смена №',
+    header: t('Смена №'),
     cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span>,
   },
-  { key: 'cashier', header: 'Кассир', cell: (row) => row.openedBy?.fullName ?? dash },
+  { key: 'cashier', header: t('Кассир'), cell: (row) => row.openedBy?.fullName ?? dash },
   {
     key: 'openedAt',
-    header: 'Открыта',
+    header: tc('время', 'Открыта'),
     cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.openedAt)}</span>,
   },
   {
     key: 'closedAt',
-    header: 'Закрыта',
+    header: tc('время', 'Закрыта'),
     cell: (row) =>
       row.closedAt ? (
         <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.closedAt)}</span>
@@ -75,23 +76,27 @@ const columns: Column<ShiftListRow>[] = [
   },
   {
     key: 'duration',
-    header: 'Длительность',
+    header: t('Длительность'),
     cell: (row) => (
       <span className="whitespace-nowrap text-ink-700">{formatDuration(row.openedAt, row.closedAt ?? undefined)}</span>
     ),
   },
-  { key: 'closedBy', header: 'Закрыл', cell: (row) => row.closedBy?.fullName ?? dash },
-  { key: 'orders', header: 'Заказов', cell: (row) => <span className="tabular">{row.ordersCount}</span> },
+  { key: 'closedBy', header: t('Закрыл'), cell: (row) => row.closedBy?.fullName ?? dash },
+  {
+    key: 'orders',
+    header: t('Заказов'),
+    cell: (row) => <span className="tabular">{row.ordersCount}</span>,
+  },
   {
     key: 'revenue',
-    header: 'Выручка',
+    header: t('Выручка'),
     cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatMoney(row.revenue)}</span>,
   },
-  { key: 'expected', header: 'Ожидалось', cell: (row) => <Money value={row.expectedCash} /> },
-  { key: 'counted', header: 'Фактически', cell: (row) => <Money value={row.closingCash} /> },
+  { key: 'expected', header: t('Ожидалось'), cell: (row) => <Money value={row.expectedCash} /> },
+  { key: 'counted', header: t('Фактически'), cell: (row) => <Money value={row.closingCash} /> },
   {
     key: 'difference',
-    header: 'Расхождение',
+    header: t('Расхождение'),
     cell: (row) =>
       row.cashDifference === null ? (
         dash
@@ -110,7 +115,7 @@ const columns: Column<ShiftListRow>[] = [
   },
   {
     key: 'status',
-    header: 'Статус',
+    header: t('Статус'),
     cell: (row) => (
       <Badge size="sm" tone={row.status === 'OPEN' ? 'success' : 'neutral'} dot>
         {SHIFT_STATUS_LABELS[row.status]}
@@ -150,7 +155,7 @@ function CurrentShiftCard({
       <Panel>
         <EmptyState
           compact
-          title="Не удалось загрузить смену"
+          title={t('Не удалось загрузить смену')}
           description={getErrorMessage(error)}
         />
       </Panel>
@@ -164,16 +169,16 @@ function CurrentShiftCard({
             <CalendarClock className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-ink-900">Смена не открыта</p>
+            <p className="text-[15px] font-semibold text-ink-900">{t('Смена не открыта')}</p>
             <p className="mt-0.5 text-[13px] text-ink-500">
               {canManage
-                ? 'Откройте смену, чтобы принимать заказы и оплаты.'
-                : 'Заказы и оплаты принимаются только в открытой смене.'}
+                ? t('Откройте смену, чтобы принимать заказы и оплаты.')
+                : t('Заказы и оплаты принимаются только в открытой смене.')}
             </p>
           </div>
           {canManage && (
             <Button leftIcon={<LockOpen className="size-4" />} onClick={onOpen}>
-              Открыть смену
+              {t('Открыть смену')}
             </Button>
           )}
         </div>
@@ -190,16 +195,20 @@ function CurrentShiftCard({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-ink-900">
-              Смена открыта <span className="ml-1.5 text-ink-500">Смена № {shift.id}</span>
+              {t('Смена открыта')}{' '}
+              <span className="ml-1.5 text-ink-500">{t('Смена № {id}', { id: shift.id })}</span>
             </p>
             <p className="mt-0.5 text-[13px] text-ink-500">
-              Открыта: {formatDateTime(shift.openedAt)} · {shift.openedBy?.fullName ?? '—'}
+              {t('Открыта: {date} · {name}', {
+                date: formatDateTime(shift.openedAt),
+                name: shift.openedBy?.fullName ?? '—',
+              })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link to={`/shifts/reports/summary?shift=${shift.id}`}>
               <Button variant="secondary" leftIcon={<BarChart3 className="size-4" />}>
-                Отчёты смены
+                {t('Отчёты смены')}
               </Button>
             </Link>
             {canCash && (
@@ -209,20 +218,20 @@ function CurrentShiftCard({
                   leftIcon={<ArrowDownToLine className="size-4" />}
                   onClick={() => onCash('IN')}
                 >
-                  Приход
+                  {t('Приход')}
                 </Button>
                 <Button
                   variant="secondary"
                   leftIcon={<ArrowUpFromLine className="size-4" />}
                   onClick={() => onCash('OUT')}
                 >
-                  Расход
+                  {tc('касса', 'Расход')}
                 </Button>
               </>
             )}
             {canManage && (
               <Button variant="danger" leftIcon={<Lock className="size-4" />} onClick={onClose}>
-                Закрыть смену
+                {t('Закрыть смену')}
               </Button>
             )}
           </div>
@@ -280,9 +289,13 @@ export default function ShiftsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Смена"
+        title={t('Смена')}
         subtitle={
-          total === undefined ? ' ' : `Всего ${total} ${plural(total, ['смена', 'смены', 'смен'])} в истории`
+          total === undefined
+            ? ' '
+            : t('Всего {count} в истории', {
+                count: `${total} ${plural(total, ['смена', 'смены', 'смен'])}`,
+              })
         }
       />
       <CurrentShiftCard
@@ -302,13 +315,13 @@ export default function ShiftsPage() {
       />
 
       <Panel>
-        <h2 className="mb-4 text-[15px] font-semibold text-ink-900">История смен</h2>
+        <h2 className="mb-4 text-[15px] font-semibold text-ink-900">{t('История смен')}</h2>
         <Toolbar>
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'all', label: 'Все статусы' },
+              { value: 'all', label: t('Все статусы') },
               { value: 'OPEN', label: SHIFT_STATUS_LABELS.OPEN },
               { value: 'CLOSED', label: SHIFT_STATUS_LABELS.CLOSED },
             ]}
@@ -328,8 +341,8 @@ export default function ShiftsPage() {
             <EmptyState
               compact
               icon={<CalendarClock />}
-              title="Смен пока нет"
-              description="Откройте первую смену, чтобы начать работу."
+              title={t('Смен пока нет')}
+              description={t('Откройте первую смену, чтобы начать работу.')}
             />
           }
         />

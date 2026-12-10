@@ -5,14 +5,16 @@ import { reportsApi } from '@/api/analytics.api';
 import { qk } from '@/api/keys';
 import type { EmployeeBill, EmployeeOrdersReport } from '@/api/report-types';
 import { Badge, Button, Modal, Pagination, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { formatDateTime, formatMoney, formatQty } from '@/lib/format';
+import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import type { ReportScope } from '../scope/useReportScope';
 import { lineQuantity, orderPlace, useDrilldown } from './drilldown';
 import { ReportEmpty, ReportError } from './ReportBits';
 import { countOf } from './report-utils';
 
-const ORDER_FORMS: [string, string, string] = ['заказ', 'заказа', 'заказов'];
+/** "12 заказов". */
+const orders = (count: number) => countOf(count, plural(count, ['заказ', 'заказа', 'заказов']));
 
 /** The row of «По сотрудникам» that was clicked. */
 export interface EmployeeTarget {
@@ -62,11 +64,11 @@ export function EmployeeOrdersModal({
       onClose={onClose}
       size="lg"
       icon={<ReceiptText />}
-      title={`Заказы — ${view.shown?.fullName ?? 'Без официанта'}`}
+      title={t('Заказы — {name}', { name: view.shown?.fullName ?? t('Без официанта') })}
       description={subtitle}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Закрыть
+          {t('Закрыть')}
         </Button>
       }
     >
@@ -80,7 +82,7 @@ export function EmployeeOrdersModal({
       ) : query.isError && !data ? (
         <ReportError error={query.error} onRetry={() => void query.refetch()} />
       ) : !data?.total ? (
-        <ReportEmpty title="Нет заказов за период" />
+        <ReportEmpty title={t('Нет заказов за период')} />
       ) : (
         <div
           className={cn(
@@ -110,16 +112,16 @@ function BillsSummary({ totals }: { totals: EmployeeOrdersReport['totals'] }) {
   return (
     <div className="bg-ink-50 text-ink-700 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg px-4 py-2.5 text-sm">
       <span>
-        Оплачено:{' '}
+        {t('Оплачено:')}{' '}
         <span className="text-ink-900 tabular font-semibold">
-          {countOf(totals.ordersCount, ORDER_FORMS)} · {formatMoney(totals.revenue)}
+          {orders(totals.ordersCount)} · {formatMoney(totals.revenue)}
         </span>
       </span>
       {totals.pendingCount > 0 && (
         <span className="text-warning-600">
-          Ожидает оплаты:{' '}
+          {t('Ожидает оплаты:')}{' '}
           <span className="tabular font-semibold">
-            {countOf(totals.pendingCount, ORDER_FORMS)} · +{formatMoney(totals.pending)}
+            {orders(totals.pendingCount)} · +{formatMoney(totals.pending)}
           </span>
         </span>
       )}
@@ -130,19 +132,21 @@ function BillsSummary({ totals }: { totals: EmployeeOrdersReport['totals'] }) {
 /** One bill as a receipt: title row, lines, then the money it adds up to. */
 function BillTable({ bill }: { bill: EmployeeBill }) {
   const sums: { label: string; value: string; total?: boolean }[] = [
-    { label: 'Товары', value: formatMoney(bill.subtotal) },
+    { label: t('Товары'), value: formatMoney(bill.subtotal) },
     ...(bill.discountAmount > 0
-      ? [{ label: 'Скидка', value: `−${formatMoney(bill.discountAmount)}` }]
+      ? [{ label: t('Скидка'), value: `−${formatMoney(bill.discountAmount)}` }]
       : []),
     {
       label:
         bill.serviceAmount > 0 && bill.servicePercent > 0
-          ? `Обслуживание ${formatQty(bill.servicePercent)}%`
-          : 'Обслуживание',
+          ? t('Обслуживание {percent}%', { percent: formatQty(bill.servicePercent) })
+          : t('Обслуживание'),
       value: formatMoney(bill.serviceAmount),
     },
-    ...(bill.deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(bill.deliveryFee) }] : []),
-    { label: 'Итого', value: formatMoney(bill.total), total: true },
+    ...(bill.deliveryFee > 0
+      ? [{ label: t('Доставка'), value: formatMoney(bill.deliveryFee) }]
+      : []),
+    { label: t('Итого'), value: formatMoney(bill.total), total: true },
   ];
 
   return (
@@ -152,14 +156,14 @@ function BillTable({ bill }: { bill: EmployeeBill }) {
           <tr>
             <th colSpan={5} className="px-4 py-2.5 text-center">
               <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                <span>Счёт №{bill.number}</span>
+                <span>{t('Счёт №{number}', { number: bill.number })}</span>
                 <span className="text-ink-400">/</span>
                 <span>{orderPlace(bill.type, bill.table)}</span>
                 <span className="text-ink-400">/</span>
                 <span className="tabular">{formatDateTime(bill.at)}</span>
                 {bill.status === 'OPEN' && (
                   <Badge size="sm" tone="warning">
-                    Ожидает оплаты
+                    {t('Ожидает оплаты')}
                   </Badge>
                 )}
               </span>
@@ -170,7 +174,7 @@ function BillTable({ bill }: { bill: EmployeeBill }) {
           {bill.lines.length === 0 ? (
             <tr>
               <td colSpan={5} className="text-ink-500 px-4 py-3 text-center">
-                Позиций нет
+                {t('Позиций нет')}
               </td>
             </tr>
           ) : (

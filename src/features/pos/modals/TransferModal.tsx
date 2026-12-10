@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail } from '@/api/types';
 import { Button, EmptyState, Modal, PageSpinner, Segmented, Select, useConfirm } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
@@ -21,13 +22,15 @@ export interface TransferTarget {
   tableId: number | null;
   waiterId: number | null;
   title: string;
+  /** «Изменить стол» / «Изменить официанта»: just that, without the other tab. */
+  mode?: 'table' | 'waiter';
 }
 
 function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updated: OrderDetail) => void }) {
   // «Сменить стол» moves the order; another waiter is «Управление чужими столами».
   const canMove = useCan(Permission.OrdersTransfer) && order.type === 'TABLE';
   const canAssign = useCan(Permission.OrdersManageAll);
-  const [tab, setTab] = useState<'table' | 'waiter'>(canMove ? 'table' : 'waiter');
+  const [tab, setTab] = useState<'table' | 'waiter'>(order.mode ?? (canMove ? 'table' : 'waiter'));
   const [waiterId, setWaiterId] = useState<number | null>(order.waiterId);
   const board = useBoard();
   const waiters = useWaiters();
@@ -41,30 +44,33 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
 
   const move = useMutation({
     mutationFn: (tableId: number) => ordersApi.move(order.id, tableId),
-    onSuccess: (updated) => done(updated, `Заказ перенесён: ${updated.table?.name ?? ''}`),
+    onSuccess: (updated) =>
+      done(updated, t('Заказ перенесён: {table}', { table: updated.table?.name ?? '' })),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
   const merge = useMutation({
     mutationFn: (targetOrderId: number) => ordersApi.merge(order.id, targetOrderId),
-    onSuccess: (updated) => done(updated, `Заказы объединены в #${updated.number}`),
+    onSuccess: (updated) =>
+      done(updated, t('Заказы объединены в #{number}', { number: updated.number })),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
   const changeWaiter = useMutation({
     mutationFn: (id: number) => ordersApi.changeWaiter(order.id, id),
-    onSuccess: (updated) => done(updated, `Официант: ${updated.waiter?.fullName ?? '—'}`),
+    onSuccess: (updated) =>
+      done(updated, t('Официант: {name}', { name: updated.waiter?.fullName ?? '—' })),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
   const pending = move.isPending || merge.isPending || changeWaiter.isPending;
 
   return (
     <div className="flex flex-col gap-5">
-      {canMove && canAssign && (
+      {canMove && canAssign && !order.mode && (
         <Segmented
           value={tab}
           onChange={setTab}
           items={[
-            { value: 'table', label: 'Другой стол', icon: <ArrowLeftRight /> },
-            { value: 'waiter', label: 'Другой официант', icon: <UserRound /> },
+            { value: 'table', label: t('Другой стол'), icon: <ArrowLeftRight /> },
+            { value: 'waiter', label: t('Другой официант'), icon: <UserRound /> },
           ]}
         />
       )}
@@ -75,7 +81,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
         ) : (
           <div className="flex max-h-[55vh] flex-col gap-5 overflow-y-auto pr-1 scrollbar-thin">
             <p className="text-[13px] text-ink-500">
-              Выберите свободный стол для переноса или занятый — чтобы объединить заказы.
+              {t('Выберите свободный стол для переноса или занятый — чтобы объединить заказы.')}
             </p>
             {board.data?.map((hall) => (
               <div key={hall.id}>
@@ -97,9 +103,17 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
                           const target = table.order;
                           if (!target) return;
                           const ok = await confirm({
-                            title: `Объединить с заказом #${target.number}?`,
-                            description: `Все позиции заказа #${order.number} перейдут в заказ стола «${table.name}» (${formatMoney(target.total)} сум). Стол «${order.title}» освободится.`,
-                            confirmText: 'Объединить',
+                            title: t('Объединить с заказом #{number}?', { number: target.number }),
+                            description: t(
+                              'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.',
+                              {
+                                number: order.number,
+                                table: table.name,
+                                amount: formatMoney(target.total),
+                                from: order.title,
+                              },
+                            ),
+                            confirmText: t('Объединить'),
                           });
                           if (ok) merge.mutate(target.id);
                         }}
@@ -114,12 +128,12 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
                       >
                         <span className="truncate text-[13px] font-semibold">{table.name}</span>
                         <span className={cn('mt-0.5 flex items-center gap-1 text-[11px]', current ? 'text-brand-200' : 'text-ink-500')}>
-                          {current ? 'текущий' : occupied ? (
+                          {current ? t('текущий') : occupied ? (
                             <>
-                              <Merge className="size-3" /> #{table.order?.id}
+                              <Merge className="size-3" /> #{table.order?.number}
                             </>
                           ) : (
-                            'свободен'
+                            t('свободен')
                           )}
                         </span>
                       </button>
@@ -133,14 +147,18 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
       ) : waiters.isLoading ? (
         <PageSpinner />
       ) : !waiters.data?.length ? (
-        <EmptyState compact title="Нет официантов" description="Назначьте сотрудникам роль с правом «Создание заказа»." />
+        <EmptyState
+          compact
+          title={t('Нет официантов')}
+          description={t('Назначьте сотрудникам роль с правом «Создание заказа».')}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <Select
-            label="Официант"
+            label={t('Официант')}
             value={waiterId}
             onChange={setWaiterId}
-            placeholder="Выберите официанта"
+            placeholder={t('Выберите официанта')}
             options={waiters.data.map((waiter) => ({ value: waiter.id, label: waiter.fullName, hint: waiter.roleName ?? undefined }))}
           />
           <Button
@@ -148,7 +166,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
             loading={changeWaiter.isPending}
             onClick={() => waiterId && changeWaiter.mutate(waiterId)}
           >
-            Назначить официанта
+            {t('Назначить официанта')}
           </Button>
         </div>
       )}
@@ -170,8 +188,14 @@ export function TransferModal({
       open={order !== null}
       onClose={onClose}
       size="lg"
-      icon={<ArrowLeftRight />}
-      title={`Перенос заказа #${order?.number ?? ''}`}
+      icon={order?.mode === 'waiter' ? <UserRound /> : <ArrowLeftRight />}
+      title={
+        order?.mode === 'table'
+          ? t('Изменить стол · заказ #{number}', { number: order.number })
+          : order?.mode === 'waiter'
+            ? t('Изменить официанта · заказ #{number}', { number: order.number })
+            : t('Перенос заказа #{number}', { number: order?.number ?? '' })
+      }
       description={order?.title}
     >
       {order && (

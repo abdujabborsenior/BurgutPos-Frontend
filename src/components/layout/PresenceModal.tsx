@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatElapsed } from '@/lib/format';
 import { usePresenceStore } from '@/stores/presence.store';
 
@@ -27,27 +28,27 @@ export function PresenceModal({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       size="md"
-      title={`Подключённые пользователи (${users.length})`}
+      title={t('Подключённые пользователи ({count})', { count: users.length })}
     >
       {!connected && (
         <p className="bg-warning-50 text-warning-700 mb-3 rounded-xl px-3 py-2 text-[13px]">
-          Нет связи с сервером в реальном времени — список может быть неполным.
+          {t('Нет связи с сервером в реальном времени — список может быть неполным.')}
         </p>
       )}
       <div className="table-frame">
         <table className="table-grid w-full text-sm">
           <thead>
             <tr>
-              <th className="px-3 py-2.5 text-left">Название</th>
+              <th className="px-3 py-2.5 text-left">{t('Название')}</th>
               <th className="px-3 py-2.5 text-right">IP</th>
-              <th className="px-3 py-2.5 text-right whitespace-nowrap">Дата / время</th>
+              <th className="px-3 py-2.5 text-right whitespace-nowrap">{t('Дата / время')}</th>
             </tr>
           </thead>
           <tbody>
             {users.length === 0 && (
               <tr>
                 <td colSpan={3} className="text-ink-500 py-6 text-center">
-                  Сейчас никого нет в системе
+                  {t('Сейчас никого нет в системе')}
                 </td>
               </tr>
             )}
@@ -58,7 +59,9 @@ export function PresenceModal({ open, onClose }: { open: boolean; onClose: () =>
                     <span className="bg-success-500 size-2 shrink-0 rounded-full" aria-hidden />
                     <span className="text-ink-900 truncate font-medium">{user.fullName}</span>
                     {user.devices > 1 && (
-                      <span className="text-ink-400 shrink-0 text-xs">{user.devices} устр.</span>
+                      <span className="text-ink-400 shrink-0 text-xs">
+                        {t('{count} устр.', { count: user.devices })}
+                      </span>
                     )}
                   </span>
                 </td>

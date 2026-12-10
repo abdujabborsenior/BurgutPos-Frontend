@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail, OrderType } from '@/api/types';
 import { Button, Input, Modal, NumericInput, PageSpinner, Segmented } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
@@ -24,9 +25,11 @@ function ChangeTypeForm({ order, onDone }: { order: OrderDetail; onDone: (update
   const [touched, setTouched] = useState(false);
   const board = useBoard();
 
-  const phoneError = type === 'DELIVERY' && !PHONE.test(phone.trim()) ? 'Укажите телефон клиента' : undefined;
-  const addressError = type === 'DELIVERY' && address.trim().length < 3 ? 'Укажите адрес доставки' : undefined;
-  const tableError = type === 'TABLE' && !tableId ? 'Выберите свободный стол' : undefined;
+  const phoneError =
+    type === 'DELIVERY' && !PHONE.test(phone.trim()) ? t('Укажите телефон клиента') : undefined;
+  const addressError =
+    type === 'DELIVERY' && address.trim().length < 3 ? t('Укажите адрес доставки') : undefined;
+  const tableError = type === 'TABLE' && !tableId ? t('Выберите свободный стол') : undefined;
   const invalid = Boolean(phoneError || addressError || tableError);
 
   const change = useMutation({
@@ -40,7 +43,7 @@ function ChangeTypeForm({ order, onDone }: { order: OrderDetail; onDone: (update
         deliveryFee: type === 'DELIVERY' ? (fee ?? 0) : undefined,
       }),
     onSuccess: (updated) => {
-      toast.success(`Тип заказа: ${ORDER_TYPE_LABELS[updated.type]}`);
+      toast.success(t('Тип заказа: {type}', { type: ORDER_TYPE_LABELS[updated.type] }));
       invalidateScopes('board', 'counters', 'orders');
       onDone(updated);
     },
@@ -93,7 +96,7 @@ function ChangeTypeForm({ order, onDone }: { order: OrderDetail; onDone: (update
                       >
                         <span className="text-[13px] font-semibold">{table.name}</span>
                         <span className={cn('text-[11px]', picked ? 'text-brand-200' : 'text-ink-500')}>
-                          {busy ? 'занят' : 'свободен'}
+                          {busy ? t('занят') : t('свободен')}
                         </span>
                       </button>
                     );
@@ -108,37 +111,45 @@ function ChangeTypeForm({ order, onDone }: { order: OrderDetail; onDone: (update
       {type === 'DELIVERY' && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Телефон клиента"
+            label={t('Телефон клиента')}
             required
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             placeholder="+998 90 123 45 67"
             error={touched ? phoneError : undefined}
           />
-          <Input label="Имя клиента" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} />
+          <Input label={t('Имя клиента')} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} />
           <Input
             containerClassName="sm:col-span-2"
-            label="Адрес доставки"
+            label={t('Адрес доставки')}
             required
             value={address}
             onChange={(event) => setAddress(event.target.value)}
             maxLength={500}
             error={touched ? addressError : undefined}
           />
-          <NumericInput label="Стоимость доставки" value={fee} onChange={setFee} min={0} suffix="сум" />
+          <NumericInput
+            label={t('Стоимость доставки')}
+            value={fee}
+            onChange={setFee}
+            min={0}
+            suffix={t('сум')}
+          />
         </div>
       )}
 
       {(type === 'TAKEAWAY' || type === 'HALL') && (
         <p className="rounded-xl bg-ink-50 px-4 py-3 text-[13px] text-ink-600">
-          {order.type === 'TABLE' ? 'Стол освободится. ' : ''}
-          Обслуживание и доставка пересчитаются по правилам типа «{ORDER_TYPE_LABELS[type]}», счёт нужно будет
-          распечатать заново.
+          {order.type === 'TABLE' ? `${t('Стол освободится.')} ` : ''}
+          {t(
+            'Обслуживание и доставка пересчитаются по правилам типа «{type}», счёт нужно будет распечатать заново.',
+            { type: ORDER_TYPE_LABELS[type] },
+          )}
         </p>
       )}
 
       <Button size="lg" loading={change.isPending} onClick={submit}>
-        Сменить на «{ORDER_TYPE_LABELS[type]}»
+        {t('Сменить на «{type}»', { type: ORDER_TYPE_LABELS[type] })}
       </Button>
     </div>
   );
@@ -160,8 +171,12 @@ export function ChangeTypeModal({
       onClose={onClose}
       size="lg"
       icon={<Repeat />}
-      title={`Сменить тип заказа #${order?.number ?? ''}`}
-      description={order ? `Сейчас: ${ORDER_TYPE_LABELS[order.type]}${order.table ? ` · ${order.table.name}` : ''}` : undefined}
+      title={t('Сменить тип заказа #{number}', { number: order?.number ?? '' })}
+      description={
+        order
+          ? `${t('Сейчас: {type}', { type: ORDER_TYPE_LABELS[order.type] })}${order.table ? ` · ${order.table.name}` : ''}`
+          : undefined
+      }
     >
       {order && (
         <ChangeTypeForm

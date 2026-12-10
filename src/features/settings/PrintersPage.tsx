@@ -21,6 +21,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { printTestTicket } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { PrinterFormModal } from './PrinterFormModal';
@@ -34,9 +35,9 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 const SUCCESS: Record<PrinterAction, string> = {
-  archive: 'Принтер удалён — он в архиве',
-  restore: 'Принтер восстановлен',
-  delete: 'Принтер удалён',
+  archive: t('Принтер удалён — он в архиве'),
+  restore: t('Принтер восстановлен'),
+  delete: t('Принтер удалён'),
 };
 
 /**
@@ -95,7 +96,7 @@ export default function PrintersPage() {
     setTestingId(printer.id);
     try {
       if (await printTestTicket(printer, settings))
-        toast.success(`Пробный талон отправлен на «${printer.name}»`);
+        toast.success(t('Пробный талон отправлен на «{name}»', { name: printer.name }));
     } finally {
       setTestingId(null);
     }
@@ -103,12 +104,17 @@ export default function PrintersPage() {
 
   const askArchive = async (printer: PrinterView) => {
     const ok = await confirm({
-      title: `Удалить принтер «${printer.name}»?`,
+      title: t('Удалить принтер «{name}»?', { name: printer.name }),
       description:
         printer.dishesCount > 0
-          ? `Принтер назначен блюдам (${printer.dishesCount}): их бегунки пойдут на принтер по умолчанию, пока вы не назначите другой. Принтер перейдёт в архив, его можно восстановить.`
-          : 'Принтер перейдёт в архив и пропадёт из выбора в карточке блюда. Его можно восстановить в любой момент.',
-      confirmText: 'Удалить',
+          ? t(
+              'Принтер назначен блюдам ({count}): их бегунки пойдут на принтер по умолчанию, пока вы не назначите другой. Принтер перейдёт в архив, его можно восстановить.',
+              { count: printer.dishesCount },
+            )
+          : t(
+              'Принтер перейдёт в архив и пропадёт из выбора в карточке блюда. Его можно восстановить в любой момент.',
+            ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', printer });
@@ -116,10 +122,11 @@ export default function PrintersPage() {
 
   const askDelete = async (printer: PrinterView) => {
     const ok = await confirm({
-      title: `Удалить принтер «${printer.name}» навсегда?`,
-      description:
+      title: t('Удалить принтер «{name}» навсегда?', { name: printer.name }),
+      description: t(
         'Удалить можно только принтер, не назначенный ни одному блюду, в том числе архивному. Действие необратимо.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', printer });
@@ -128,7 +135,7 @@ export default function PrintersPage() {
   const columns: Column<PrinterView>[] = [
     {
       key: 'name',
-      header: 'Принтер',
+      header: t('Принтер'),
       cell: (row) => (
         <span className="inline-flex items-center gap-2">
           <Printer className="text-ink-500 size-4 shrink-0" />
@@ -138,7 +145,7 @@ export default function PrintersPage() {
     },
     {
       key: 'connection',
-      header: 'Тип',
+      header: t('Тип'),
       cell: (row) => (
         <Badge size="sm" tone={row.connection === 'USB' ? 'neutral' : 'brand'}>
           {row.connection}
@@ -161,23 +168,23 @@ export default function PrintersPage() {
     },
     {
       key: 'isDefault',
-      header: 'По умолчанию',
+      header: t('По умолчанию'),
       cell: (row) =>
         row.isDefault ? (
           <Badge size="sm" tone="brand">
-            Да
+            {t('Да')}
           </Badge>
         ) : null,
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           {row.isActive && (
             <IconButton
-              label="Тестовая печать"
-              title="Напечатать пробный талон на этот принтер"
+              label={t('Тестовая печать')}
+              title={t('Напечатать пробный талон на этот принтер')}
               icon={<FileText />}
               size="sm"
               className={ACTION_ICON}
@@ -186,7 +193,7 @@ export default function PrintersPage() {
             />
           )}
           <IconButton
-            label="Редактировать"
+            label={t('Редактировать')}
             icon={<Pencil />}
             size="sm"
             className={ACTION_ICON}
@@ -194,7 +201,7 @@ export default function PrintersPage() {
           />
           {row.isActive ? (
             <IconButton
-              label="Удалить"
+              label={t('Удалить')}
               icon={<Trash2 />}
               size="sm"
               className={DANGER_ICON}
@@ -203,7 +210,7 @@ export default function PrintersPage() {
           ) : (
             <>
               <IconButton
-                label="Восстановить"
+                label={t('Восстановить')}
                 icon={<ArchiveRestore />}
                 size="sm"
                 variant="brand"
@@ -211,7 +218,7 @@ export default function PrintersPage() {
               />
               {canPurge && (
                 <IconButton
-                  label="Удалить навсегда"
+                  label={t('Удалить навсегда')}
                   icon={<Trash2 />}
                   size="sm"
                   className={DANGER_ICON}
@@ -228,24 +235,31 @@ export default function PrintersPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Принтеры"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Принтеры')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-            Добавить
+            {t('Добавить')}
           </Button>
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-44"
           />
@@ -264,8 +278,8 @@ export default function PrintersPage() {
               <EmptyState
                 compact
                 icon={<Printer />}
-                title="Принтеров пока нет"
-                description="Добавьте принтеры кассы и кухни и назначьте их блюдам в меню."
+                title={t('Принтеров пока нет')}
+                description={t('Добавьте принтеры кассы и кухни и назначьте их блюдам в меню.')}
               />
             ) : (
               <EmptyState
@@ -273,12 +287,12 @@ export default function PrintersPage() {
                 icon={<Printer />}
                 title={
                   search
-                    ? 'Ничего не найдено'
+                    ? t('Ничего не найдено')
                     : status === 'archived'
-                      ? 'В архиве нет принтеров'
-                      : 'Активных принтеров нет'
+                      ? t('В архиве нет принтеров')
+                      : t('Активных принтеров нет')
                 }
-                description={search ? 'Измените запрос поиска.' : 'Измените фильтр статуса.'}
+                description={search ? t('Измените запрос поиска.') : t('Измените фильтр статуса.')}
               />
             )
           }

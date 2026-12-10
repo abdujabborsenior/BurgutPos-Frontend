@@ -2,6 +2,7 @@ import { Scale } from 'lucide-react';
 import { useState } from 'react';
 import type { DishUnit } from '@/api/types';
 import { Button, Modal, NumericInput } from '@/components/ui';
+import { t } from '@/i18n';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS } from '@/lib/labels';
 import { formatMoney } from '@/lib/format';
 
@@ -27,7 +28,7 @@ function QuantityForm({ request, onSubmit, onCancel }: { request: QuantityReques
       className="flex flex-col gap-4"
     >
       <NumericInput
-        label={`Количество, ${DISH_UNIT_LABELS[request.unit]}`}
+        label={t('Количество, {unit}', { unit: DISH_UNIT_LABELS[request.unit] })}
         value={value}
         onChange={setValue}
         decimals={fractional ? 3 : 0}
@@ -35,7 +36,7 @@ function QuantityForm({ request, onSubmit, onCancel }: { request: QuantityReques
         max={request.max}
         inputSize="lg"
         autoFocus
-        hint={request.max !== undefined ? `Доступно: ${request.max}` : undefined}
+        hint={request.max !== undefined ? t('Доступно: {count}', { count: request.max }) : undefined}
       />
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
@@ -50,15 +51,15 @@ function QuantityForm({ request, onSubmit, onCancel }: { request: QuantityReques
         ))}
       </div>
       <div className="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3 text-sm">
-        <span className="text-ink-500">Сумма</span>
+        <span className="text-ink-500">{t('Сумма')}</span>
         <span className="font-semibold text-ink-900 tabular">{formatMoney((value ?? 0) * request.price)}</span>
       </div>
       <div className="flex justify-end gap-2.5">
         <Button variant="secondary" onClick={onCancel}>
-          Отмена
+          {t('Отмена')}
         </Button>
         <Button type="submit" disabled={invalid}>
-          Готово
+          {t('Готово')}
         </Button>
       </div>
     </form>

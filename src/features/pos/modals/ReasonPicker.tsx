@@ -1,13 +1,14 @@
 import { Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 const CANCEL_REASONS = [
-  'Гость отказался',
-  'Ошибка официанта',
-  'Долгое ожидание',
-  'Нет в наличии',
-  'Жалоба на качество',
-  'Тестовый заказ',
+  t('Гость отказался'),
+  t('Ошибка официанта'),
+  t('Долгое ожидание'),
+  t('Нет в наличии'),
+  t('Жалоба на качество'),
+  t('Тестовый заказ'),
 ];
 
 /** Quick reason chips + free text (min 3 characters, enforced by the API). */
@@ -15,7 +16,7 @@ export function ReasonPicker({
   value,
   onChange,
   error,
-  label = 'Причина',
+  label = t('Причина'),
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -48,7 +49,7 @@ export function ReasonPicker({
         maxLength={500}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Опишите причину"
+        placeholder={t('Опишите причину')}
         error={error}
       />
     </div>

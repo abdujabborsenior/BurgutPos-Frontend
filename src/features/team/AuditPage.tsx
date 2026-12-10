@@ -21,6 +21,7 @@ import {
 import { toId } from '@/features/reports/components/report-utils';
 import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
+import { t } from '@/i18n';
 import { formatDateTime, plural } from '@/lib/format';
 
 type Tone = 'danger' | 'warning' | 'success' | 'brand' | 'neutral';
@@ -45,17 +46,17 @@ const ACTION_TONE: Record<string, Tone> = {
 const columns: Column<AuditEventView>[] = [
   {
     key: 'createdAt',
-    header: 'Дата',
+    header: t('Дата'),
     cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
   },
   {
     key: 'actor',
-    header: 'Сотрудник',
+    header: t('Сотрудник'),
     cell: (row) => <span className="font-medium whitespace-nowrap text-ink-900">{row.actorName}</span>,
   },
   {
     key: 'action',
-    header: 'Событие',
+    header: t('Событие'),
     cell: (row) => (
       <Badge size="sm" tone={ACTION_TONE[row.action] ?? 'neutral'}>
         {row.actionLabel}
@@ -64,7 +65,7 @@ const columns: Column<AuditEventView>[] = [
   },
   {
     key: 'summary',
-    header: 'Описание',
+    header: t('Описание'),
     cell: (row) => <span className="block min-w-[320px] text-left leading-snug text-ink-800">{row.summary}</span>,
   },
 ];
@@ -108,26 +109,30 @@ export default function AuditPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Журнал событий"
-        subtitle={total === undefined ? ' ' : `${total} ${plural(total, ['событие', 'события', 'событий'])}`}
+        title={t('Журнал событий')}
+        subtitle={
+          total === undefined
+            ? ' '
+            : `${total} ${plural(total, ['событие', 'события', 'событий'])}`
+        }
       />
       <PeriodCard value={period} onChange={setPeriod}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field label="Событие">
+          <Field label={t('Событие')}>
             <Combobox
               value={action ?? null}
               onChange={(value) => list.setFilter('action', value)}
               options={actionOptions}
-              placeholder="Все события"
+              placeholder={t('Все события')}
               clearable
             />
           </Field>
-          <Field label="Сотрудник">
+          <Field label={t('Сотрудник')}>
             <Combobox
               value={actorId ?? null}
               onChange={(value) => list.setFilter('actorId', value)}
               options={actorOptions}
-              placeholder="Все"
+              placeholder={t('Все')}
               clearable
             />
           </Field>
@@ -135,7 +140,7 @@ export default function AuditPage() {
       </PeriodCard>
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
         </Toolbar>
         <DataTable
           columns={columns}
@@ -148,8 +153,8 @@ export default function AuditPage() {
             <EmptyState
               compact
               icon={<ScrollText />}
-              title="Нет событий"
-              description="За выбранный период событий не было — измените период или фильтры."
+              title={t('Нет событий')}
+              description={t('За выбранный период событий не было — измените период или фильтры.')}
             />
           }
         />

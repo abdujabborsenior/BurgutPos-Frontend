@@ -3,8 +3,9 @@ import { reportsApi } from '@/api/analytics.api';
 import { qk } from '@/api/keys';
 import { Panel } from '@/components/ui';
 import { useSettings } from '@/features/pos/usePosData';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { formatMoney, formatQty } from '@/lib/format';
+import { formatMoney, formatPercent, formatQty, plural } from '@/lib/format';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, ORDER_TYPE_LABELS } from '@/lib/labels';
 import { printSummaryReport } from '@/lib/print';
 import { AmountCard, RankedList } from './components/AmountCard';
@@ -31,12 +32,19 @@ export default function SummaryReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Итоговый отчёт"
+        title={t('Итоговый отчёт')}
         kind="summary"
         exportParams={params}
         facts={
           totals &&
-          `${countOf(totals.ordersCount, ['заказ оплачен', 'заказа оплачено', 'заказов оплачено'])} · средний чек ${formatMoney(totals.averageCheck)} · гостей ${formatCount(totals.guests)}`
+          t('{orders} · средний чек {average} · гостей {guests}', {
+            orders: countOf(
+              totals.ordersCount,
+              plural(totals.ordersCount, ['заказ оплачен', 'заказа оплачено', 'заказов оплачено']),
+            ),
+            average: formatMoney(totals.averageCheck),
+            guests: formatCount(totals.guests),
+          })
         }
         onPrint={() => data && printSummaryReport(data, settings)}
         printDisabled={!data}
@@ -53,7 +61,7 @@ export default function SummaryReportPage() {
         <div className={cn('flex flex-col gap-4 transition-opacity duration-150', query.isPlaceholderData && 'opacity-60')}>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AmountCard
-              title="Способы оплаты"
+              title={t('Способы оплаты')}
               loading={loading}
               rows={data?.paymentMethods.map((method) => ({
                 key: method.methodId,
@@ -64,7 +72,7 @@ export default function SummaryReportPage() {
               pending={totals?.pending.amount}
             />
             <AmountCard
-              title="Типы заказов"
+              title={t('Типы заказов')}
               loading={loading}
               rows={
                 data && [
@@ -76,7 +84,7 @@ export default function SummaryReportPage() {
                   })),
                   {
                     key: 'cancelled',
-                    label: 'Отменено',
+                    label: t('Отменено'),
                     note: data.totals.cancelledOrders.count
                       ? `· ${formatCount(data.totals.cancelledOrders.count)}`
                       : undefined,
@@ -89,20 +97,20 @@ export default function SummaryReportPage() {
           </div>
 
           <RankedList
-            title="Топ блюд"
+            title={t('Топ блюд')}
             loading={loading}
             rows={data?.topDishes}
             rowKey={(dish) => dish.dishId}
             name={(dish) => dish.name}
-            empty="За период ничего не продано"
+            empty={t('За период ничего не продано')}
             columns={[
               {
-                header: 'Выручка',
+                header: t('Выручка'),
                 className: 'text-ink-500',
                 cell: (dish) => formatMoney(dish.revenue),
               },
               {
-                header: 'Кол-во',
+                header: t('Кол-во'),
                 className: 'w-28 font-semibold text-ink-900',
                 cell: (dish) =>
                   FRACTIONAL_DISH_UNITS.includes(dish.unit)
@@ -113,20 +121,25 @@ export default function SummaryReportPage() {
           />
 
           <RankedList
-            title="Официанты"
+            title={t('Официанты')}
             loading={loading}
             rows={data?.waiters}
             rowKey={(waiter) => waiter.userId ?? 'none'}
-            name={(waiter) => waiter.fullName ?? 'Без официанта'}
-            empty="Нет оплаченных заказов"
+            name={(waiter) => waiter.fullName ?? t('Без официанта')}
+            empty={t('Нет оплаченных заказов')}
             columns={[
               {
-                header: 'Заказов',
+                header: t('Процент'),
+                className: 'text-ink-500',
+                cell: (waiter) => (waiter.percent === null ? '—' : formatPercent(waiter.percent)),
+              },
+              {
+                header: t('Заказов'),
                 className: 'text-ink-500',
                 cell: (waiter) => formatCount(waiter.ordersCount),
               },
               {
-                header: data ? `${formatMoney(data.percent.waiter)}%` : 'Доля',
+                header: t('Доля'),
                 className: 'w-32 font-semibold text-brand-700',
                 cell: (waiter) => formatMoney(waiter.share),
               },

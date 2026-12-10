@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import type { ShiftDetail } from '@/api/types';
 import { Badge, Card, CardHeader, DataTable, EmptyState, StatCard, type Column } from '@/components/ui';
+import { t, tc } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatCurrency, formatMoney, formatQty, formatShortDateTime, plural } from '@/lib/format';
 import { CASH_OPERATION_LABELS, ORDER_TYPE_LABELS, PAYMENT_TYPE_LABELS } from '@/lib/labels';
@@ -25,7 +26,7 @@ function Amount({ value }: { value: number }) {
   return (
     <>
       {formatMoney(value)}
-      <span className="ml-1.5 text-base font-normal text-ink-400">сум</span>
+      <span className="ml-1.5 text-base font-normal text-ink-400">{t('сум')}</span>
     </>
   );
 }
@@ -88,12 +89,12 @@ function CashRow({
 const operationColumns: Column<CashOperation>[] = [
   {
     key: 'time',
-    header: 'Время',
+    header: t('Время'),
     cell: (row) => <span className="text-ink-700 tabular">{formatShortDateTime(row.createdAt)}</span>,
   },
   {
     key: 'type',
-    header: 'Тип',
+    header: t('Тип'),
     cell: (row) => (
       <Badge tone={row.type === 'IN' ? 'success' : 'warning'} dot>
         {CASH_OPERATION_LABELS[row.type]}
@@ -102,7 +103,7 @@ const operationColumns: Column<CashOperation>[] = [
   },
   {
     key: 'amount',
-    header: 'Сумма',
+    header: t('Сумма'),
     cell: (row) => (
       <span className="font-semibold whitespace-nowrap text-ink-900 tabular">
         {row.type === 'IN' ? '+' : MINUS}
@@ -112,12 +113,12 @@ const operationColumns: Column<CashOperation>[] = [
   },
   {
     key: 'comment',
-    header: 'Комментарий',
+    header: t('Комментарий'),
     cell: (row) => <span className="mx-auto block max-w-xs text-[13px] whitespace-normal text-ink-700">{row.comment}</span>,
   },
   {
     key: 'user',
-    header: 'Сотрудник',
+    header: t('Сотрудник'),
     cell: (row) => row.createdBy?.fullName ?? <span className="text-ink-400">—</span>,
   },
 ];
@@ -132,9 +133,9 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
   const closed = shift.status === 'CLOSED';
   const typesTotal = summary.byType.reduce((sum, row) => sum + row.total, 0);
   const extras = [
-    { label: 'Скидки', value: summary.discounts, sign: MINUS },
-    { label: 'Обслуживание', value: summary.service, sign: '+' },
-    { label: 'Доставка', value: summary.deliveryFees, sign: '+' },
+    { label: t('Скидки'), value: summary.discounts, sign: MINUS },
+    { label: t('Обслуживание'), value: summary.service, sign: '+' },
+    { label: t('Доставка'), value: summary.deliveryFees, sign: '+' },
   ].filter((item) => item.value > 0);
   const difference = cash.difference;
 
@@ -144,42 +145,54 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
         <div className="grid grid-cols-2 gap-4 @2xl:grid-cols-3 @5xl:grid-cols-5">
           <StatCard
             className="col-span-2 @2xl:col-span-1"
-            label="Выручка"
+            label={t('Выручка')}
             icon={<Wallet />}
             tone="brand"
             value={<Amount value={summary.revenue} />}
           />
           <StatCard
-            label="Заказов"
+            label={t('Заказов')}
             icon={<ReceiptText />}
             value={formatQty(summary.ordersCount)}
             hint={
               summary.cancelledOrders.count > 0
-                ? `Отменено: ${summary.cancelledOrders.count} на ${formatCurrency(summary.cancelledOrders.total)}`
-                : 'Оплаченные заказы'
+                ? t('Отменено: {count} на {sum}', {
+                    count: summary.cancelledOrders.count,
+                    sum: formatCurrency(summary.cancelledOrders.total),
+                  })
+                : t('Оплаченные заказы')
             }
           />
-          <StatCard label="Средний чек" icon={<Calculator />} value={<Amount value={summary.averageCheck} />} />
-          <StatCard label="Гостей" icon={<Users />} value={formatQty(summary.guests)} hint="В оплаченных заказах" />
           <StatCard
-            label="Открытые заказы"
+            label={t('Средний чек')}
+            icon={<Calculator />}
+            value={<Amount value={summary.averageCheck} />}
+          />
+          <StatCard
+            label={t('Гостей')}
+            icon={<Users />}
+            value={formatQty(summary.guests)}
+            hint={t('В оплаченных заказах')}
+          />
+          <StatCard
+            label={t('Открытые заказы')}
             icon={<Clock />}
             tone={summary.openOrders.count > 0 ? 'warning' : 'default'}
             value={formatQty(summary.openOrders.count)}
             hint={
               summary.openOrders.count > 0
-                ? `на сумму ${formatCurrency(summary.openOrders.total)}`
-                : 'Незакрытых заказов нет'
+                ? t('на сумму {sum}', { sum: formatCurrency(summary.openOrders.total) })
+                : t('Незакрытых заказов нет')
             }
           />
         </div>
 
         <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
           <Card className="flex flex-col">
-            <CardHeader title="Способы оплаты" icon={<CreditCard />} />
+            <CardHeader title={t('Способы оплаты')} icon={<CreditCard />} />
             <div className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-5">
               {summary.payments.length === 0 ? (
-                <p className="py-4 text-center text-sm text-ink-400">Оплат пока не было</p>
+                <p className="py-4 text-center text-sm text-ink-400">{t('Оплат пока не было')}</p>
               ) : (
                 <ul className="flex flex-col gap-3.5">
                   {summary.payments.map((payment) => (
@@ -193,15 +206,17 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
                   ))}
                 </ul>
               )}
-              <TotalRow label="Итого" value={summary.revenue} />
+              <TotalRow label={t('Итого')} value={summary.revenue} />
             </div>
           </Card>
 
           <Card className="flex flex-col">
-            <CardHeader title="Типы заказов" icon={<LayoutGrid />} />
+            <CardHeader title={t('Типы заказов')} icon={<LayoutGrid />} />
             <div className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-5">
               {summary.byType.length === 0 ? (
-                <p className="py-4 text-center text-sm text-ink-400">Оплаченных заказов пока нет</p>
+                <p className="py-4 text-center text-sm text-ink-400">
+                  {t('Оплаченных заказов пока нет')}
+                </p>
               ) : (
                 <ul className="flex flex-col gap-3.5">
                   {summary.byType.map((row) => (
@@ -228,40 +243,44 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
                   ))}
                 </dl>
               )}
-              <TotalRow label="Итого" value={typesTotal} />
+              <TotalRow label={t('Итого')} value={typesTotal} />
             </div>
           </Card>
 
           <Card className="flex flex-col @2xl:col-span-2 @5xl:col-span-1">
             <CardHeader
-              title="Касса"
+              title={t('Касса')}
               icon={<Banknote />}
-              subtitle={closed ? 'Сверка наличных при закрытии' : 'Наличные в кассе на текущий момент'}
+              subtitle={
+                closed
+                  ? t('Сверка наличных при закрытии')
+                  : t('Наличные в кассе на текущий момент')
+              }
             />
             <dl className="flex flex-col px-5 pt-2 pb-4">
-              <CashRow label="Начало смены" value={formatMoney(cash.opening)} />
-              <CashRow label="Наличные оплаты" value={formatSignedMoney(cash.payments)} />
+              <CashRow label={t('Начало смены')} value={formatMoney(cash.opening)} />
+              <CashRow label={t('Наличные оплаты')} value={formatSignedMoney(cash.payments)} />
               <CashRow
-                label="Приход"
+                label={t('Приход')}
                 value={formatSignedMoney(cash.in)}
                 valueClassName={cash.in > 0 ? 'text-success-700' : undefined}
               />
               <CashRow
-                label="Расход"
+                label={tc('касса', 'Расход')}
                 value={formatSignedMoney(-cash.out)}
                 valueClassName={cash.out > 0 ? 'text-warning-700' : undefined}
               />
               <CashRow
-                label="Расходы наличными"
+                label={t('Расходы наличными')}
                 value={formatSignedMoney(-cash.expenses)}
                 valueClassName={cash.expenses > 0 ? 'text-warning-700' : undefined}
               />
-              <CashRow label="Ожидается в кассе" value={formatCurrency(cash.expected)} strong />
+              <CashRow label={t('Ожидается в кассе')} value={formatCurrency(cash.expected)} strong />
               {closed && (
                 <>
-                  <CashRow label="Фактически" value={formatCurrency(cash.counted)} />
+                  <CashRow label={t('Фактически')} value={formatCurrency(cash.counted)} />
                   <CashRow
-                    label="Расхождение"
+                    label={t('Расхождение')}
                     value={
                       difference === null ? (
                         <span className="text-ink-400">—</span>
@@ -281,13 +300,13 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
               <div className="mx-5 mb-5 flex flex-col gap-1.5 rounded-xl bg-ink-50 px-3.5 py-2.5 text-[13px]">
                 {shift.openComment && (
                   <p className="break-words">
-                    <span className="font-medium text-ink-700">При открытии: </span>
+                    <span className="font-medium text-ink-700">{t('При открытии: ')}</span>
                     <span className="text-ink-600">{shift.openComment}</span>
                   </p>
                 )}
                 {shift.closeComment && (
                   <p className="break-words">
-                    <span className="font-medium text-ink-700">При закрытии: </span>
+                    <span className="font-medium text-ink-700">{t('При закрытии: ')}</span>
                     <span className="text-ink-600">{shift.closeComment}</span>
                   </p>
                 )}
@@ -298,12 +317,14 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
 
         <Card>
           <CardHeader
-            title="Кассовые операции"
+            title={t('Кассовые операции')}
             icon={<ArrowDownUp />}
             subtitle={
               shift.cashOperations.length
-                ? `${shift.cashOperations.length} ${plural(shift.cashOperations.length, ['операция', 'операции', 'операций'])} за смену`
-                : 'Приход и расход наличных'
+                ? t('{count} за смену', {
+                    count: `${shift.cashOperations.length} ${plural(shift.cashOperations.length, ['операция', 'операции', 'операций'])}`,
+                  })
+                : t('Приход и расход наличных')
             }
           />
           <div className="px-5 pt-4 pb-5">
@@ -316,8 +337,8 @@ export function ShiftSummaryView({ shift }: { shift: ShiftDetail }) {
                 <EmptyState
                   compact
                   icon={<ArrowDownUp />}
-                  title="Операций не было"
-                  description="Приход и расход наличных за смену появятся здесь."
+                  title={t('Операций не было')}
+                  description={t('Приход и расход наличных за смену появятся здесь.')}
                 />
               }
             />

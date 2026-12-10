@@ -5,6 +5,7 @@ import type {
   DiscountType,
   ListParams,
   OrderDetail,
+  OrderHistoryEvent,
   OrderLineInput,
   OrderListItem,
   OrderLock,
@@ -79,6 +80,8 @@ export const ordersApi = {
   list: (params: OrderListParams) =>
     get<Paginated<OrderListItem> & { sum: number }>('/orders', params),
   get: (id: number) => get<OrderDetail>(`/orders/${id}`),
+  /** «История сервиса» — who did what with the order, oldest first. */
+  history: (id: number) => get<OrderHistoryEvent[]>(`/orders/${id}/history`),
   create: (input: CreateOrderInput) => post<OrderMutationResult>('/orders', input),
   addItems: (id: number, items: OrderLineInput[]) =>
     post<OrderMutationResult>(`/orders/${id}/items`, { items }),

@@ -5,11 +5,13 @@ import { toast } from 'sonner';
 import { reportsApi } from '@/api/analytics.api';
 import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
-import type { OrderDetail, OrderItemView, OrderPrintKind } from '@/api/types';
+import type { OrderDetail, OrderItemView } from '@/api/types';
 import { Badge, Button, Modal, Skeleton } from '@/components/ui';
 import { TakeawayMark } from '@/features/pos/components/OrderLines';
+import { PrintHistoryList } from '@/features/pos/components/PrintHistoryList';
 import { usePrintOrder } from '@/features/pos/usePrintOrder';
 import { useReopenOrder } from '@/features/pos/useReopenOrder';
+import { t, tc, tRich } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, ORDER_TYPE_LABELS } from '@/lib/labels';
@@ -17,8 +19,6 @@ import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { ORDER_STATUS_VIEW } from './orderStatus';
-
-const PRINT_KIND_LABELS: Record<OrderPrintKind, string> = { PRECHECK: 'Счёт', RECEIPT: 'Чек' };
 
 /**
  * One order from the reports: who opened and served it, every line with who
@@ -52,7 +52,7 @@ export function OrderDetailsModal({
       if (target.status === 'OPEN') await printing.bill(target.id);
       else await printing.receipt(target);
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось напечатать')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось напечатать'))),
   });
 
   const status = order ? ORDER_STATUS_VIEW[order.status] : null;
@@ -69,17 +69,19 @@ export function OrderDetailsModal({
       title={
         order && status ? (
           <span className="flex flex-wrap items-center gap-2.5">
-            Заказ #{order.number}
+            {t('Заказ #{number}', { number: order.number })}
             <Badge tone={status.tone}>{status.label}</Badge>
             {liveExpense && (
               <Badge tone="brand">
-                {liveExpense.kind === 'STAFF' ? 'Питание' : EXPENSE_KIND_LABELS[liveExpense.kind]}
+                {liveExpense.kind === 'STAFF'
+                  ? t('Питание')
+                  : EXPENSE_KIND_LABELS[liveExpense.kind]}
                 {liveExpense.employee ? ` · ${liveExpense.employee.fullName}` : ''}
               </Badge>
             )}
           </span>
         ) : (
-          'Заказ'
+          t('Заказ')
         )
       }
       footer={
@@ -91,10 +93,10 @@ export function OrderDetailsModal({
                 leftIcon={<Printer className="size-4" />}
                 loading={print.isPending}
                 disabled={!canBill}
-                title={!canBill ? 'Нет права «Печать чека»' : undefined}
+                title={!canBill ? t('Нет права «Печать чека»') : undefined}
                 onClick={() => print.mutate(order)}
               >
-                {order.status === 'PAID' ? 'Печать чека' : 'Печать счёта'}
+                {order.status === 'PAID' ? t('Печать чека') : t('Печать счёта')}
               </Button>
             )}
             {canReopen && (order.status === 'PAID' || order.status === 'CANCELLED') && (
@@ -104,7 +106,7 @@ export function OrderDetailsModal({
                 loading={pendingId === order.id}
                 onClick={() => void reopen(order)}
               >
-                Восстановить
+                {t('Восстановить')}
               </Button>
             )}
           </>
@@ -134,30 +136,32 @@ function OrderBody({ order }: { order: OrderDetail }) {
     if (when) (wide ? notes : facts).push({ label, value });
   };
   add('ID', order.id);
-  add('Номер заказа', order.number);
-  add('Тип', ORDER_TYPE_LABELS[order.type]);
+  add(t('Номер заказа'), order.number);
+  add(t('Тип'), ORDER_TYPE_LABELS[order.type]);
   add(
-    'Стол',
+    t('Стол'),
     order.table ? [order.table.name, order.table.hall?.name].filter(Boolean).join(' · ') : null,
     Boolean(order.table),
   );
-  add('Гостей', order.guests, (order.guests ?? 0) > 0);
-  add('Клиент', order.customerName, Boolean(order.customerName));
-  add('Телефон', order.customerPhone, Boolean(order.customerPhone));
-  add('Адрес доставки', order.deliveryAddress, Boolean(order.deliveryAddress), true);
-  add('Открыт', formatDateTime(order.createdAt));
-  add('Оплачен', formatDateTime(order.closedAt), order.status === 'PAID');
-  add('Отменён', formatDateTime(order.cancelledAt), order.status === 'CANCELLED');
-  add('Официант', order.waiter?.fullName ?? '—');
-  add('Закрыл', order.closedBy?.fullName, Boolean(order.closedBy));
-  add('Отменил', order.cancelledBy?.fullName, Boolean(order.cancelledBy));
-  add('Причина отмены', order.cancelReason, Boolean(order.cancelReason), true);
-  add('Смена №', order.shiftId ?? '—');
+  add(t('Гостей'), order.guests, (order.guests ?? 0) > 0);
+  add(t('Клиент'), order.customerName, Boolean(order.customerName));
+  add(t('Телефон'), order.customerPhone, Boolean(order.customerPhone));
+  add(t('Адрес доставки'), order.deliveryAddress, Boolean(order.deliveryAddress), true);
+  add(tc('время', 'Открыт'), formatDateTime(order.createdAt));
+  add(t('Оплачен'), formatDateTime(order.closedAt), order.status === 'PAID');
+  add(t('Отменён'), formatDateTime(order.cancelledAt), order.status === 'CANCELLED');
+  add(t('Официант'), order.waiter?.fullName ?? '—');
+  add(t('Закрыл'), order.closedBy?.fullName, Boolean(order.closedBy));
+  add(t('Отменил'), order.cancelledBy?.fullName, Boolean(order.cancelledBy));
+  add(t('Причина отмены'), order.cancelReason, Boolean(order.cancelReason), true);
+  add(t('Смена №'), order.shiftId ?? '—');
   add(
-    'Возвращался в работу',
+    t('Возвращался в работу'),
     [
       order.reopenCount > 1
-        ? `${order.reopenCount} ${plural(order.reopenCount, ['раз', 'раза', 'раз'])}, последний`
+        ? t('{times}, последний', {
+            times: `${order.reopenCount} ${plural(order.reopenCount, ['раз', 'раза', 'раз'])}`,
+          })
         : null,
       formatDateTime(order.reopenedAt),
       order.reopenedBy?.fullName,
@@ -168,10 +172,12 @@ function OrderBody({ order }: { order: OrderDetail }) {
     order.reopenCount > 0,
     true,
   );
-  add('Комментарий', order.comment, Boolean(order.comment), true);
+  add(t('Комментарий'), order.comment, Boolean(order.comment), true);
 
   const discountLabel =
-    order.discountType === 'PERCENT' ? `Скидка ${formatQty(order.discountValue)}%` : 'Скидка';
+    order.discountType === 'PERCENT'
+      ? t('Скидка {percent}%', { percent: formatQty(order.discountValue) })
+      : t('Скидка');
 
   return (
     <div className="flex flex-col gap-6">
@@ -200,10 +206,10 @@ function OrderBody({ order }: { order: OrderDetail }) {
         <table className="table-grid w-full text-sm">
           <thead>
             <tr>
-              <th className="px-3 py-2.5 text-left">Блюдо</th>
-              <th className="w-28 px-3 py-2.5 text-right">Цена</th>
-              <th className="w-24 px-3 py-2.5 text-right">Кол-во</th>
-              <th className="w-32 px-3 py-2.5 text-right">Итого</th>
+              <th className="px-3 py-2.5 text-left">{t('Блюдо')}</th>
+              <th className="w-28 px-3 py-2.5 text-right">{t('Цена')}</th>
+              <th className="w-24 px-3 py-2.5 text-right">{t('Кол-во')}</th>
+              <th className="w-32 px-3 py-2.5 text-right">{t('Итого')}</th>
             </tr>
           </thead>
           <tbody>
@@ -215,32 +221,36 @@ function OrderBody({ order }: { order: OrderDetail }) {
       </div>
 
       <dl className="flex flex-col gap-1.5 text-sm">
-        <Line label="Подытог" value={formatMoney(order.subtotal)} />
+        <Line label={t('Подытог')} value={formatMoney(order.subtotal)} />
         {order.discountAmount > 0 && (
           <Line label={discountLabel} value={`−${formatMoney(order.discountAmount)}`} />
         )}
         {order.serviceAmount > 0 && (
           <Line
-            label={`Сервис ${formatQty(order.servicePercent)}%`}
+            label={t('Сервис {percent}%', { percent: formatQty(order.servicePercent) })}
             value={formatMoney(order.serviceAmount)}
           />
         )}
-        {order.deliveryFee > 0 && <Line label="Доставка" value={formatMoney(order.deliveryFee)} />}
+        {order.deliveryFee > 0 && (
+          <Line label={t('Доставка')} value={formatMoney(order.deliveryFee)} />
+        )}
         <div className="border-ink-200 mt-1 flex items-baseline justify-between gap-4 border-t pt-2.5">
-          <dt className="text-ink-900 text-[15px] font-semibold">Итого</dt>
+          <dt className="text-ink-900 text-[15px] font-semibold">{t('Итого')}</dt>
           <dd className="text-ink-900 tabular text-[19px] font-bold">{formatMoney(order.total)}</dd>
         </div>
       </dl>
 
-      <Section title="Оплата">
+      <Section title={t('Оплата')}>
         {order.payments.length === 0 ? (
-          <p className="text-ink-500 text-sm">Оплаты нет</p>
+          <p className="text-ink-500 text-sm">{t('Оплаты нет')}</p>
         ) : (
           <dl className="flex flex-col gap-1.5 text-sm">
             {order.payments.map((payment) => (
               <div key={payment.id} className="flex items-baseline justify-between gap-4">
                 <dt className={payment.isReversal ? 'text-danger-700' : 'text-ink-800'}>
-                  {payment.isReversal ? `Сторно · ${payment.method.name}` : payment.method.name}
+                  {payment.isReversal
+                    ? t('Сторно · {method}', { method: payment.method.name })
+                    : payment.method.name}
                   <span className="text-ink-500 ml-2 text-xs">
                     {[payment.cashier?.fullName, formatDateTime(payment.createdAt)]
                       .filter(Boolean)
@@ -259,39 +269,16 @@ function OrderBody({ order }: { order: OrderDetail }) {
             ))}
             {order.changeAmount > 0 && (
               <>
-                <Line label="Получено наличными" value={formatMoney(order.receivedAmount)} />
-                <Line label="Сдача" value={formatMoney(order.changeAmount)} />
+                <Line label={t('Получено наличными')} value={formatMoney(order.receivedAmount)} />
+                <Line label={t('Сдача')} value={formatMoney(order.changeAmount)} />
               </>
             )}
           </dl>
         )}
       </Section>
 
-      <Section title="История печати чеков">
-        {order.prints.length === 0 ? (
-          <p className="text-ink-500 text-sm">Ещё не печатался</p>
-        ) : (
-          <ul className="divide-ink-100 flex flex-col divide-y text-sm">
-            {order.prints.map((print) => (
-              <li key={print.id} className="flex items-center justify-between gap-4 py-2">
-                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="text-ink-900 font-medium">
-                    {print.printedBy?.fullName ?? '—'}
-                  </span>
-                  {print.printerName && (
-                    <Badge size="sm" tone="neutral">
-                      {print.printerName}
-                    </Badge>
-                  )}
-                  <span className="text-ink-500 text-xs">{PRINT_KIND_LABELS[print.kind]}</span>
-                </span>
-                <span className="text-ink-700 tabular shrink-0">
-                  {formatDateTime(print.createdAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Section title={t('История печати чеков')}>
+        <PrintHistoryList prints={order.prints} />
       </Section>
     </div>
   );
@@ -315,13 +302,17 @@ function ItemRow({ item }: { item: OrderItemView }) {
         {item.comment && <div className="text-ink-600 mt-0.5 text-xs">«{item.comment}»</div>}
         {/* The date never breaks in the middle: a long name wraps before it. */}
         <div className="text-ink-500 mt-0.5 text-xs">
-          Добавил: {item.createdBy?.fullName ?? '—'} ·{' '}
-          <span className="whitespace-nowrap">{formatDateTime(item.createdAt)}</span>
+          {tRich('Добавил: {name} · {date}', {
+            name: item.createdBy?.fullName ?? '—',
+            date: <span className="whitespace-nowrap">{formatDateTime(item.createdAt)}</span>,
+          })}
         </div>
         {cancelled && (
           <div className="text-danger-700 mt-0.5 text-xs">
-            Отменил: {item.cancelledBy?.fullName ?? '—'} ·{' '}
-            <span className="whitespace-nowrap">{formatDateTime(item.cancelledAt)}</span>
+            {tRich('Отменил: {name} · {date}', {
+              name: item.cancelledBy?.fullName ?? '—',
+              date: <span className="whitespace-nowrap">{formatDateTime(item.cancelledAt)}</span>,
+            })}
             {item.cancelReason ? ` · ${item.cancelReason}` : ''}
           </div>
         )}

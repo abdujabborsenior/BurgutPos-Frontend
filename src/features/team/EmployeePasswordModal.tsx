@@ -9,17 +9,18 @@ import { getErrorMessage } from '@/api/http';
 import { usersApi } from '@/api/team.api';
 import type { UserView } from '@/api/types';
 import { Button, IconButton, Input, Modal } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore } from '@/stores/auth.store';
 
 // Same rules as the API (users/dto/user.dto.ts) and the employee form.
 const schema = z
   .object({
-    password: z.string().min(6, 'Минимум 6 символов').max(128, 'Не более 128 символов'),
+    password: z.string().min(6, t('Минимум 6 символов')).max(128, t('Не более 128 символов')),
     confirm: z.string(),
   })
   .refine((data) => data.password === data.confirm, {
-    message: 'Пароли не совпадают',
+    message: t('Пароли не совпадают'),
     path: ['confirm'],
   });
 
@@ -64,10 +65,10 @@ export function EmployeePasswordModal({
     mutationFn: (values: FormValues) =>
       usersApi.update((shown as UserView).id, { password: values.password }),
     onSuccess: () => {
-      toast.success(`Пароль «${shown?.fullName ?? ''}» изменён`, {
+      toast.success(t('Пароль «{name}» изменён', { name: shown?.fullName ?? '' }), {
         description: isSelf
-          ? 'Ваши сеансы на других устройствах завершены'
-          : 'Сотруднику нужно войти заново',
+          ? t('Ваши сеансы на других устройствах завершены')
+          : t('Сотруднику нужно войти заново'),
       });
       invalidateScopes('team');
       onClose();
@@ -78,7 +79,7 @@ export function EmployeePasswordModal({
   const toggle = (
     <IconButton
       size="xs"
-      label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+      label={visible ? t('Скрыть пароль') : t('Показать пароль')}
       icon={visible ? <EyeOff /> : <Eye />}
       onClick={() => setVisible((value) => !value)}
     />
@@ -91,15 +92,19 @@ export function EmployeePasswordModal({
       locked={mutation.isPending}
       size="sm"
       icon={<KeyRound />}
-      title="Пароль"
-      description={shown ? `${shown.fullName} · логин ${shown.login}` : undefined}
+      title={t('Пароль')}
+      description={
+        shown
+          ? t('{name} · логин {login}', { name: shown.fullName, login: shown.login })
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="employee-password" loading={mutation.isPending}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -111,18 +116,18 @@ export function EmployeePasswordModal({
       >
         <Input
           type={visible ? 'text' : 'password'}
-          label="Новый пароль"
+          label={t('Новый пароль')}
           required
           maxLength={128}
           autoComplete="new-password"
-          hint="Минимум 6 символов"
+          hint={t('Минимум 6 символов')}
           error={errors.password?.message}
           rightSlot={toggle}
           {...form.register('password')}
         />
         <Input
           type={visible ? 'text' : 'password'}
-          label="Повторите пароль"
+          label={t('Повторите пароль')}
           required
           maxLength={128}
           autoComplete="new-password"

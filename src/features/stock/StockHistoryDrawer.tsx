@@ -6,6 +6,7 @@ import { qk } from '@/api/keys';
 import { stockApi, type MovementListParams } from '@/api/stock.api';
 import type { MovementView } from '@/api/types';
 import { Button, Drawer, EmptyState, Skeleton } from '@/components/ui';
+import { t, tRich } from '@/i18n';
 import { formatDateTime, formatQty, shiftDateKey, todayKey } from '@/lib/format';
 import { LOCATION_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
@@ -66,18 +67,21 @@ export function StockHistoryDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={target ? `История · ${target.name}` : 'История'}
+      title={target ? t('История · {name}', { name: target.name }) : t('История')}
       description={description}
       width="max-w-lg"
       footer={
         <>
           {total > RECENT_LIMIT && (
             <span className="mr-auto text-xs text-ink-500">
-              Показаны последние {RECENT_LIMIT} из {formatQty(total)}
+              {t('Показаны последние {count} из {total}', {
+                count: RECENT_LIMIT,
+                total: formatQty(total),
+              })}
             </span>
           )}
           <Button variant="secondary" onClick={openFullHistory} leftIcon={<History className="size-4" />}>
-            Открыть всю историю
+            {t('Открыть всю историю')}
           </Button>
         </>
       }
@@ -95,9 +99,18 @@ export function StockHistoryDrawer({
           ))}
         </div>
       ) : query.isError ? (
-        <EmptyState compact title="Не удалось загрузить историю" description="Проверьте соединение и откройте окно снова" />
+        <EmptyState
+          compact
+          title={t('Не удалось загрузить историю')}
+          description={t('Проверьте соединение и откройте окно снова')}
+        />
       ) : !items?.length ? (
-        <EmptyState compact icon={<History />} title="Движений пока нет" description="Здесь появятся приходы, продажи, списания и перемещения" />
+        <EmptyState
+          compact
+          icon={<History />}
+          title={t('Движений пока нет')}
+          description={t('Здесь появятся приходы, продажи, списания и перемещения')}
+        />
       ) : (
         <ul className="-my-3 divide-y divide-ink-100">
           {items.map((movement) => (
@@ -128,13 +141,17 @@ function MovementItem({ movement }: { movement: MovementView }) {
             {movement.orderId ? (
               canOpenOrders ? (
                 <Link to={`/pos/order/${movement.orderId}`} className="font-medium text-brand-700 hover:text-brand-900 hover:underline">
-                  Заказ #{movement.orderNumber ?? movement.orderId}
+                  {t('Заказ #{number}', { number: movement.orderNumber ?? movement.orderId ?? '' })}
                 </Link>
               ) : (
-                <span className="text-ink-600">Заказ #{movement.orderNumber ?? movement.orderId}</span>
+                <span className="text-ink-600">
+                  {t('Заказ #{number}', { number: movement.orderNumber ?? movement.orderId ?? '' })}
+                </span>
               )
             ) : (
-              <span className="text-ink-600">Приход #{movement.receiptId}</span>
+              <span className="text-ink-600">
+                {t('Приход #{id}', { id: movement.receiptId ?? '' })}
+              </span>
             )}
           </div>
         )}
@@ -143,8 +160,20 @@ function MovementItem({ movement }: { movement: MovementView }) {
       <div className="shrink-0 text-right">
         <QtyDelta value={movement.quantity} unit={unit} className="text-sm" />
         <div className="mt-1 text-xs text-ink-500 tabular">
-          Остаток: <span className={movement.balanceAfter < 0 ? 'font-medium text-danger-600' : 'text-ink-700'}>{formatQty(movement.balanceAfter)}</span>
-          {unit && ` ${unitLabel(unit)}`}
+          {tRich('Остаток: {qty}', {
+            qty: (
+              <>
+                <span
+                  className={
+                    movement.balanceAfter < 0 ? 'font-medium text-danger-600' : 'text-ink-700'
+                  }
+                >
+                  {formatQty(movement.balanceAfter)}
+                </span>
+                {unit && ` ${unitLabel(unit)}`}
+              </>
+            ),
+          })}
         </div>
       </div>
     </li>

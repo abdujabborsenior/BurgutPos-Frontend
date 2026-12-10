@@ -4,7 +4,8 @@ import { qk } from '@/api/keys';
 import type { CancellationRow } from '@/api/report-types';
 import { DataTable, Pagination, Panel, StatCard, type Column } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
-import { formatDateTime, formatMoney, formatQty } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS } from '@/lib/labels';
 import { Dash, KpiGrid, OrderLink, ReportEmpty, ReportError } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
@@ -16,24 +17,24 @@ const FALLBACK_SORT = { sortBy: 'cancelledAt', sortOrder: 'DESC' } as const;
 const columns: Column<CancellationRow>[] = [
   {
     key: 'order',
-    header: 'Номер заказа',
+    header: t('Номер заказа'),
     sortKey: 'orderNumber',
     cell: (row) => <OrderLink id={row.orderId} number={row.orderNumber} />,
   },
   {
     key: 'name',
-    header: 'Блюдо',
+    header: t('Блюдо'),
     sortKey: 'name',
     cell: (row) => (
       <div className="flex flex-col items-center leading-tight">
         <span className="font-medium text-ink-900">{row.name}</span>
-        {row.orderCancelled && <span className="text-xs text-ink-500">отмена всего заказа</span>}
+        {row.orderCancelled && <span className="text-xs text-ink-500">{t('отмена всего заказа')}</span>}
       </div>
     ),
   },
   {
     key: 'quantity',
-    header: 'Кол-во',
+    header: t('Кол-во'),
     sortKey: 'quantity',
     cell: (row) => (
       <span className="tabular">
@@ -42,27 +43,27 @@ const columns: Column<CancellationRow>[] = [
       </span>
     ),
   },
-  { key: 'price', header: 'Цена', sortKey: 'price', cell: (row) => <span className="tabular">{formatMoney(row.price)}</span> },
+  { key: 'price', header: t('Цена'), sortKey: 'price', cell: (row) => <span className="tabular">{formatMoney(row.price)}</span> },
   {
     key: 'amount',
-    header: 'Сумма потерь',
+    header: t('Сумма потерь'),
     sortKey: 'amount',
     cell: (row) => <span className="font-medium text-danger-600 tabular">{formatMoney(row.amount)}</span>,
   },
   {
     key: 'cancelledBy',
-    header: 'Сотрудник',
+    header: t('Сотрудник'),
     cell: (row) => (row.cancelledBy ? <span className="whitespace-nowrap">{row.cancelledBy}</span> : <Dash />),
   },
   {
     key: 'cancelledAt',
-    header: 'Дата отмены',
+    header: t('Дата отмены'),
     sortKey: 'cancelledAt',
     cell: (row) => <span className="whitespace-nowrap tabular">{formatDateTime(row.cancelledAt)}</span>,
   },
   {
     key: 'reason',
-    header: 'Причина',
+    header: t('Причина'),
     align: 'left',
     cell: (row) =>
       row.reason ? (
@@ -97,19 +98,28 @@ export default function CancellationsReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по отменам"
+        title={t('Отчёт по отменам')}
         kind="cancellations"
         exportParams={filters}
-        facts={totals && countOf(totals.lines, ['отменённое блюдо', 'отменённых блюда', 'отменённых блюд'])}
+        facts={
+          totals &&
+          countOf(totals.lines, plural(totals.lines, ['отменённое блюдо', 'отменённых блюда', 'отменённых блюд']))
+        }
       />
       {scope.ready && !(query.isError && !data) && (
         <KpiGrid stale={stale} columns={2}>
-          <StatCard label="Сумма потерь" tone="danger" loading={loading} value={totals ? formatMoney(totals.amount) : '—'} />
+          <StatCard label={t('Сумма потерь')} tone="danger" loading={loading} value={totals ? formatMoney(totals.amount) : '—'} />
           <StatCard
-            label="Отменено позиций"
+            label={t('Отменено позиций')}
             loading={loading}
             value={totals ? formatCount(totals.lines) : '—'}
-            hint={totals && totals.orders > 0 ? `в ${countOf(totals.orders, ['заказе', 'заказах', 'заказах'])}` : undefined}
+            hint={
+              totals && totals.orders > 0
+                ? t('в {orders}', {
+                    orders: countOf(totals.orders, plural(totals.orders, ['заказе', 'заказах', 'заказах'])),
+                  })
+                : undefined
+            }
           />
         </KpiGrid>
       )}
@@ -132,7 +142,7 @@ export default function CancellationsReportPage() {
               sortBy={sortBy}
               sortOrder={sortOrder}
               onSortChange={sortHandler({ sortBy, sortOrder }, FALLBACK_SORT, list.setSort)}
-              empty={<ReportEmpty title="Отмен за период нет" />}
+              empty={<ReportEmpty title={t('Отмен за период нет')} />}
             />
             <Pagination
               page={list.page}

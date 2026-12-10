@@ -1,6 +1,7 @@
 import { AlertTriangle, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import { create } from 'zustand';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -82,10 +83,10 @@ export function ConfirmHost() {
       footer={
         <>
           <Button variant="secondary" onClick={() => finish(false)}>
-            {request?.cancelText ?? 'Отмена'}
+            {request?.cancelText ?? t('Отмена')}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={() => finish(true)}>
-            {request?.confirmText ?? 'Подтвердить'}
+            {request?.confirmText ?? t('Подтвердить')}
           </Button>
         </>
       }
@@ -116,8 +117,8 @@ export function ConfirmHost() {
               error={
                 touched && invalid
                   ? minLength > 1
-                    ? `Минимум ${minLength} символа`
-                    : 'Заполните поле'
+                    ? t('Минимум {count} символа', { count: minLength })
+                    : t('Заполните поле')
                   : undefined
               }
             />

@@ -21,6 +21,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { formatDateTime, formatPercent } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { HallFormModal } from './HallFormModal';
@@ -34,9 +35,9 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 const SUCCESS: Record<HallAction, string> = {
-  archive: 'Зал удалён — он в архиве, история заказов сохранена',
-  restore: 'Зал восстановлен',
-  delete: 'Зал удалён',
+  archive: t('Зал удалён — он в архиве, история заказов сохранена'),
+  restore: t('Зал восстановлен'),
+  delete: t('Зал удалён'),
 };
 
 export default function HallsPage() {
@@ -81,12 +82,17 @@ export default function HallsPage() {
 
   const askArchive = async (hall: HallView) => {
     const ok = await confirm({
-      title: `Удалить зал «${hall.name}»?`,
+      title: t('Удалить зал «{name}»?', { name: hall.name }),
       description:
         hall.tablesCount > 0
-          ? `Зал и его столы (${hall.tablesCount}) скроются с экрана столов и перейдут в архив. История заказов сохранится, зал можно восстановить.`
-          : 'Зал скроется с экрана столов и перейдёт в архив. Его можно восстановить в любой момент.',
-      confirmText: 'Удалить',
+          ? t(
+              'Зал и его столы ({count}) скроются с экрана столов и перейдут в архив. История заказов сохранится, зал можно восстановить.',
+              { count: hall.tablesCount },
+            )
+          : t(
+              'Зал скроется с экрана столов и перейдёт в архив. Его можно восстановить в любой момент.',
+            ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', hall });
@@ -94,10 +100,11 @@ export default function HallsPage() {
 
   const askDelete = async (hall: HallView) => {
     const ok = await confirm({
-      title: `Удалить зал «${hall.name}» навсегда?`,
-      description:
+      title: t('Удалить зал «{name}» навсегда?', { name: hall.name }),
+      description: t(
         'Удалить можно только зал без столов, в том числе архивных. Действие необратимо.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', hall });
@@ -106,16 +113,16 @@ export default function HallsPage() {
   const columns: Column<HallView>[] = [
     {
       key: 'name',
-      header: 'Зал',
+      header: t('Зал'),
       cell: (row) => <span className="text-ink-900 font-semibold">{row.name}</span>,
     },
     {
       key: 'servicePercent',
-      header: 'Процент',
+      header: t('Процент'),
       cell: (row) =>
         row.servicePercent === null ? (
-          <span className="text-ink-400" title="Как в настройках заведения">
-            по умолчанию
+          <span className="text-ink-400" title={t('Как в настройках заведения')}>
+            {t('по умолчанию')}
           </span>
         ) : (
           <span className="tabular">{formatPercent(row.servicePercent)}</span>
@@ -123,12 +130,12 @@ export default function HallsPage() {
     },
     {
       key: 'order',
-      header: 'Порядок',
+      header: t('Порядок'),
       cell: (row) => <span className="tabular">{row.sortOrder}</span>,
     },
     {
       key: 'tables',
-      header: 'Столов',
+      header: t('Столов'),
       cell: (row) => (
         <span className={row.tablesCount ? 'tabular' : 'text-ink-400 tabular'}>
           {row.tablesCount}
@@ -137,7 +144,7 @@ export default function HallsPage() {
     },
     {
       key: 'openOrders',
-      header: 'Открытых заказов',
+      header: t('Открытых заказов'),
       cell: (row) => (
         <span className={row.openOrdersCount ? 'tabular font-medium' : 'text-ink-400 tabular'}>
           {row.openOrdersCount}
@@ -146,35 +153,35 @@ export default function HallsPage() {
     },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       cell: (row) =>
         row.isActive ? (
           <Badge tone="success" dot>
-            Активен
+            {t('Активен')}
           </Badge>
         ) : (
           <Badge tone="neutral" dot>
-            В архиве
+            {t('В архиве')}
           </Badge>
         ),
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       cell: (row) => <span className="text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) => row.createdBy?.fullName ?? <span className="text-ink-400">—</span>,
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           <IconButton
-            label="Редактировать"
+            label={t('Редактировать')}
             icon={<Pencil />}
             size="sm"
             className={ACTION_ICON}
@@ -182,7 +189,7 @@ export default function HallsPage() {
           />
           {row.isActive ? (
             <IconButton
-              label="Удалить"
+              label={t('Удалить')}
               icon={<Trash2 />}
               size="sm"
               className={DANGER_ICON}
@@ -191,7 +198,7 @@ export default function HallsPage() {
           ) : (
             <>
               <IconButton
-                label="Восстановить"
+                label={t('Восстановить')}
                 icon={<ArchiveRestore />}
                 size="sm"
                 variant="brand"
@@ -199,7 +206,7 @@ export default function HallsPage() {
               />
               {canPurge && (
                 <IconButton
-                  label="Удалить навсегда"
+                  label={t('Удалить навсегда')}
                   icon={<Trash2 />}
                   size="sm"
                   className={DANGER_ICON}
@@ -216,24 +223,31 @@ export default function HallsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Залы"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Залы')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-            Добавить
+            {t('Добавить')}
           </Button>
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-44"
           />
@@ -252,8 +266,8 @@ export default function HallsPage() {
               <EmptyState
                 compact
                 icon={<MapPin />}
-                title="Залов пока нет"
-                description="Создайте зал, а затем добавьте в него столы."
+                title={t('Залов пока нет')}
+                description={t('Создайте зал, а затем добавьте в него столы.')}
               />
             ) : (
               <EmptyState
@@ -261,12 +275,12 @@ export default function HallsPage() {
                 icon={<MapPin />}
                 title={
                   search
-                    ? 'Ничего не найдено'
+                    ? t('Ничего не найдено')
                     : status === 'archived'
-                      ? 'В архиве нет залов'
-                      : 'Активных залов нет'
+                      ? t('В архиве нет залов')
+                      : t('Активных залов нет')
                 }
-                description={search ? 'Измените запрос поиска.' : 'Измените фильтр статуса.'}
+                description={search ? t('Измените запрос поиска.') : t('Измените фильтр статуса.')}
               />
             )
           }

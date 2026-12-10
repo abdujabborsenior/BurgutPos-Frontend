@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useUiStore } from '@/stores/ui.store';
 import { withKeptSearch, type NavGroup } from './navigation';
@@ -63,7 +64,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
         <Logo collapsed={collapsed} />
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-6 scrollbar-thin" aria-label="Основное меню">
+      <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-6 scrollbar-thin" aria-label={t('Основное меню')}>
         <ul className="flex flex-col gap-1">
           {groups.map((group) => {
             const active = isGroupActive(group);

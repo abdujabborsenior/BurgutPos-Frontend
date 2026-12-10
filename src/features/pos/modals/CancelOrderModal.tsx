@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail } from '@/api/types';
 import { Button, Checkbox, Modal } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import { ReasonPicker } from './ReasonPicker';
@@ -34,7 +35,7 @@ export function CancelOrderModal({
   const mutation = useMutation({
     mutationFn: () => ordersApi.cancel(order?.id as number, { reason: reason.trim(), returnToStock }),
     onSuccess: (cancelled) => {
-      toast.success(`Заказ #${cancelled.number} отменён`);
+      toast.success(t('Заказ #{number} отменён', { number: cancelled.number }));
       invalidateScopes('board', 'counters', 'orders', 'dashboard', 'shift', 'stock');
       onCancelled?.(cancelled);
       close();
@@ -49,12 +50,19 @@ export function CancelOrderModal({
       locked={mutation.isPending}
       size="md"
       icon={<Ban />}
-      title={`Отмена заказа #${order?.number ?? ''}`}
-      description={order ? `${order.title} · ${formatMoney(order.total)} сум. Все позиции будут отменены.` : undefined}
+      title={t('Отмена заказа #{number}', { number: order?.number ?? '' })}
+      description={
+        order
+          ? t('{title} · {amount} сум. Все позиции будут отменены.', {
+              title: order.title,
+              amount: formatMoney(order.total),
+            })
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={mutation.isPending}>
-            Не отменять
+            {t('Не отменять')}
           </Button>
           <Button
             variant="danger"
@@ -64,18 +72,18 @@ export function CancelOrderModal({
               if (!invalid) mutation.mutate();
             }}
           >
-            Отменить заказ
+            {t('Отменить заказ')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <ReasonPicker value={reason} onChange={setReason} error={touched && invalid ? 'Укажите причину (минимум 3 символа)' : undefined} />
+        <ReasonPicker value={reason} onChange={setReason} error={touched && invalid ? t('Укажите причину (минимум 3 символа)') : undefined} />
         <Checkbox
           checked={returnToStock}
           onChange={setReturnToStock}
-          label="Вернуть позиции на склад"
-          description="Снимите отметку, если блюда уже приготовлены и списываются."
+          label={t('Вернуть позиции на склад')}
+          description={t('Снимите отметку, если блюда уже приготовлены и списываются.')}
         />
       </div>
     </Modal>

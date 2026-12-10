@@ -22,6 +22,7 @@ import {
   useConfirm,
   type SelectOption,
 } from '@/components/ui';
+import { t, tRich } from '@/i18n';
 import { formatMoney, plural } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 import {
@@ -44,29 +45,41 @@ const lineSchema = z
   .object({
     itemType: z.enum(['DISH', 'INGREDIENT']),
     /** Dish or ingredient id, depending on itemType. */
-    itemId: requiredNumber('Выберите позицию'),
+    itemId: requiredNumber(t('Выберите позицию')),
     unit: z.enum(UNITS).nullable(),
     location: z.enum(['WAREHOUSE', 'SALE']),
-    quantity: requiredNumber('Укажите количество', (value) =>
-      value.min(0.001, 'Количество должно быть больше нуля').max(MAX_STOCK_QTY, 'Слишком большое количество'),
+    quantity: requiredNumber(t('Укажите количество'), (value) =>
+      value
+        .min(0.001, t('Количество должно быть больше нуля'))
+        .max(MAX_STOCK_QTY, t('Слишком большое количество')),
     ),
-    purchasePrice: requiredNumber('Укажите цену закупки', (value) =>
-      value.min(0, 'Цена не может быть отрицательной').max(MAX_PRICE, 'Слишком большая цена'),
+    purchasePrice: requiredNumber(t('Укажите цену закупки'), (value) =>
+      value
+        .min(0, t('Цена не может быть отрицательной'))
+        .max(MAX_PRICE, t('Слишком большая цена')),
     ),
-    salePrice: z.number().min(0, 'Цена не может быть отрицательной').max(MAX_PRICE, 'Слишком большая цена').nullable(),
+    salePrice: z
+      .number()
+      .min(0, t('Цена не может быть отрицательной'))
+      .max(MAX_PRICE, t('Слишком большая цена'))
+      .nullable(),
   })
   .superRefine((line, ctx) => {
     const piecewise = line.itemType === 'DISH' && line.unit !== null && !isFractionalDishUnit(line.unit as DishUnit);
     if (piecewise && !Number.isInteger(line.quantity)) {
-      ctx.addIssue({ code: 'custom', path: ['quantity'], message: 'Позиция учитывается поштучно — укажите целое количество' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['quantity'],
+        message: t('Позиция учитывается поштучно — укажите целое количество'),
+      });
     }
   });
 
 const schema = z.object({
   items: z
     .array(lineSchema)
-    .min(1, 'Добавьте хотя бы одну позицию')
-    .max(MAX_RECEIPT_LINES, `Не более ${MAX_RECEIPT_LINES} позиций за раз`),
+    .min(1, t('Добавьте хотя бы одну позицию'))
+    .max(MAX_RECEIPT_LINES, t('Не более {count} позиций за раз', { count: MAX_RECEIPT_LINES })),
   comment: commentSchema,
 });
 
@@ -76,8 +89,8 @@ type LineInput = FormInput['items'][number];
 type LineOutput = FormOutput['items'][number];
 
 const TYPE_ITEMS: { value: StockItemType; label: string }[] = [
-  { value: 'DISH', label: 'Товар' },
-  { value: 'INGREDIENT', label: 'Ингредиент' },
+  { value: 'DISH', label: t('Товар') },
+  { value: 'INGREDIENT', label: t('Ингредиент') },
 ];
 
 const LOCATION_OPTIONS: SelectOption<StockLocation>[] = [
@@ -155,7 +168,7 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
       ingredientOptions: ingredientList.map((item) => ({
         value: item.id,
         label: item.name,
-        hint: `Единица: ${unitLabel(item.unit)}`,
+        hint: t('Единица: {unit}', { unit: unitLabel(item.unit) }),
       })),
       ingredientById: new Map(ingredientList.map((item) => [item.id, item])),
     };
@@ -165,7 +178,11 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
     mutationFn: (values: FormOutput) =>
       stockApi.createReceipts(values.items.map(toPayload), values.comment || undefined),
     onSuccess: ({ created }) => {
-      toast.success(`Приход оформлен: ${created} ${plural(created, ['позиция', 'позиции', 'позиций'])}`);
+      toast.success(
+        t('Приход оформлен: {count}', {
+          count: `${created} ${plural(created, ['позиция', 'позиции', 'позиций'])}`,
+        }),
+      );
       invalidateScopes('stock', 'menu');
       onClose();
     },
@@ -179,10 +196,10 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
     if (mutation.isPending) return;
     if (isDirty) {
       const ok = await confirm({
-        title: 'Закрыть без сохранения?',
-        description: 'Заполненные строки прихода будут потеряны.',
-        confirmText: 'Закрыть',
-        cancelText: 'Продолжить ввод',
+        title: t('Закрыть без сохранения?'),
+        description: t('Заполненные строки прихода будут потеряны.'),
+        confirmText: t('Закрыть'),
+        cancelText: t('Продолжить ввод'),
         tone: 'danger',
       });
       if (!ok) return;
@@ -204,16 +221,18 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
       locked={mutation.isPending}
       size="xl"
       icon={<PackagePlus />}
-      title="Новый приход"
-      description="Добавьте поступившие товары и ингредиенты — остаток увеличится сразу после сохранения."
+      title={t('Новый приход')}
+      description={t(
+        'Добавьте поступившие товары и ингредиенты — остаток увеличится сразу после сохранения.',
+      )}
       footer={
         <>
           <ReceiptTotals control={form.control} />
           <Button variant="secondary" onClick={() => void requestClose()} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="receipt-form" loading={mutation.isPending}>
-            Оформить приход
+            {t('Оформить приход')}
           </Button>
         </>
       }
@@ -227,8 +246,9 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
         <div className="flex gap-3 rounded-xl border border-ink-150 bg-ink-25 px-4 py-3 text-[13px] leading-relaxed text-ink-600">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-400" />
           <p>
-            Приход товара автоматически включает для него учёт остатка. Цена продажи, отличная от текущей, сразу
-            обновит цену в меню.
+            {t(
+              'Приход товара автоматически включает для него учёт остатка. Цена продажи, отличная от текущей, сразу обновит цену в меню.',
+            )}
           </p>
         </div>
 
@@ -250,16 +270,20 @@ export function ReceiptFormModal({ open, onClose }: { open: boolean; onClose: ()
 
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="brand-soft" size="sm" leftIcon={<Plus className="size-4" />} onClick={addLine} disabled={atLimit}>
-            Добавить строку
+            {t('Добавить строку')}
           </Button>
-          {atLimit && <span className="text-xs text-ink-500">Не более {MAX_RECEIPT_LINES} строк в одном приходе</span>}
+          {atLimit && (
+            <span className="text-xs text-ink-500">
+              {t('Не более {count} строк в одном приходе', { count: MAX_RECEIPT_LINES })}
+            </span>
+          )}
         </div>
 
         <Textarea
-          label="Комментарий"
+          label={t('Комментарий')}
           rows={2}
           maxLength={MAX_COMMENT}
-          placeholder="Например: поставщик, номер накладной"
+          placeholder={t('Например: поставщик, номер накладной')}
           error={errors.comment?.message}
           {...form.register('comment')}
         />
@@ -320,10 +344,14 @@ function ReceiptLine({
   };
 
   const salePriceHint = () => {
-    if (!dish) return 'Цена в меню';
-    if (line.salePrice === null) return `Пусто — останется ${formatMoney(dish.price)}`;
-    if (line.salePrice !== dish.price) return `Цена в меню изменится: было ${formatMoney(dish.price)}`;
-    return 'Совпадает с ценой в меню';
+    if (!dish) return t('Цена в меню');
+    if (line.salePrice === null) {
+      return t('Пусто — останется {price}', { price: formatMoney(dish.price) });
+    }
+    if (line.salePrice !== dish.price) {
+      return t('Цена в меню изменится: было {price}', { price: formatMoney(dish.price) });
+    }
+    return t('Совпадает с ценой в меню');
   };
 
   const half = isDish ? 'sm:col-span-2' : 'sm:col-span-3';
@@ -337,10 +365,16 @@ function ReceiptLine({
         <Segmented size="sm" items={TYPE_ITEMS} value={line.itemType} onChange={changeType} />
         <div className="ml-auto flex items-center gap-3">
           <span className="text-[13px] text-ink-500">
-            Сумма: <span className="font-semibold text-ink-900 tabular">{total === null ? '—' : formatMoney(total)}</span>
+            {tRich('Сумма: {sum}', {
+              sum: (
+                <span className="font-semibold text-ink-900 tabular">
+                  {total === null ? '—' : formatMoney(total)}
+                </span>
+              ),
+            })}
           </span>
           <IconButton
-            label="Удалить строку"
+            label={t('Удалить строку')}
             icon={<Trash2 />}
             size="sm"
             variant="danger"
@@ -357,14 +391,20 @@ function ReceiptLine({
           render={({ fieldState }) => (
             <Combobox
               className={isDish ? 'sm:col-span-4' : 'sm:col-span-6'}
-              label={isDish ? 'Товар' : 'Ингредиент'}
+              label={isDish ? t('Товар') : t('Ингредиент')}
               required
               autoFocus={autoFocus}
               value={line.itemId}
               onChange={selectItem}
               options={isDish ? catalog.dishOptions : catalog.ingredientOptions}
-              placeholder={catalog.loading ? 'Загрузка…' : isDish ? 'Начните вводить название товара' : 'Начните вводить название ингредиента'}
-              emptyText={isDish ? 'Товар не найден' : 'Ингредиент не найден'}
+              placeholder={
+                catalog.loading
+                  ? t('Загрузка…')
+                  : isDish
+                    ? t('Начните вводить название товара')
+                    : t('Начните вводить название ингредиента')
+              }
+              emptyText={isDish ? t('Товар не найден') : t('Ингредиент не найден')}
               error={fieldState.error?.message}
             />
           )}
@@ -376,7 +416,7 @@ function ReceiptLine({
             render={({ field }) => (
               <Select
                 className="sm:col-span-2"
-                label="Куда"
+                label={t('Куда')}
                 value={field.value}
                 onChange={field.onChange}
                 options={LOCATION_OPTIONS}
@@ -390,7 +430,7 @@ function ReceiptLine({
           render={({ field, fieldState }) => (
             <NumericInput
               containerClassName={half}
-              label="Количество"
+              label={t('Количество')}
               required
               value={field.value}
               onChange={field.onChange}
@@ -410,7 +450,7 @@ function ReceiptLine({
           render={({ field, fieldState }) => (
             <NumericInput
               containerClassName={half}
-              label={isDish ? 'Цена закупки' : 'Цена закупки за единицу'}
+              label={isDish ? t('Цена закупки') : t('Цена закупки за единицу')}
               required
               value={field.value}
               onChange={field.onChange}
@@ -419,7 +459,7 @@ function ReceiptLine({
               decimals={2}
               min={0}
               max={MAX_PRICE}
-              suffix="сум"
+              suffix={t('сум')}
               error={fieldState.error?.message}
             />
           )}
@@ -431,7 +471,7 @@ function ReceiptLine({
             render={({ field, fieldState }) => (
               <NumericInput
                 containerClassName="sm:col-span-2"
-                label="Цена продажи"
+                label={t('Цена продажи')}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
@@ -439,7 +479,7 @@ function ReceiptLine({
                 decimals={2}
                 min={0}
                 max={MAX_PRICE}
-                suffix="сум"
+                suffix={t('сум')}
                 error={fieldState.error?.message}
                 hint={salePriceHint()}
               />
@@ -462,7 +502,13 @@ function ReceiptTotals({ control }: { control: Control<FormInput, unknown, FormO
       </span>
       <span className="text-ink-300">·</span>
       <span>
-        Итого: <span className="text-base font-semibold text-ink-900 tabular">{formatMoney(roundTo(total, 2))}</span> сум
+        {tRich('Итого: {sum} сум', {
+          sum: (
+            <span className="text-base font-semibold text-ink-900 tabular">
+              {formatMoney(roundTo(total, 2))}
+            </span>
+          ),
+        })}
       </span>
     </div>
   );

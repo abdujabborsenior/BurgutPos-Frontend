@@ -13,6 +13,7 @@ import {
   type BadgeTone,
   type Column,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty, formatTime } from '@/lib/format';
 import type { ReportScope } from '../scope/useReportScope';
@@ -27,9 +28,9 @@ export interface DishTarget {
 }
 
 const KIND_VIEW: Record<DishHistoryLine['kind'], { label: string; tone: BadgeTone }> = {
-  paid: { label: 'Оплачено', tone: 'success' },
-  pending: { label: 'Ожидает', tone: 'warning' },
-  cancelled: { label: 'Отменено', tone: 'danger' },
+  paid: { label: t('Оплачено'), tone: 'success' },
+  pending: { label: t('Ожидает'), tone: 'warning' },
+  cancelled: { label: t('Отменено'), tone: 'danger' },
 };
 
 /**
@@ -52,7 +53,7 @@ const CELL = 'px-3';
 const columns: Column<DishHistoryLine>[] = [
   {
     key: 'when',
-    header: 'Когда',
+    header: t('Когда'),
     className: CELL,
     cell: (line) => (
       <span className="tabular whitespace-nowrap">{formatDateTime(line.createdAt)}</span>
@@ -60,43 +61,43 @@ const columns: Column<DishHistoryLine>[] = [
   },
   {
     key: 'order',
-    header: 'Заказ',
+    header: t('Заказ'),
     className: CELL,
     cell: (line) => <span className="text-ink-900 tabular font-medium">#{line.orderNumber}</span>,
   },
   {
     key: 'place',
-    header: 'Стол / тип',
+    header: t('Стол / тип'),
     className: CELL,
     cell: (line) => <Wrapped text={orderPlace(line.orderType, line.table)} width="max-w-44" />,
   },
   {
     key: 'addedBy',
-    header: 'Добавил',
+    header: t('Добавил'),
     className: CELL,
     cell: (line) => <Wrapped text={line.addedBy ?? '—'} width="max-w-28" />,
   },
   {
     key: 'waiter',
-    header: 'Официант',
+    header: t('Официант'),
     className: CELL,
     cell: (line) => <Wrapped text={line.waiter ?? '—'} width="max-w-28" />,
   },
   {
     key: 'quantity',
-    header: 'Кол-во',
+    header: t('Кол-во'),
     className: CELL,
     cell: (line) => <KindFigure line={line} value={lineQuantity(line.quantity, line.unit)} />,
   },
   {
     key: 'revenue',
-    header: 'Выручка',
+    header: t('Выручка'),
     className: CELL,
     cell: (line) => <KindFigure line={line} value={formatMoney(line.total)} />,
   },
   {
     key: 'status',
-    header: 'Статус',
+    header: t('Статус'),
     className: CELL,
     cell: (line) => {
       const view = KIND_VIEW[line.kind];
@@ -161,11 +162,11 @@ export function DishHistoryModal({
       onClose={onClose}
       size="2xl"
       icon={<History />}
-      title={`История блюда — ${view.shown?.name ?? ''}`}
+      title={t('История блюда — {name}', { name: view.shown?.name ?? '' })}
       description={subtitle}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Закрыть
+          {t('Закрыть')}
         </Button>
       }
     >
@@ -183,7 +184,7 @@ export function DishHistoryModal({
             numberedFrom={view.offset}
             skeletonRows={6}
             rowClassName={(line) => cn(line.kind === 'cancelled' && 'bg-danger-50/40')}
-            empty={<ReportEmpty title="Нет продаж блюда за период" />}
+            empty={<ReportEmpty title={t('Нет продаж блюда за период')} />}
             footer={
               totals && data.total > 0 ? (
                 <TotalsRow
@@ -236,14 +237,14 @@ function HistorySummary({
   return (
     <div className="bg-ink-50 text-ink-700 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg px-4 py-2.5 text-sm">
       <span>
-        Оплачено:{' '}
+        {t('Оплачено:')}{' '}
         <span className="text-ink-900 tabular font-semibold">
           {quantity(totals.quantity)} · {formatMoney(totals.revenue)}
         </span>
       </span>
       {totals.pendingQuantity > 0 && (
         <span className="text-warning-600">
-          Ожидает оплаты:{' '}
+          {t('Ожидает оплаты:')}{' '}
           <span className="tabular font-semibold">
             +{quantity(totals.pendingQuantity)} · +{formatMoney(totals.pendingRevenue)}
           </span>
@@ -251,7 +252,7 @@ function HistorySummary({
       )}
       {totals.cancelledQuantity > 0 && (
         <span className="text-danger-600">
-          Отменено:{' '}
+          {t('Отменено:')}{' '}
           <span className="tabular font-semibold">
             −{quantity(totals.cancelledQuantity)} · −{formatMoney(totals.cancelledAmount)}
           </span>

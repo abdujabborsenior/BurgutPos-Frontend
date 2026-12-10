@@ -1,4 +1,5 @@
 import type { OrderDetail, OrderItemView, OrderType } from '@/api/types';
+import { t } from '@/i18n';
 
 /** A fixed moment, so the preview never flickers while editing. */
 export const SAMPLE_AT = new Date('2026-11-12T19:45:00+05:00');
@@ -15,7 +16,7 @@ const item = (
   name,
   categoryName: null,
   printerId: null,
-  printerName: 'КУХНЯ',
+  printerName: t('КУХНЯ'),
   unit: 'PCS',
   price,
   quantity,
@@ -24,7 +25,7 @@ const item = (
   takeaway: false,
   status: 'ACTIVE',
   createdAt: SAMPLE_AT.toISOString(),
-  createdBy: { id: 1, fullName: 'Озода' },
+  createdBy: { id: 1, fullName: t('Озода') },
   cancelledAt: null,
   cancelledBy: null,
   cancelReason: null,
@@ -33,10 +34,10 @@ const item = (
 
 /** The bill sample: the very lines of the reference «Чек стола». */
 const ITEMS: OrderItemView[] = [
-  item(1, 'Палов', 2, 30_000),
-  item(2, 'Чой', 1, 8_000),
-  item(3, 'Ош 3кг', 1, 1_170_000),
-  item(4, 'Istanbul Lazzat 15.000 сўмлик', 1, 150_000),
+  item(1, t('Палов'), 2, 30_000),
+  item(2, t('Чой'), 1, 8_000),
+  item(3, t('Ош 3кг'), 1, 1_170_000),
+  item(4, t('Istanbul Lazzat 15.000 сўмлик'), 1, 150_000),
 ];
 
 /**
@@ -57,11 +58,11 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
     shiftId: 31,
     type,
     status: paid ? 'PAID' : 'OPEN',
-    table: type === 'TABLE' ? { id: 5, name: tableName, hall: { id: 1, name: 'ЗАЛ' } } : null,
-    waiter: { id: 2, fullName: 'Алишер' },
+    table: type === 'TABLE' ? { id: 5, name: tableName, hall: { id: 1, name: t('ЗАЛ') } } : null,
+    waiter: { id: 2, fullName: t('Алишер') },
     lock: null,
-    createdBy: { id: 1, fullName: 'Озода' },
-    closedBy: paid ? { id: 1, fullName: 'Озода' } : null,
+    createdBy: { id: 1, fullName: t('Озода') },
+    closedBy: paid ? { id: 1, fullName: t('Озода') } : null,
     guests: type === 'TABLE' ? 4 : null,
     customerName: null,
     customerPhone: null,
@@ -76,6 +77,7 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
     deliveryFee: 0,
     total,
     itemsCount: ITEMS.length,
+    removedCount: 0,
     precheckAt: null,
     reopenCount: 0,
     createdAt: SAMPLE_AT.toISOString(),
@@ -97,11 +99,11 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
       ? [
           {
             id: 1,
-            method: { id: 1, name: 'Наличные', type: 'CASH' },
+            method: { id: 1, name: t('Наличные'), type: 'CASH' },
             amount: total,
             isReversal: false,
             createdAt: SAMPLE_AT.toISOString(),
-            cashier: { id: 1, fullName: 'Озода' },
+            cashier: { id: 1, fullName: t('Озода') },
           },
         ]
       : [],
@@ -112,5 +114,5 @@ export function sampleOrder(type: OrderType, paid = true, tableName = '5'): Orde
 
 /** Kitchen sample: the same dishes, one with a note for the cook. */
 export const SAMPLE_ITEMS: OrderItemView[] = ITEMS.map((line) =>
-  line.id === 2 ? { ...line, comment: 'без сахара' } : line,
+  line.id === 2 ? { ...line, comment: t('без сахара') } : line,
 );

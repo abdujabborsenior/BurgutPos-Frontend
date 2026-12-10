@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Panel, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 
@@ -64,7 +65,7 @@ export function AmountCard({
           </dl>
           {total !== undefined && (
             <div className="border-ink-200 mt-1 flex items-center justify-between gap-4 border-t pt-3">
-              <span className="text-ink-900 text-[15px] font-semibold">Итого</span>
+              <span className="text-ink-900 text-[15px] font-semibold">{t('Итого')}</span>
               <span className="text-ink-900 tabular text-[17px] font-bold">
                 {formatMoney(total)}
               </span>
@@ -72,7 +73,7 @@ export function AmountCard({
           )}
           {pending !== undefined && (
             <div className="text-warning-600 mt-1.5 flex items-center justify-between gap-4">
-              <span className="text-[15px] font-semibold">Ожидает оплаты</span>
+              <span className="text-[15px] font-semibold">{t('Ожидает оплаты')}</span>
               <span className="tabular text-[15px] font-semibold">
                 {pending > 0 ? `+${formatMoney(pending)}` : formatMoney(0)}
               </span>
@@ -92,7 +93,7 @@ export function RankedList<T>({
   name,
   columns,
   loading,
-  empty = 'Нет данных за период',
+  empty = t('Нет данных за период'),
 }: {
   title: string;
   rows: T[] | undefined;
@@ -120,7 +121,7 @@ export function RankedList<T>({
               <thead>
                 <tr>
                   <th className="w-12 px-3 py-2.5 text-center">№</th>
-                  <th className="px-3 py-2.5 text-left">Название</th>
+                  <th className="px-3 py-2.5 text-left">{t('Название')}</th>
                   {columns.map((column, index) => (
                     <th key={index} className="px-3 py-2.5 text-right whitespace-nowrap">
                       {column.header}

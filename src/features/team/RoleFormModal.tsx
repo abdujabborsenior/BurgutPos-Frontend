@@ -10,6 +10,7 @@ import { qk } from '@/api/keys';
 import { rolesApi } from '@/api/team.api';
 import type { RoleView } from '@/api/types';
 import { Button, Input, Modal, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore } from '@/stores/auth.store';
@@ -18,9 +19,9 @@ import { catalogKeys, effectivePermissions } from './permissions';
 import { refreshOwnProfile } from './profile';
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название роли').max(64, 'Не более 64 символов'),
-  description: z.string().trim().max(255, 'Не более 255 символов'),
-  permissions: z.array(z.custom<Permission>()).min(1, 'Выберите хотя бы одно право доступа'),
+  name: z.string().trim().min(1, t('Укажите название роли')).max(64, t('Не более 64 символов')),
+  description: z.string().trim().max(255, t('Не более 255 символов')),
+  permissions: z.array(z.custom<Permission>()).min(1, t('Выберите хотя бы одно право доступа')),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -69,7 +70,7 @@ export function RoleFormModal({
       return role ? rolesApi.update(role.id, input) : rolesApi.create(input);
     },
     onSuccess: () => {
-      toast.success(role ? 'Роль сохранена' : 'Роль создана');
+      toast.success(role ? t('Роль сохранена') : t('Роль создана'));
       invalidateScopes('team');
       if (ownRole) void refreshOwnProfile();
       onClose();
@@ -85,15 +86,15 @@ export function RoleFormModal({
       locked={mutation.isPending}
       size="lg"
       icon={<ShieldCheck />}
-      title={role ? 'Редактирование роли' : 'Новая роль'}
-      description="Роль определяет, какие разделы и действия доступны сотрудникам."
+      title={role ? t('Редактирование роли') : t('Новая роль')}
+      description={t('Роль определяет, какие разделы и действия доступны сотрудникам.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="role-form" loading={mutation.isPending} disabled={!catalog}>
-            {role ? 'Сохранить' : 'Создать'}
+            {role ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -106,18 +107,18 @@ export function RoleFormModal({
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Input
-            label="Название"
+            label={t('Название')}
             required
             autoFocus
             maxLength={64}
-            placeholder="Например: Старший кассир"
+            placeholder={t('Например: Старший кассир')}
             error={errors.name?.message}
             {...form.register('name')}
           />
           <Input
-            label="Описание"
+            label={t('Описание')}
             maxLength={255}
-            placeholder="За что отвечают сотрудники с этой ролью"
+            placeholder={t('За что отвечают сотрудники с этой ролью')}
             error={errors.description?.message}
             {...form.register('description')}
           />
@@ -130,17 +131,18 @@ export function RoleFormModal({
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <p>
-              Это ваша роль. Без права «Права доступа» вы сразу после сохранения потеряете возможность изменять
-              роли.
+              {t(
+                'Это ваша роль. Без права «Права доступа» вы сразу после сохранения потеряете возможность изменять роли.',
+              )}
             </p>
           </div>
         )}
 
         <section>
           <div className="mb-3">
-            <h4 className="text-[15px] font-semibold text-ink-900">Права доступа</h4>
+            <h4 className="text-[15px] font-semibold text-ink-900">{t('Права доступа')}</h4>
             <p className="mt-0.5 text-xs text-ink-500">
-              «Столы» включаются автоматически вместе с любым действием над заказами.
+              {t('«Столы» включаются автоматически вместе с любым действием над заказами.')}
             </p>
           </div>
           {errors.permissions?.message && (
@@ -158,9 +160,9 @@ export function RoleFormModal({
             />
           ) : catalogQuery.isError ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-ink-150 px-4 py-8 text-center">
-              <p className="text-sm text-ink-600">{getErrorMessage(catalogQuery.error, 'Не удалось загрузить права доступа')}</p>
+              <p className="text-sm text-ink-600">{getErrorMessage(catalogQuery.error, t('Не удалось загрузить права доступа'))}</p>
               <Button size="sm" variant="secondary" onClick={() => void catalogQuery.refetch()}>
-                Повторить
+                {t('Повторить')}
               </Button>
             </div>
           ) : (

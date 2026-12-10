@@ -5,6 +5,7 @@ import type { CategoryDishesGroup, SummaryReport } from '@/api/report-types';
 import { printersApi, type PrinterOption } from '@/api/settings.api';
 import type { OrderDetail, OrderItemView, Settings } from '@/api/types';
 import { queryClient } from '@/app/query-client';
+import { currentLang, htmlLang, t } from '@/i18n';
 import { formatDateKey, formatDateTime, formatMoney, formatQty } from './format';
 import { DISH_UNIT_LABELS, ORDER_TYPE_LABELS } from './labels';
 import { renderPagesToPng } from './receipt/raster';
@@ -62,10 +63,13 @@ async function deliver(
     await printersApi.print(printer.id, pages);
     return true;
   } catch (error) {
-    toast.error(getErrorMessage(error, `Не удалось напечатать на «${printer.name}»`), {
-      duration: 12_000,
-      action: { label: 'Печать через браузер', onClick: () => printHtml(body, title) },
-    });
+    toast.error(
+      getErrorMessage(error, t('Не удалось напечатать на «{name}»', { name: printer.name })),
+      {
+        duration: 12_000,
+        action: { label: t('Печать через браузер'), onClick: () => printHtml(body, title) },
+      },
+    );
     return false;
   }
 }
@@ -93,7 +97,7 @@ function printHtml(body: string, title: string): void {
   }
   doc.open();
   doc.write(
-    `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escape(title)}</title><style>${PAPER_CSS}</style></head><body>${body}</body></html>`,
+    `<!doctype html><html lang="${htmlLang(currentLang())}"><head><meta charset="utf-8"><title>${escape(title)}</title><style>${PAPER_CSS}</style></head><body>${body}</body></html>`,
   );
   doc.close();
   const cleanup = () => setTimeout(() => frame.remove(), 500);
@@ -132,7 +136,7 @@ export function printPrecheck(
 ): Promise<boolean> {
   return deliverToDefault(
     renderOrderCheck({ order, settings, variant: 'bill', printedBy }),
-    `Счёт №${order.number}`,
+    t('Счёт №{number}', { number: order.number }),
   );
 }
 
@@ -144,7 +148,7 @@ export function printReceipt(
 ): Promise<boolean> {
   return deliverToDefault(
     renderOrderCheck({ order, settings, variant: 'receipt', printedBy }),
-    `Чек №${order.number}`,
+    t('Чек №{number}', { number: order.number }),
   );
 }
 
@@ -178,14 +182,14 @@ export async function printKitchenTickets(
     const key = printer ? `printer:${printer.id}` : `station:${item.printerName ?? ''}`;
     const group = groups.get(key) ?? {
       printer,
-      station: printer?.name ?? item.printerName ?? 'Без принтера',
+      station: printer?.name ?? item.printerName ?? t('Без принтера'),
       items: [],
     };
     group.items.push(item);
     groups.set(key, group);
   }
 
-  const title = `Заказ №${order.number} — кухня`;
+  const title = t('Заказ №{number} — кухня', { number: order.number });
   const ticket = (group: { station: string; items: OrderItemView[] }) =>
     renderDishTicket({
       order,
@@ -220,21 +224,21 @@ export async function printTestTicket(
       ? 'USB'
       : station.host
         ? `${station.host}:${station.port ?? 9100}`
-        : 'адрес не указан';
+        : t('адрес не указан');
   const printer = (await printerOptions()).find((option) => option.id === station.id) ?? null;
   return deliver(
     printer,
     `<div class="doc kitchen">
-      <div class="center title">ПРОБНЫЙ ТАЛОН</div>
+      <div class="center title">${t('ПРОБНЫЙ ТАЛОН')}</div>
       <div class="sep"></div>
-      <div class="row"><span>Принтер</span><span>${escape(station.name)}</span></div>
-      <div class="row"><span>Подключение</span><span>${escape(where)}</span></div>
-      <div class="row"><span>Заведение</span><span>${escape(settings?.restaurantName ?? '')}</span></div>
-      <div class="row"><span>Напечатано</span><span>${formatDateTime(new Date())}</span></div>
+      <div class="row"><span>${t('Принтер')}</span><span>${escape(station.name)}</span></div>
+      <div class="row"><span>${t('Подключение')}</span><span>${escape(where)}</span></div>
+      <div class="row"><span>${t('Заведение')}</span><span>${escape(settings?.restaurantName ?? '')}</span></div>
+      <div class="row"><span>${t('Напечатано')}</span><span>${formatDateTime(new Date())}</span></div>
       <div class="sep"></div>
-      <div class="center muted">Если этот талон вышел — принтер готов к работе.</div>
+      <div class="center muted">${t('Если этот талон вышел — принтер готов к работе.')}</div>
     </div>`,
-    `Пробный талон — ${station.name}`,
+    t('Пробный талон — {name}', { name: station.name }),
   );
 }
 
@@ -279,41 +283,44 @@ export function printSummaryReport(
   report: SummaryReport,
   settings: Settings | undefined,
 ): Promise<boolean> {
-  const t = report.totals;
+  const totals = report.totals;
   return deliverToDefault(
     `<div class="doc report">
       ${reportHeader(settings)}
       <div class="sep"></div>
-      <div class="center title">ИТОГОВЫЙ ОТЧЁТ</div>
+      <div class="center title">${t('ИТОГОВЫЙ ОТЧЁТ')}</div>
       <div class="center muted">${
         report.shift
-          ? `Смена №${report.shift.id} · ${escape(report.shift.openedBy)}`
+          ? t('Смена №{id} · {name}', {
+              id: report.shift.id,
+              name: escape(report.shift.openedBy),
+            })
           : periodText(report.from, report.to)
       }</div>
-      ${section('Способы оплаты')}
+      ${section(t('Способы оплаты'))}
       ${report.paymentMethods.map((method) => row(method.name, formatMoney(method.amount))).join('')}
       <div class="sep"></div>
-      ${row('Итого', formatMoney(t.collected), 'big')}
-      ${t.pending.amount > 0 ? row(`Ожидает оплаты (${t.pending.count})`, `+${formatMoney(t.pending.amount)}`) : ''}
-      ${section('Типы заказов')}
+      ${row(t('Итого'), formatMoney(totals.collected), 'big')}
+      ${totals.pending.amount > 0 ? row(t('Ожидает оплаты ({count})', { count: totals.pending.count }), `+${formatMoney(totals.pending.amount)}`) : ''}
+      ${section(t('Типы заказов'))}
       ${report.byType.map((type) => row(`${ORDER_TYPE_LABELS[type.type]} (${type.count})`, formatMoney(type.amount))).join('')}
-      ${row(`Отменено (${t.cancelledOrders.count})`, formatMoney(t.cancelledOrders.amount))}
+      ${row(t('Отменено ({count})', { count: totals.cancelledOrders.count }), formatMoney(totals.cancelledOrders.amount))}
       ${
         report.waiters.length
-          ? `${section(`Официанты — доля ${formatMoney(report.percent.waiter)}%`)}
-             ${report.waiters.map((waiter) => row(waiter.fullName ?? 'Без официанта', formatMoney(waiter.share))).join('')}`
+          ? `${section(t('Официанты — доля'))}
+             ${report.waiters.map((waiter) => row(waiter.fullName ?? t('Без официанта'), formatMoney(waiter.share))).join('')}`
           : ''
       }
       ${
         report.topDishes.length
-          ? `${section('Блюда')}
+          ? `${section(t('Блюда'))}
              ${report.topDishes.map((dish, index) => row(`${index + 1}. ${dish.name}`, formatQty(dish.quantity))).join('')}`
           : ''
       }
       <div class="sep"></div>
-      <div class="center muted">Напечатано ${formatDateTime(new Date())}</div>
+      <div class="center muted">${t('Напечатано {date}', { date: formatDateTime(new Date()) })}</div>
     </div>`,
-    'Итоговый отчёт',
+    t('Итоговый отчёт'),
   );
 }
 
@@ -346,14 +353,14 @@ export function printCategoryDishes(
           )
           .join('')}
         <div class="sep"></div>
-        ${row('Итого', `${formatQty(group.quantity)} · ${formatMoney(group.revenue)}`, 'big')}
-        ${group.pendingRevenue > 0 ? row('Ожидает оплаты', `+${formatMoney(group.pendingRevenue)}`) : ''}
-        <div class="center muted" style="margin-top:6px">Напечатано ${formatDateTime(new Date())}</div>
+        ${row(t('Итого'), `${formatQty(group.quantity)} · ${formatMoney(group.revenue)}`, 'big')}
+        ${group.pendingRevenue > 0 ? row(t('Ожидает оплаты'), `+${formatMoney(group.pendingRevenue)}`) : ''}
+        <div class="center muted" style="margin-top:6px">${t('Напечатано {date}', { date: formatDateTime(new Date()) })}</div>
       </div>`,
     )
     .join('');
   return deliverToDefault(
     pages,
-    groups.length === 1 ? `Категория — ${groups[0].name}` : 'Категории',
+    groups.length === 1 ? t('Категория — {name}', { name: groups[0].name }) : t('Категории'),
   );
 }

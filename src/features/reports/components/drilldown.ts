@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '@/i18n';
 import type { ReportTablePlace } from '@/api/report-types';
 import type { DishUnit, OrderType } from '@/api/types';
 import { formatQty } from '@/lib/format';
@@ -7,7 +8,9 @@ import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, ORDER_TYPE_LABELS } from '@/li
 /** "Стол VIP 2 (Асосий зал)" for a table order, the order type otherwise. */
 export function orderPlace(type: OrderType, table: ReportTablePlace | null): string {
   if (!table) return ORDER_TYPE_LABELS[type];
-  return table.hallName ? `Стол ${table.name} (${table.hallName})` : `Стол ${table.name}`;
+  return table.hallName
+    ? t('Стол {name} ({hall})', { name: table.name, hall: table.hallName })
+    : t('Стол {name}', { name: table.name });
 }
 
 /** "2" for pieces and portions, "0,5 кг" for dishes sold by weight or volume. */

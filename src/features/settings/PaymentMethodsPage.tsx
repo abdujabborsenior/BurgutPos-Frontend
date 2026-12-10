@@ -31,6 +31,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { PAYMENT_TYPE_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
@@ -67,9 +68,9 @@ const ACTION_ICON = 'text-ink-700 hover:bg-brand-50 hover:text-brand-700';
 const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 
 const SUCCESS: Record<MethodAction, string> = {
-  archive: 'Способ оплаты удалён — он в архиве, история оплат сохранена',
-  restore: 'Способ оплаты восстановлен',
-  delete: 'Способ оплаты удалён',
+  archive: t('Способ оплаты удалён — он в архиве, история оплат сохранена'),
+  restore: t('Способ оплаты восстановлен'),
+  delete: t('Способ оплаты удалён'),
 };
 
 export default function PaymentMethodsPage() {
@@ -119,10 +120,11 @@ export default function PaymentMethodsPage() {
 
   const askArchive = async (method: PaymentMethodView) => {
     const ok = await confirm({
-      title: `Удалить «${method.name}»?`,
-      description:
+      title: t('Удалить «{name}»?', { name: method.name }),
+      description: t(
         'Способ оплаты исчезнет с экрана оплаты и перейдёт в архив. История оплат и отчёты сохранятся, его можно восстановить в любой момент.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', method });
@@ -130,9 +132,9 @@ export default function PaymentMethodsPage() {
 
   const askDelete = async (method: PaymentMethodView) => {
     const ok = await confirm({
-      title: `Удалить «${method.name}» навсегда?`,
-      description: 'Способ оплаты будет удалён без возможности восстановления.',
-      confirmText: 'Удалить',
+      title: t('Удалить «{name}» навсегда?', { name: method.name }),
+      description: t('Способ оплаты будет удалён без возможности восстановления.'),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', method });
@@ -141,12 +143,12 @@ export default function PaymentMethodsPage() {
   const columns: Column<PaymentMethodView>[] = [
     {
       key: 'order',
-      header: 'Порядок',
+      header: t('Порядок'),
       cell: (row) => <span className="tabular">{row.sortOrder}</span>,
     },
     {
       key: 'name',
-      header: 'Название',
+      header: t('Название'),
       cell: (row) => {
         const Icon = TYPE_ICONS[row.type];
         return (
@@ -159,12 +161,12 @@ export default function PaymentMethodsPage() {
     },
     {
       key: 'type',
-      header: 'Тип',
+      header: t('Тип'),
       cell: (row) => <Badge tone={TYPE_TONES[row.type]}>{PAYMENT_TYPE_LABELS[row.type]}</Badge>,
     },
     {
       key: 'payments',
-      header: 'Оплат',
+      header: t('Оплат'),
       cell: (row) => (
         <span className={row.paymentsCount ? 'tabular' : 'text-ink-400 tabular'}>
           {formatMoney(row.paymentsCount)}
@@ -173,29 +175,30 @@ export default function PaymentMethodsPage() {
     },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       cell: (row) =>
         row.isActive ? (
           <Badge tone="success" dot>
-            Активен
+            {t('Активен')}
           </Badge>
         ) : (
           <Badge tone="neutral" dot>
-            В архиве
+            {t('В архиве')}
           </Badge>
         ),
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => {
         const used = row.paymentsCount > 0;
-        const reason =
-          'Способом уже принимались оплаты — он остаётся в архиве, чтобы история оплат не потерялась';
+        const reason = t(
+          'Способом уже принимались оплаты — он остаётся в архиве, чтобы история оплат не потерялась',
+        );
         return (
           <div className="flex items-center justify-center gap-1">
             <IconButton
-              label="Редактировать"
+              label={t('Редактировать')}
               icon={<Pencil />}
               size="sm"
               className={ACTION_ICON}
@@ -203,7 +206,7 @@ export default function PaymentMethodsPage() {
             />
             {row.isActive ? (
               <IconButton
-                label="Удалить"
+                label={t('Удалить')}
                 icon={<Trash2 />}
                 size="sm"
                 className={DANGER_ICON}
@@ -212,7 +215,7 @@ export default function PaymentMethodsPage() {
             ) : (
               <>
                 <IconButton
-                  label="Восстановить"
+                  label={t('Восстановить')}
                   icon={<ArchiveRestore />}
                   size="sm"
                   variant="brand"
@@ -221,8 +224,8 @@ export default function PaymentMethodsPage() {
                 {canPurge && (
                   <span title={used ? reason : undefined} className="inline-flex">
                     <IconButton
-                      label="Удалить навсегда"
-                      title={used ? reason : 'Удалить навсегда'}
+                      label={t('Удалить навсегда')}
+                      title={used ? reason : t('Удалить навсегда')}
                       icon={<Trash2 />}
                       size="sm"
                       className={DANGER_ICON}
@@ -242,24 +245,31 @@ export default function PaymentMethodsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Способ оплаты"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Способ оплаты')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-            Добавить
+            {t('Добавить')}
           </Button>
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-44"
           />
@@ -278,8 +288,10 @@ export default function PaymentMethodsPage() {
               <EmptyState
                 compact
                 icon={<CreditCard />}
-                title="Способов оплаты пока нет"
-                description="Добавьте наличные, карты и онлайн-сервисы, которыми принимаете оплату."
+                title={t('Способов оплаты пока нет')}
+                description={t(
+                  'Добавьте наличные, карты и онлайн-сервисы, которыми принимаете оплату.',
+                )}
               />
             ) : (
               <EmptyState
@@ -287,13 +299,13 @@ export default function PaymentMethodsPage() {
                 icon={<CreditCard />}
                 title={
                   needle
-                    ? 'Ничего не найдено'
+                    ? t('Ничего не найдено')
                     : status === 'archived'
-                      ? 'В архиве нет способов оплаты'
-                      : 'Активных способов оплаты нет'
+                      ? t('В архиве нет способов оплаты')
+                      : t('Активных способов оплаты нет')
                 }
                 description={
-                  needle ? 'Измените запрос или фильтр статуса.' : 'Измените фильтр статуса.'
+                  needle ? t('Измените запрос или фильтр статуса.') : t('Измените фильтр статуса.')
                 }
               />
             )

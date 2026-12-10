@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { controlBase, controlState } from './Field';
 
@@ -7,7 +8,7 @@ import { controlBase, controlState } from './Field';
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Поиск',
+  placeholder = t('Поиск'),
   delay = 300,
   className,
   autoFocus,
@@ -76,7 +77,7 @@ export function SearchInput({
       {text && (
         <button
           type="button"
-          aria-label="Очистить поиск"
+          aria-label={t('Очистить поиск')}
           onClick={() => emit('', true)}
           className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
         >

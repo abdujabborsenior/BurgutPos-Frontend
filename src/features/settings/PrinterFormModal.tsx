@@ -9,31 +9,36 @@ import { getErrorMessage } from '@/api/http';
 import { printersApi } from '@/api/settings.api';
 import type { PrinterConnection, PrinterView } from '@/api/types';
 import { Button, Field, Input, Modal, NumericInput, Segmented, Switch } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 
 const HOST = /^[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,118}[a-zA-Z0-9])?$/;
 
 const schema = z
   .object({
-    name: z.string().trim().min(1, 'Укажите название принтера').max(60, 'Не более 60 символов'),
+    name: z
+      .string()
+      .trim()
+      .min(1, t('Укажите название принтера'))
+      .max(60, t('Не более 60 символов')),
     connection: z.enum(['LAN', 'USB']),
-    host: z.string().trim().max(120, 'Не более 120 символов'),
+    host: z.string().trim().max(120, t('Не более 120 символов')),
     port: z
       .number()
-      .int('Целое число')
-      .min(1, 'От 1 до 65535')
-      .max(65535, 'От 1 до 65535')
+      .int(t('Целое число'))
+      .min(1, t('От 1 до 65535'))
+      .max(65535, t('От 1 до 65535'))
       .nullable(),
     isDefault: z.boolean(),
   })
   // A network printer is useless without an address; a USB one needs none.
   .refine((values) => values.connection !== 'LAN' || values.host.length > 0, {
     path: ['host'],
-    message: 'Укажите IP-адрес принтера',
+    message: t('Укажите IP-адрес принтера'),
   })
   .refine((values) => values.connection !== 'LAN' || HOST.test(values.host), {
     path: ['host'],
-    message: 'Укажите IP-адрес или имя принтера',
+    message: t('Укажите IP-адрес или имя принтера'),
   });
 
 const CONNECTION_ITEMS: { value: PrinterConnection; label: string }[] = [
@@ -43,8 +48,8 @@ const CONNECTION_ITEMS: { value: PrinterConnection; label: string }[] = [
 
 /** What each connection means for printing — shown under the switch. */
 const CONNECTION_HINTS: Record<PrinterConnection, string> = {
-  LAN: 'Сетевой принтер: сервер печатает на него по IP-адресу.',
-  USB: 'Подключён к компьютеру кассы: печатает браузер этого терминала.',
+  LAN: t('Сетевой принтер: сервер печатает на него по IP-адресу.'),
+  USB: t('Подключён к компьютеру кассы: печатает браузер этого терминала.'),
 };
 
 /** Standard port of an ESC/POS network printer. */
@@ -97,7 +102,7 @@ export function PrinterFormModal({
       return printer ? printersApi.update(printer.id, input) : printersApi.create(input);
     },
     onSuccess: () => {
-      toast.success(printer ? 'Принтер сохранён' : 'Принтер добавлен');
+      toast.success(printer ? t('Принтер сохранён') : t('Принтер добавлен'));
       invalidateScopes('printers', 'menu');
       onClose();
     },
@@ -113,14 +118,14 @@ export function PrinterFormModal({
       locked={mutation.isPending}
       size="sm"
       icon={<Printer />}
-      title={printer ? 'Изменить' : 'Добавить'}
+      title={printer ? t('Изменить') : t('Добавить')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="printer-form" loading={mutation.isPending}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -132,11 +137,11 @@ export function PrinterFormModal({
         noValidate
       >
         <Input
-          label="Принтер"
+          label={t('Принтер')}
           required
           autoFocus
           maxLength={60}
-          placeholder="Например: KASSA, ОШХОНА, БАР"
+          placeholder={t('Например: KASSA, ОШХОНА, БАР')}
           error={errors.name?.message}
           {...form.register('name')}
         />
@@ -144,7 +149,7 @@ export function PrinterFormModal({
           control={form.control}
           name="connection"
           render={({ field }) => (
-            <Field label="Тип" hint={CONNECTION_HINTS[field.value]}>
+            <Field label={t('Тип')} hint={CONNECTION_HINTS[field.value]}>
               <Segmented items={CONNECTION_ITEMS} value={field.value} onChange={field.onChange} />
             </Field>
           )}
@@ -172,7 +177,7 @@ export function PrinterFormModal({
                   min={1}
                   max={65535}
                   grouping={false}
-                  hint="Обычно 9100"
+                  hint={t('Обычно 9100')}
                   error={errors.port?.message}
                 />
               )}
@@ -186,8 +191,8 @@ export function PrinterFormModal({
             <Switch
               checked={field.value}
               onChange={field.onChange}
-              label="Принтер по умолчанию"
-              description="Счета, чеки, отчёты и бегунки блюд без своего принтера"
+              label={t('Принтер по умолчанию')}
+              description={t('Счета, чеки, отчёты и бегунки блюд без своего принтера')}
             />
           )}
         />

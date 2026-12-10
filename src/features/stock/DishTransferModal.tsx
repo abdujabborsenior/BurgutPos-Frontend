@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi, type DishStockView } from '@/api/stock.api';
 import type { BalanceRow, StockLocation } from '@/api/types';
 import { Button, Field, Modal, NumericInput, Segmented, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { BalanceShift, FillMaxHint } from './StockParts';
 import {
@@ -23,8 +24,8 @@ import {
 } from './stock.utils';
 
 const DIRECTIONS: { value: StockLocation; label: string }[] = [
-  { value: 'WAREHOUSE', label: 'Со склада в продажу' },
-  { value: 'SALE', label: 'Из продажи на склад' },
+  { value: 'WAREHOUSE', label: t('Со склада в продажу') },
+  { value: 'SALE', label: t('Из продажи на склад') },
 ];
 
 const available = (dish: BalanceRow, from: StockLocation) => (from === 'SALE' ? dish.saleQty : dish.warehouseQty);
@@ -34,9 +35,11 @@ function makeSchema(dish: BalanceRow | null) {
   return z
     .object({
       from: z.enum(['WAREHOUSE', 'SALE']),
-      quantity: requiredNumber('Укажите количество', (value) => {
-        const bounded = value.min(0.001, 'Количество должно быть больше нуля').max(MAX_STOCK_QTY, 'Слишком большое количество');
-        return fractional ? bounded : bounded.int('Укажите целое количество');
+      quantity: requiredNumber(t('Укажите количество'), (value) => {
+        const bounded = value
+          .min(0.001, t('Количество должно быть больше нуля'))
+          .max(MAX_STOCK_QTY, t('Слишком большое количество'));
+        return fractional ? bounded : bounded.int(t('Укажите целое количество'));
       }),
       comment: commentSchema,
     })
@@ -47,7 +50,10 @@ function makeSchema(dish: BalanceRow | null) {
         ctx.addIssue({
           code: 'custom',
           path: ['quantity'],
-          message: max > 0 ? `Доступно не более ${formatQtyUnit(max, dish.unit)}` : 'В этом месте нет остатка',
+          message:
+            max > 0
+              ? t('Доступно не более {qty}', { qty: formatQtyUnit(max, dish.unit) })
+              : t('В этом месте нет остатка'),
         });
       }
     });
@@ -87,8 +93,12 @@ export function DishTransferModal({
     mutationFn: ({ target, values }: { target: BalanceRow; values: FormOutput }) =>
       stockApi.transfer(target.id, { from: values.from, quantity: values.quantity, comment: values.comment || undefined }),
     onSuccess: (view, { target, values }) => {
-      const direction = values.from === 'WAREHOUSE' ? 'со склада в продажу' : 'из продажи на склад';
-      toast.success(`«${view.name}»: ${formatQtyUnit(values.quantity, target.unit)} перемещено ${direction}`);
+      const done = { name: view.name, qty: formatQtyUnit(values.quantity, target.unit) };
+      toast.success(
+        values.from === 'WAREHOUSE'
+          ? t('«{name}»: {qty} перемещено со склада в продажу', done)
+          : t('«{name}»: {qty} перемещено из продажи на склад', done),
+      );
       onDone(view);
       invalidateScopes('stock', 'menu');
       onClose();
@@ -112,15 +122,17 @@ export function DishTransferModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<ArrowLeftRight />}
-      title="Перемещение"
-      description={dish ? `«${dish.name}» — между складом и точкой продажи.` : undefined}
+      title={t('Перемещение')}
+      description={
+        dish ? t('«{name}» — между складом и точкой продажи.', { name: dish.name }) : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="dish-transfer-form" loading={mutation.isPending}>
-            Переместить
+            {t('Переместить')}
           </Button>
         </>
       }
@@ -136,21 +148,21 @@ export function DishTransferModal({
             control={form.control}
             name="from"
             render={({ field }) => (
-              <Field label="Направление">
+              <Field label={t('Направление')}>
                 <Segmented items={DIRECTIONS} value={field.value} onChange={field.onChange} />
               </Field>
             )}
           />
           <div className="grid grid-cols-2 gap-3">
-            <BalanceShift label="На складе" current={dish.warehouseQty} next={shift('WAREHOUSE')} unit={unit} />
-            <BalanceShift label="В продаже" current={dish.saleQty} next={shift('SALE')} unit={unit} />
+            <BalanceShift label={t('На складе')} current={dish.warehouseQty} next={shift('WAREHOUSE')} unit={unit} />
+            <BalanceShift label={t('В продаже')} current={dish.saleQty} next={shift('SALE')} unit={unit} />
           </div>
           <Controller
             control={form.control}
             name="quantity"
             render={({ field, fieldState }) => (
               <NumericInput
-                label="Количество"
+                label={t('Количество')}
                 required
                 autoFocus
                 value={field.value}
@@ -164,7 +176,7 @@ export function DishTransferModal({
                 error={fieldState.error?.message}
                 hint={
                   <FillMaxHint
-                    label="Доступно"
+                    label={t('Доступно')}
                     value={Math.max(max, 0)}
                     unit={unit}
                     onFill={() => form.setValue('quantity', max, { shouldValidate: true, shouldDirty: true })}
@@ -174,10 +186,10 @@ export function DishTransferModal({
             )}
           />
           <Textarea
-            label="Комментарий"
+            label={t('Комментарий')}
             rows={2}
             maxLength={MAX_COMMENT}
-            placeholder="Необязательно"
+            placeholder={t('Необязательно')}
             error={form.formState.errors.comment?.message}
             {...form.register('comment')}
           />

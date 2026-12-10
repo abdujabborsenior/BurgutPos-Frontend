@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
+import { currentLang, t } from '@/i18n';
 import { useAuthStore } from '@/stores/auth.store';
 import type { ApiErrorBody, AuthResponse } from './types';
 
@@ -11,6 +12,8 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // The API answers (errors, exported files) in the interface language.
+  config.headers['X-Lang'] = currentLang();
   return config;
 });
 
@@ -78,15 +81,15 @@ export function isAxiosError(error: unknown): error is AxiosError<ApiErrorBody> 
 /** Human readable message for any error thrown by the API layer. */
 export function getErrorMessage(
   error: unknown,
-  fallback = 'Не удалось выполнить действие',
+  fallback = t('Не удалось выполнить действие'),
 ): string {
   if (isAxiosError(error)) {
-    if (error.code === 'ECONNABORTED') return 'Сервер не ответил вовремя. Повторите попытку';
-    if (!error.response) return 'Нет соединения с сервером. Проверьте сеть';
+    if (error.code === 'ECONNABORTED') return t('Сервер не ответил вовремя. Повторите попытку');
+    if (!error.response) return t('Нет соединения с сервером. Проверьте сеть');
     const message = error.response.data?.message;
     if (typeof message === 'string' && message.trim()) return message;
-    if (error.response.status === 403) return 'Недостаточно прав для этого действия';
-    if (error.response.status >= 500) return 'Ошибка сервера. Повторите попытку позже';
+    if (error.response.status === 403) return t('Недостаточно прав для этого действия');
+    if (error.response.status >= 500) return t('Ошибка сервера. Повторите попытку позже');
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;

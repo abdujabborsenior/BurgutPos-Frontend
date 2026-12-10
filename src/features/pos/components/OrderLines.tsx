@@ -2,10 +2,12 @@ import { ChevronDown, MessageSquare, Minus, Plus, ShoppingBag, Undo2, X } from '
 import { useState } from 'react';
 import type { OrderItemView } from '@/api/types';
 import { IconButton } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS } from '@/lib/labels';
-import { formatMoney, formatQty, formatTime } from '@/lib/format';
+import { formatMoney, formatQty, formatTime, plural } from '@/lib/format';
 import type { CartLine } from '@/stores/cart.store';
+import type { OrderLinesView } from '@/stores/ui.store';
 
 /** «С собой» on a line: orange, the colour of everything that leaves the venue. */
 export function TakeawayMark({ className }: { className?: string }) {
@@ -15,9 +17,10 @@ export function TakeawayMark({ className }: { className?: string }) {
         'inline-flex shrink-0 items-center gap-1 rounded-md bg-togo-50 px-1.5 py-0.5 text-[11px] font-semibold text-togo-600 ring-1 ring-togo-500/25',
         className,
       )}
-      title="С собой — без обслуживания"
+      title={t('С собой — без обслуживания')}
     >
-      <ShoppingBag className="size-3" />С собой
+      <ShoppingBag className="size-3" />
+      {t('С собой')}
     </span>
   );
 }
@@ -32,7 +35,7 @@ export function TakeawayModeButton({ on, onChange }: { on: boolean; onChange: (o
       type="button"
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      title={on ? 'Выключить режим «С собой»' : 'Включить режим «С собой» (новые позиции)'}
+      title={on ? t('Выключить режим «С собой»') : t('Включить режим «С собой» (новые позиции)')}
       className={cn(
         'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors',
         on
@@ -40,54 +43,130 @@ export function TakeawayModeButton({ on, onChange }: { on: boolean; onChange: (o
           : 'border border-ink-200 bg-white text-ink-800 shadow-[0_1px_2px_rgb(18_16_72/0.05)] hover:border-togo-500/50 hover:text-togo-600',
       )}
     >
-      <ShoppingBag className="size-4" />С собой
+      <ShoppingBag className="size-4" />
+      {t('С собой')}
     </button>
   );
 }
+
+/** One row of the sent lines: a line, or same dish lines merged («Объединить одинаковые»). */
+interface SentRow {
+  key: string;
+  /** The lines behind the row, oldest first; the last one is what «Отменить» takes from. */
+  lines: OrderItemView[];
+  quantity: number;
+  total: number;
+}
+
+const sameDishKey = (item: OrderItemView) =>
+  `${item.dishId}|${item.price}|${item.takeaway}|${item.comment ?? ''}`;
+const byTime = (a: OrderItemView, b: OrderItemView) =>
+  a.createdAt.localeCompare(b.createdAt) || a.id - b.id;
+
+function toRows(items: OrderItemView[], merge: boolean): SentRow[] {
+  const groups = new Map<string, OrderItemView[]>();
+  for (const item of [...items].sort(byTime)) {
+    const key = merge ? sameDishKey(item) : String(item.id);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups.entries()].map(([key, lines]) => ({
+    key,
+    lines,
+    quantity: Math.round(lines.reduce((sum, line) => sum + line.quantity, 0) * 1000) / 1000,
+    total: lines.reduce((sum, line) => sum + line.total, 0),
+  }));
+}
+
+/** Rows in the chosen order: by the latest addition behind each row. */
+const sortRows = (rows: SentRow[], oldestFirst: boolean) =>
+  [...rows].sort((a, b) => {
+    const order = byTime(a.lines[a.lines.length - 1], b.lines[b.lines.length - 1]);
+    return oldestFirst ? order : -order;
+  });
 
 export function SentLines({
   items,
   canCancel,
   onCancel,
+  view,
+  onViewChange,
 }: {
   items: OrderItemView[];
   canCancel: boolean;
   onCancel: (item: OrderItemView) => void;
+  /** The order screen's ⋮ options; without them — as sent, cancelled folded away. */
+  view?: OrderLinesView;
+  onViewChange?: (patch: Partial<OrderLinesView>) => void;
 }) {
-  const [showCancelled, setShowCancelled] = useState(false);
-  const active = items.filter((item) => item.status === 'ACTIVE');
-  const cancelled = items.filter((item) => item.status === 'CANCELLED');
+  const [localCancelled, setLocalCancelled] = useState(false);
+  const oldestFirst = view?.oldestFirst ?? true;
+  const showCancelled = view ? view.showCancelled : localCancelled;
+  const toggleCancelled = () =>
+    onViewChange ? onViewChange({ showCancelled: !showCancelled }) : setLocalCancelled((value) => !value);
+
+  const rows = sortRows(
+    toRows(
+      items.filter((item) => item.status === 'ACTIVE'),
+      view?.mergeSame ?? false,
+    ),
+    oldestFirst,
+  );
+  const cancelled = items
+    .filter((item) => item.status === 'CANCELLED')
+    .sort((a, b) => {
+      const order = (a.cancelledAt ?? '').localeCompare(b.cancelledAt ?? '') || a.id - b.id;
+      return oldestFirst ? order : -order;
+    });
+
   return (
     <div>
-      {active.map((item) => (
-        <div key={item.id} className="group flex items-start gap-3 border-b border-ink-100 py-2.5 last:border-0">
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[14px] leading-snug font-medium text-ink-900">
-              {item.name}
-              {item.takeaway && <TakeawayMark />}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-500 tabular">
-              {formatQty(item.quantity)} {DISH_UNIT_LABELS[item.unit]} × {formatMoney(item.price)}
-              <span className="text-ink-300"> · </span>
-              {formatTime(item.createdAt)}
-              {item.createdBy ? ` · ${item.createdBy.fullName}` : ''}
-            </p>
-            {item.comment && <p className="mt-0.5 text-xs text-brand-700 italic">{item.comment}</p>}
+      {rows.map((row) => {
+        const last = row.lines[row.lines.length - 1];
+        const merged = row.lines.length > 1;
+        return (
+          <div key={row.key} className="group flex items-start gap-3 border-b border-ink-100 py-2.5 last:border-0">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[14px] leading-snug font-medium text-ink-900">
+                {last.name}
+                {last.takeaway && <TakeawayMark />}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-500 tabular">
+                {formatQty(row.quantity)} {DISH_UNIT_LABELS[last.unit]} × {formatMoney(last.price)}
+                <span className="text-ink-300"> · </span>
+                {formatTime(last.createdAt)}
+                {merged
+                  ? ` · ${t('добавлено {count} {times}', {
+                      count: row.lines.length,
+                      times: plural(row.lines.length, ['раз', 'раза', 'раз']),
+                    })}`
+                  : last.createdBy
+                    ? ` · ${last.createdBy.fullName}`
+                    : ''}
+              </p>
+              {last.comment && <p className="mt-0.5 text-xs text-brand-700 italic">{last.comment}</p>}
+            </div>
+            <span className="pt-0.5 text-[14px] font-semibold text-ink-900 tabular">{formatMoney(row.total)}</span>
+            {canCancel && (
+              <IconButton
+                label={merged ? t('Отменить из последнего добавления') : t('Отменить позицию')}
+                icon={<Undo2 />}
+                size="xs"
+                variant="danger"
+                onClick={() => onCancel(last)}
+              />
+            )}
           </div>
-          <span className="pt-0.5 text-[14px] font-semibold text-ink-900 tabular">{formatMoney(item.total)}</span>
-          {canCancel && (
-            <IconButton label="Отменить позицию" icon={<Undo2 />} size="xs" variant="danger" onClick={() => onCancel(item)} />
-          )}
-        </div>
-      ))}
+        );
+      })}
       {cancelled.length > 0 && (
         <div className="mt-2">
           <button
             type="button"
-            onClick={() => setShowCancelled((value) => !value)}
+            aria-expanded={showCancelled}
+            onClick={toggleCancelled}
             className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500 hover:text-ink-800"
           >
-            Отменено ({cancelled.length})
+            {t('Отменено ({count})', { count: cancelled.length })}
             <ChevronDown className={cn('size-3.5 transition-transform', showCancelled && 'rotate-180')} />
           </button>
           {showCancelled && (
@@ -97,11 +176,12 @@ export function SentLines({
                   <div className="flex justify-between gap-2">
                     <span className="text-ink-500 line-through">
                       {item.name} × {formatQty(item.quantity)}
-                      {item.takeaway ? ' · с собой' : ''}
+                      {item.takeaway ? ` · ${t('с собой')}` : ''}
                     </span>
                     <span className="text-ink-500 line-through tabular">{formatMoney(item.total)}</span>
                   </div>
                   <p className="mt-0.5 text-danger-700">
+                    {item.cancelledAt ? `${formatTime(item.cancelledAt)} · ` : ''}
                     {item.cancelReason}
                     {item.cancelledBy ? ` · ${item.cancelledBy.fullName}` : ''}
                   </p>
@@ -121,13 +201,13 @@ function Stepper({ line, onChange, onEdit }: { line: CartLine; onChange: (quanti
     'flex size-8 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-900';
   return (
     <div className="flex items-center gap-1">
-      <button type="button" aria-label="Меньше" className={button} onClick={() => onChange(fractional ? 0 : line.quantity - 1)}>
+      <button type="button" aria-label={t('Меньше')} className={button} onClick={() => onChange(fractional ? 0 : line.quantity - 1)}>
         <Minus className="size-3.5" />
       </button>
       <button
         type="button"
         onClick={onEdit}
-        title="Изменить количество"
+        title={t('Изменить количество')}
         className="h-8 min-w-11 rounded-lg px-1.5 text-center text-[14px] font-bold text-ink-900 tabular hover:bg-white"
       >
         {formatQty(line.quantity)}
@@ -135,7 +215,7 @@ function Stepper({ line, onChange, onEdit }: { line: CartLine; onChange: (quanti
       </button>
       <button
         type="button"
-        aria-label="Больше"
+        aria-label={t('Больше')}
         className={button}
         onClick={() => (fractional ? onEdit() : onChange(line.quantity + 1))}
       >
@@ -182,7 +262,7 @@ export function CartLines({
                 autoFocus
                 maxLength={255}
                 defaultValue={line.comment}
-                placeholder="Комментарий для кухни"
+                placeholder={t('Комментарий для кухни')}
                 onBlur={(event) => {
                   onComment(line, event.target.value.trim());
                   setCommenting(null);
@@ -203,7 +283,7 @@ export function CartLines({
                 )}
               >
                 <MessageSquare className="size-3 shrink-0" />
-                <span className="truncate">{line.comment || 'Комментарий'}</span>
+                <span className="truncate">{line.comment || t('Комментарий')}</span>
               </button>
             )}
             {onToggleTakeaway && (
@@ -211,7 +291,11 @@ export function CartLines({
                 type="button"
                 aria-pressed={line.takeaway === true}
                 onClick={() => onToggleTakeaway(line)}
-                title={line.takeaway ? 'Вернуть в зал — с обслуживанием' : 'С собой — без обслуживания'}
+                title={
+                  line.takeaway
+                    ? t('Вернуть в зал — с обслуживанием')
+                    : t('С собой — без обслуживания')
+                }
                 className={cn(
                   'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors',
                   line.takeaway
@@ -220,13 +304,13 @@ export function CartLines({
                 )}
               >
                 <ShoppingBag className="size-3" />
-                {line.takeaway ? 'С собой' : <span className="sr-only">С собой</span>}
+                {line.takeaway ? t('С собой') : <span className="sr-only">{t('С собой')}</span>}
               </button>
             )}
             <span className="text-[13px] font-semibold text-ink-900 tabular">{formatMoney(line.price * line.quantity)}</span>
             <button
               type="button"
-              aria-label="Убрать из корзины"
+              aria-label={t('Убрать из корзины')}
               onClick={() => onRemove(line)}
               className="rounded-md p-1 text-ink-400 hover:bg-danger-50 hover:text-danger-600"
             >
@@ -242,7 +326,7 @@ export function CartLines({
 export function TotalsBlock({
   rows,
   total,
-  totalLabel = 'К оплате',
+  totalLabel = t('К оплате'),
 }: {
   rows: { label: string; value: string; tone?: 'danger' | 'muted' }[];
   total: number;

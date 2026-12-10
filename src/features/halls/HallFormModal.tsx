@@ -9,12 +9,22 @@ import { hallsApi } from '@/api/halls.api';
 import { getErrorMessage } from '@/api/http';
 import type { HallView } from '@/api/types';
 import { Button, Input, Modal, NumericInput } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название зала').max(100, 'Не более 100 символов'),
-  servicePercent: z.number().min(0, 'Не меньше 0').max(100, 'Не больше 100').nullable(),
-  sortOrder: z.number().int('Целое число').min(0, 'Не меньше 0').max(100000, 'Не больше 100 000').nullable(),
+  name: z
+    .string()
+    .trim()
+    .min(1, t('Укажите название зала'))
+    .max(100, t('Не более 100 символов')),
+  servicePercent: z.number().min(0, t('Не меньше 0')).max(100, t('Не больше 100')).nullable(),
+  sortOrder: z
+    .number()
+    .int(t('Целое число'))
+    .min(0, t('Не меньше 0'))
+    .max(100000, t('Не больше 100 000'))
+    .nullable(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -55,7 +65,7 @@ export function HallFormModal({
       return hall ? hallsApi.update(hall.id, input) : hallsApi.create(input);
     },
     onSuccess: () => {
-      toast.success(hall ? 'Зал сохранён' : 'Зал создан');
+      toast.success(hall ? t('Зал сохранён') : t('Зал создан'));
       invalidateScopes('halls');
       onClose();
     },
@@ -69,15 +79,15 @@ export function HallFormModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<MapPin />}
-      title={hall ? 'Редактирование зала' : 'Новый зал'}
-      description="Залы группируют столы на экране кассы."
+      title={hall ? t('Редактирование зала') : t('Новый зал')}
+      description={t('Залы группируют столы на экране кассы.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="hall-form" loading={mutation.isPending}>
-            {hall ? 'Сохранить' : 'Создать'}
+            {hall ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -89,11 +99,11 @@ export function HallFormModal({
         noValidate
       >
         <Input
-          label="Название"
+          label={t('Название')}
           required
           autoFocus
           maxLength={100}
-          placeholder="Например: Основной зал"
+          placeholder={t('Например: Основной зал')}
           error={errors.name?.message}
           {...form.register('name')}
         />
@@ -102,8 +112,8 @@ export function HallFormModal({
           name="servicePercent"
           render={({ field }) => (
             <NumericInput
-              label="Процент обслуживания"
-              hint="Процент этого зала к сумме заказа. Пусто — как в настройках заведения."
+              label={t('Процент обслуживания')}
+              hint={t('Процент этого зала к сумме заказа. Пусто — как в настройках заведения.')}
               suffix="%"
               value={field.value}
               onChange={field.onChange}
@@ -120,8 +130,10 @@ export function HallFormModal({
           name="sortOrder"
           render={({ field }) => (
             <NumericInput
-              label="Порядок"
-              hint="Чем меньше число, тем раньше зал в списках и на экране столов. Пусто — в конец."
+              label={t('Порядок')}
+              hint={t(
+                'Чем меньше число, тем раньше зал в списках и на экране столов. Пусто — в конец.',
+              )}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}

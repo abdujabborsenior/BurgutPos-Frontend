@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { create } from 'zustand';
 import { getErrorCode, getErrorMessage } from '@/api/http';
 import { posApi, type HoldTableInput } from '@/api/pos.api';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
 import { useCan } from '@/stores/auth.store';
@@ -119,7 +120,7 @@ export function TableDraftsSync() {
         // Anything else (network, a closed shift): the next heartbeat tries again.
         if (!taken) return;
         if (store().status[tableId]?.kind === 'held' && taken.code === 'TABLE_DRAFT') {
-          toast.warning('Блокировку стола сняли — заказ оформляет другой сотрудник', {
+          toast.warning(t('Блокировку стола сняли — заказ оформляет другой сотрудник'), {
             description: taken.message,
           });
         }

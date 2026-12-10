@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getErrorMessage } from '@/api/http';
 import type { StockMovementType } from '@/api/types';
 import { Badge, EmptyState } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatQty } from '@/lib/format';
 import { MOVEMENT_TYPE_LABELS } from '@/lib/labels';
@@ -11,7 +12,11 @@ import { formatSignedQty, MOVEMENT_TONES, roundTo, unitLabel, type StockUnit } f
 /** Table body replacement when a list request fails: shows the server message. */
 export function LoadError({ error }: { error: unknown }) {
   return (
-    <EmptyState compact title="Не удалось загрузить данные" description={getErrorMessage(error)} />
+    <EmptyState
+      compact
+      title={t('Не удалось загрузить данные')}
+      description={getErrorMessage(error)}
+    />
   );
 }
 
@@ -59,7 +64,7 @@ export function StockQty({
  */
 export function UnlimitedMark({
   className,
-  title = 'Без учёта остатка',
+  title = t('Без учёта остатка'),
 }: {
   className?: string;
   title?: string | null;
@@ -68,7 +73,7 @@ export function UnlimitedMark({
     <span
       className={cn('text-ink-800 text-lg leading-none font-semibold', className)}
       title={title ?? undefined}
-      aria-label="Без учёта остатка"
+      aria-label={t('Без учёта остатка')}
     >
       ∞
     </span>
@@ -199,7 +204,7 @@ export function FillMaxHint({
             onClick={onFill}
             className="text-brand-700 hover:text-brand-900 font-semibold hover:underline"
           >
-            Всё
+            {t('Всё')}
           </button>
         </>
       )}

@@ -16,7 +16,8 @@ import {
   type SelectOption,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
-import { formatMoney, formatQty } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatMoney, formatQty, plural } from '@/lib/format';
 import { DishHistoryModal, type DishTarget } from './components/DishHistoryModal';
 import {
   KpiGrid,
@@ -39,17 +40,17 @@ function DishStatus({ row }: { row: DishReportRow }) {
     <div className="flex flex-wrap items-center justify-center gap-1">
       {(row.quantity > 0 || row.revenue > 0) && (
         <Badge size="sm" tone="success">
-          Оплачено
+          {t('Оплачено')}
         </Badge>
       )}
       {row.pendingQuantity > 0 && (
         <Badge size="sm" tone="warning">
-          Ожидает
+          {t('Ожидает')}
         </Badge>
       )}
       {row.cancelledQuantity > 0 && (
         <Badge size="sm" tone="danger">
-          Отменено
+          {t('Отменено')}
         </Badge>
       )}
     </div>
@@ -59,7 +60,7 @@ function DishStatus({ row }: { row: DishReportRow }) {
 const columns: Column<DishReportRow>[] = [
   {
     key: 'name',
-    header: 'Блюдо',
+    header: t('Блюдо'),
     sortKey: 'name',
     cell: (row) => (
       <div className="flex flex-col items-center leading-tight">
@@ -68,10 +69,10 @@ const columns: Column<DishReportRow>[] = [
       </div>
     ),
   },
-  { key: 'status', header: 'Статус', cell: (row) => <DishStatus row={row} /> },
+  { key: 'status', header: t('Статус'), cell: (row) => <DishStatus row={row} /> },
   {
     key: 'quantity',
-    header: 'Кол-во',
+    header: t('Кол-во'),
     sortKey: 'quantity',
     cell: (row) => (
       <StackedValue
@@ -84,7 +85,7 @@ const columns: Column<DishReportRow>[] = [
   },
   {
     key: 'revenue',
-    header: 'Выручка',
+    header: t('Выручка'),
     sortKey: 'revenue',
     cell: (row) => (
       <StackedValue value={row.revenue} pending={row.pendingRevenue} lost={row.cancelledAmount} />
@@ -101,7 +102,7 @@ export default function DishesReportPage() {
   const categoryId = toId(list.filters.categoryId);
   const categories = useCategoryOptions();
   const categoryOptions = useMemo<SelectOption<number | null>[]>(
-    () => [{ value: null, label: 'Все' }, ...(categories.data ?? [])],
+    () => [{ value: null, label: t('Все') }, ...(categories.data ?? [])],
     [categories.data],
   );
 
@@ -128,28 +129,32 @@ export default function DishesReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по блюдам"
+        title={t('Отчёт по блюдам')}
         kind="dishes"
         exportParams={filters}
         facts={
-          totals && countOf(totals.dishesCount, ['наименование', 'наименования', 'наименований'])
+          totals &&
+          countOf(
+            totals.dishesCount,
+            plural(totals.dishesCount, ['наименование', 'наименования', 'наименований']),
+          )
         }
       />
       {scope.ready && !(query.isError && !data) && (
         <KpiGrid stale={stale} columns={2}>
           <StatCard
-            label="Выручка"
+            label={t('Выручка')}
             loading={loading}
             value={totals ? formatMoney(totals.revenue) : '—'}
-            hint={totals && <Pending value={totals.pendingRevenue} label="Ожидает оплаты" />}
+            hint={totals && <Pending value={totals.pendingRevenue} label={t('Ожидает оплаты')} />}
           />
           <StatCard
-            label="Наименований"
+            label={t('Наименований')}
             loading={loading}
             value={totals ? formatCount(totals.dishesCount) : '—'}
             hint={
               totals && (
-                <Pending value={totals.pendingDishes} format={formatCount} label="Ожидает" />
+                <Pending value={totals.pendingDishes} format={formatCount} label={t('Ожидает')} />
               )
             }
           />
@@ -157,16 +162,16 @@ export default function DishesReportPage() {
       )}
       {scope.card(
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field label="Поиск">
+          <Field label={t('Поиск')}>
             <SearchInput
               value={list.search}
               onChange={list.setSearch}
-              placeholder="Блюдо"
+              placeholder={t('Блюдо')}
               className="sm:w-full"
             />
           </Field>
           <Select
-            label="Категория"
+            label={t('Категория')}
             value={categoryId ?? null}
             onChange={(value) => list.setFilter('categoryId', value)}
             options={categoryOptions}
@@ -194,8 +199,8 @@ export default function DishesReportPage() {
                 onSortChange={sortHandler({ sortBy, sortOrder }, FALLBACK_SORT, list.setSort)}
                 empty={
                   <ReportEmpty
-                    title="Нет продаж за период"
-                    description="Измените период, поиск или категорию"
+                    title={t('Нет продаж за период')}
+                    description={t('Измените период, поиск или категорию')}
                   />
                 }
               />
@@ -211,8 +216,9 @@ export default function DishesReportPage() {
         </Panel>
       )}
       <ReportNote>
-        Оранжевым — ещё не оплачено, красным — отменено. Нажмите на блюдо, чтобы открыть его историю
-        за период.
+        {t(
+          'Оранжевым — ещё не оплачено, красным — отменено. Нажмите на блюдо, чтобы открыть его историю за период.',
+        )}
       </ReportNote>
       <DishHistoryModal
         target={viewing}

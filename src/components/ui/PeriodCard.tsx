@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { minuteKey, todayKey } from '@/lib/format';
 import {
@@ -80,11 +81,11 @@ export function PeriodFields({ value, onChange }: { value: Period; onChange: (ne
   const next = shiftPeriod(value, 1);
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <Field label="Период">
+      <Field label={t('Период')}>
         <div className="flex items-center gap-2">
           <IconButton
             variant="outline"
-            label="Предыдущий период"
+            label={t('Предыдущий период')}
             icon={<ChevronLeft />}
             onClick={() => onChange(shiftPeriod(value, -1))}
           />
@@ -99,7 +100,7 @@ export function PeriodFields({ value, onChange }: { value: Period; onChange: (ne
           />
           <IconButton
             variant="outline"
-            label="Следующий период"
+            label={t('Следующий период')}
             icon={<ChevronRight />}
             // A period that starts in the future has nothing to show.
             disabled={next.from > minuteKey()}
@@ -107,8 +108,16 @@ export function PeriodFields({ value, onChange }: { value: Period; onChange: (ne
           />
         </div>
       </Field>
-      <MinuteInput label="С" value={value.from} onCommit={(from) => onChange(withBound(value, 'from', from))} />
-      <MinuteInput label="По" value={value.to} onCommit={(to) => onChange(withBound(value, 'to', to))} />
+      <MinuteInput
+        label={t('С')}
+        value={value.from}
+        onCommit={(from) => onChange(withBound(value, 'from', from))}
+      />
+      <MinuteInput
+        label={t('По')}
+        value={value.to}
+        onCommit={(to) => onChange(withBound(value, 'to', to))}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { SortOrder } from '@/api/types';
-import { formatDateKey, formatMoney, plural } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatDateKey, formatMoney } from '@/lib/format';
 
 const NBSP = '\u00a0';
 
@@ -54,11 +55,30 @@ export function ratio(part: number, whole: number): number {
 /** Whole counts (orders, guests, lines): 1 234. */
 export const formatCount = (value: number | null | undefined): string => formatMoney(value);
 
-const compactFormatter = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+/**
+ * Units of the compact amounts, largest first. Spelled out rather than taken
+ * from Intl's compact notation: its Uzbek forms differ between ICU builds
+ * (Cyrillic even loses the space — "1,5минг"). In Russian the text is the
+ * same as `Intl.NumberFormat('ru-RU', { notation: 'compact' })` gives.
+ */
+const COMPACT_UNITS = [
+  { size: 1e12, unit: t('трлн') },
+  { size: 1e9, unit: t('млрд') },
+  { size: 1e6, unit: t('млн') },
+  { size: 1e3, unit: t('тыс.') },
+] as const;
+
+const fractionFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 /** Axis ticks for large amounts: 250 тыс. · 1,5 млн */
 export function formatCompactMoney(value: number): string {
-  return compactFormatter.format(value).replace(/[\u202f\u00a0]/g, NBSP);
+  const abs = Math.abs(value);
+  // The largest unit the value reaches once rounded: 999 960 is "1 млн", not "1 000 тыс.".
+  const step = COMPACT_UNITS.find((item) => abs >= item.size * 0.99995);
+  const text = step
+    ? `${fractionFormatter.format(value / step.size)}${NBSP}${step.unit}`
+    : fractionFormatter.format(value);
+  return text.replace(/[\u202f\u00a0]/g, NBSP);
 }
 
 /** Differences keep their sign: +5 000 · −3 200 · 0 */
@@ -70,10 +90,10 @@ export function formatSignedMoney(value: number): string {
 
 /** Money columns of the cash reports, by payment-method type. */
 export const KIND_COLUMNS = [
-  { key: 'cash', label: 'Наличными' },
-  { key: 'card', label: 'Картой' },
-  { key: 'transfer', label: 'Переводом' },
-  { key: 'other', label: 'Другое' },
+  { key: 'cash', label: t('Наличными') },
+  { key: 'card', label: t('Картой') },
+  { key: 'transfer', label: t('Переводом') },
+  { key: 'other', label: t('Другое') },
 ] as const;
 export type KindKey = (typeof KIND_COLUMNS)[number]['key'];
 
@@ -81,19 +101,22 @@ export type KindKey = (typeof KIND_COLUMNS)[number]['key'];
 export const visibleKinds = (totals: Record<KindKey, number> | undefined) =>
   KIND_COLUMNS.filter((kind) => kind.key !== 'other' || Boolean(totals?.other));
 
-/** "203 заказа" with the right Russian ending. */
-export const countOf = (value: number, forms: [string, string, string]) =>
-  `${formatCount(value)}${NBSP}${plural(value, forms)}`;
+/**
+ * "203 заказа": the count and its noun. The caller picks the noun with
+ * `plural(value, [...])`, where the i18n check sees the forms.
+ */
+export const countOf = (value: number, noun: string) => `${formatCount(value)}${NBSP}${noun}`;
 
 // ─────────────────────────────── Dates ───────────────────────────────
 
-const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', timeZone: 'UTC' });
+/** Short weekday names by `getUTCDay()`, Sunday first, in the interface language. */
+const WEEKDAYS = [t('вс'), t('пн'), t('вт'), t('ср'), t('чт'), t('пт'), t('сб')];
 
 /** "2026-11-05" → "05.11.2026, чт" (a calendar day, so its weekday is read in UTC). */
 export function formatDayWithWeekday(key: string): string {
   const date = new Date(`${key}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return formatDateKey(key);
-  return `${formatDateKey(key)}, ${weekdayFormatter.format(date)}`;
+  return `${formatDateKey(key)}, ${WEEKDAYS[date.getUTCDay()]}`;
 }
 
 /** 8 → "08:00" */

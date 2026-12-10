@@ -21,6 +21,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
@@ -76,10 +77,10 @@ export default function CategoriesPage() {
     onSuccess: (kind) => {
       toast.success(
         kind === 'archive'
-          ? 'Категория удалена — она в архиве, история продаж сохранена'
+          ? t('Категория удалена — она в архиве, история продаж сохранена')
           : kind === 'restore'
-            ? 'Категория восстановлена'
-            : 'Категория удалена',
+            ? t('Категория восстановлена')
+            : t('Категория удалена'),
       );
       invalidateScopes('menu');
     },
@@ -88,12 +89,17 @@ export default function CategoriesPage() {
 
   const askArchive = async (category: CategoryView) => {
     const ok = await confirm({
-      title: `Удалить «${category.name}»?`,
+      title: t('Удалить «{name}»?', { name: category.name }),
       description:
         category.dishesCount > 0
-          ? `Категория и её блюда (${category.dishesCount}) скроются с экрана заказа и перейдут в архив. История продаж сохранится, категорию можно восстановить.`
-          : 'Категория скроется из меню и перейдёт в архив. Её можно восстановить в любой момент.',
-      confirmText: 'Удалить',
+          ? t(
+              'Категория и её блюда ({count}) скроются с экрана заказа и перейдут в архив. История продаж сохранится, категорию можно восстановить.',
+              { count: category.dishesCount },
+            )
+          : t(
+              'Категория скроется из меню и перейдёт в архив. Её можно восстановить в любой момент.',
+            ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', category });
@@ -101,9 +107,9 @@ export default function CategoriesPage() {
 
   const askDelete = async (category: CategoryView) => {
     const ok = await confirm({
-      title: `Удалить «${category.name}» навсегда?`,
-      description: 'Удалить можно только категорию без блюд. Действие необратимо.',
-      confirmText: 'Удалить',
+      title: t('Удалить «{name}» навсегда?', { name: category.name }),
+      description: t('Удалить можно только категорию без блюд. Действие необратимо.'),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', category });
@@ -112,46 +118,46 @@ export default function CategoriesPage() {
   const columns: Column<CategoryView>[] = [
     {
       key: 'name',
-      header: 'Категория',
+      header: t('Категория'),
       sortKey: 'name',
       cell: (row) => <span className="text-ink-900 font-semibold">{row.name}</span>,
     },
     {
       key: 'dishes',
-      header: 'Блюд',
+      header: t('Блюд'),
       sortKey: 'dishesCount',
       cell: (row) => <span className="tabular">{row.dishesCount}</span>,
     },
     {
       key: 'order',
-      header: 'Порядок',
+      header: t('Порядок'),
       sortKey: 'sortOrder',
       cell: (row) => <span className="tabular">{row.sortOrder}</span>,
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       sortKey: 'createdAt',
       cell: (row) => <span className="text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) => row.createdBy?.fullName ?? <span className="text-ink-400">—</span>,
     },
     ...(status !== 'active'
       ? [
           {
             key: 'status',
-            header: 'Статус',
+            header: t('Статус'),
             cell: (row: CategoryView) =>
               row.isActive ? (
                 <Badge tone="success" dot>
-                  Активна
+                  {t('Активна')}
                 </Badge>
               ) : (
                 <Badge tone="neutral" dot>
-                  В архиве
+                  {t('В архиве')}
                 </Badge>
               ),
           },
@@ -161,11 +167,11 @@ export default function CategoriesPage() {
       ? [
           {
             key: 'actions',
-            header: 'Действия',
+            header: t('Действия'),
             cell: (row: CategoryView) => (
               <div className="flex items-center justify-center gap-1">
                 <IconButton
-                  label="Редактировать"
+                  label={t('Редактировать')}
                   icon={<Pencil />}
                   size="sm"
                   className={ACTION_ICON}
@@ -176,7 +182,7 @@ export default function CategoriesPage() {
                 />
                 {row.isActive ? (
                   <IconButton
-                    label="Удалить"
+                    label={t('Удалить')}
                     icon={<Trash2 />}
                     size="sm"
                     className={DANGER_ICON}
@@ -185,7 +191,7 @@ export default function CategoriesPage() {
                 ) : (
                   <>
                     <IconButton
-                      label="Восстановить"
+                      label={t('Восстановить')}
                       icon={<ArchiveRestore />}
                       size="sm"
                       variant="brand"
@@ -193,7 +199,7 @@ export default function CategoriesPage() {
                     />
                     {canPurge && (
                       <IconButton
-                        label="Удалить навсегда"
+                        label={t('Удалить навсегда')}
                         icon={<Trash2 />}
                         size="sm"
                         className={DANGER_ICON}
@@ -212,8 +218,15 @@ export default function CategoriesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Категории"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} в архиве` : ' '}
+        title={t('Категории')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} в архиве', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           canManage && (
             <Button
@@ -223,21 +236,21 @@ export default function CategoriesPage() {
                 setFormOpen(true);
               }}
             >
-              Добавить
+              {t('Добавить')}
             </Button>
           )
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Архив${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              { value: 'archived', label: `${t('Архив')}${counts ? ` (${counts.archived})` : ''}` },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-44"
           />

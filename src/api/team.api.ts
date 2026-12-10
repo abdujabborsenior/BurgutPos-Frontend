@@ -7,6 +7,7 @@ import type {
   LoginEventType,
   LoginEventView,
   Paginated,
+  PaySchedule,
   PermissionInfo,
   RoleView,
   StatusCounts,
@@ -26,6 +27,15 @@ export interface UserInput {
   phone?: string | null;
   roleId: number;
   isActive?: boolean;
+  /** Superadmin only; the server refuses a change from anyone else. */
+  waiterPercent?: number;
+  /** Pay terms — superadmin only, like the percent. */
+  paySchedule?: PaySchedule;
+  /** «Раз в N дней»: N; null for the other schedules. */
+  payPeriodDays?: number | null;
+  payRate?: number;
+  /** YYYY-MM-DD: pay and expenses are counted from it until the first payout. */
+  paySince?: string;
 }
 
 export interface RoleInput {

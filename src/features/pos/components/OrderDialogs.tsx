@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { OrderType, UserRef } from '@/api/types';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { hasPermission, useAuthStore } from '@/stores/auth.store';
 import { CancelOrderModal } from '../modals/CancelOrderModal';
@@ -52,7 +53,7 @@ export function useOrderDialogs() {
         ? () => navigate(`/pos/order/${order.id}`)
         : canPreview
           ? openPreview
-          : () => toast.warning('Это заказ другого официанта'),
+          : () => toast.warning(t('Это заказ другого официанта')),
       onPreview: canPreview ? openPreview : undefined,
       // Only a table order is moved from the board; changing the waiter of a
       // takeaway / hall order happens inside the order itself.
@@ -77,7 +78,7 @@ export function useOrderDialogs() {
 
   /** Name on the tile's lock badge — only when someone else holds the lock. */
   const lockedName = (lockedBy: UserRef | null) =>
-    lockedBy && lockedBy.id !== me?.id ? lockedBy.fullName || 'другой сотрудник' : null;
+    lockedBy && lockedBy.id !== me?.id ? lockedBy.fullName || t('другой сотрудник') : null;
 
   const dialogs = (
     <>

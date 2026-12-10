@@ -8,6 +8,8 @@
  * letter (Қ, Ғ, Ҳ, Ў included) comes out exactly as on screen.
  */
 
+import { currentLang, htmlLang, t } from '@/i18n';
+
 /** 80 mm paper at 203 dpi: 576 dots per line (the server's escpos.ts agrees). */
 const PAPER_DOTS = 576;
 
@@ -49,7 +51,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Не удалось подготовить страницу для печати'));
+    image.onerror = () => reject(new Error(t('Не удалось подготовить страницу для печати')));
     image.src = src;
   });
 }
@@ -58,7 +60,7 @@ function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) =>
-        blob ? resolve(blob) : reject(new Error('Не удалось подготовить страницу для печати')),
+        blob ? resolve(blob) : reject(new Error(t('Не удалось подготовить страницу для печати'))),
       'image/png',
     ),
   );
@@ -80,10 +82,10 @@ export async function renderPagesToPng(body: string, css: string): Promise<Blob[
   document.body.append(frame);
   try {
     const doc = frame.contentDocument;
-    if (!doc) throw new Error('Не удалось подготовить страницу для печати');
+    if (!doc) throw new Error(t('Не удалось подготовить страницу для печати'));
     doc.open();
     doc.write(
-      `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>${css}</style></head><body>${body}</body></html>`,
+      `<!doctype html><html lang="${htmlLang(currentLang())}"><head><meta charset="utf-8"><style>${css}</style></head><body>${body}</body></html>`,
     );
     doc.close();
     await doc.fonts.ready;
@@ -106,7 +108,7 @@ export async function renderPagesToPng(body: string, css: string): Promise<Blob[
       canvas.width = PAPER_DOTS;
       canvas.height = Math.ceil((height * PAPER_DOTS) / width);
       const context = canvas.getContext('2d');
-      if (!context) throw new Error('Не удалось подготовить страницу для печати');
+      if (!context) throw new Error(t('Не удалось подготовить страницу для печати'));
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       // The SVG is vector: drawn at paper size it stays sharp.

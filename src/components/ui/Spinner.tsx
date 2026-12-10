@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 export function Spinner({ className, size = 16 }: { className?: string; size?: number }) {
@@ -16,7 +17,7 @@ export function Spinner({ className, size = 16 }: { className?: string; size?: n
   );
 }
 
-export function PageSpinner({ label = 'Загрузка…' }: { label?: string }) {
+export function PageSpinner({ label = t('Загрузка…') }: { label?: string }) {
   return (
     <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-ink-500">
       <Spinner size={28} className="text-brand-700" />

@@ -23,6 +23,7 @@ import {
   usePrompt,
   type Column,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { useListState } from '@/hooks/useListState';
 import { formatCurrency, formatDateTime, formatMoney, formatQty, plural, shiftDateKey, todayKey } from '@/lib/format';
 import { LOCATION_LABELS } from '@/lib/labels';
@@ -42,11 +43,11 @@ import {
 type Period = 'all' | 'today' | '7d' | '30d' | 'custom';
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
-  { value: 'all', label: 'За всё время' },
-  { value: 'today', label: 'Сегодня' },
-  { value: '7d', label: 'Последние 7 дней' },
-  { value: '30d', label: 'Последние 30 дней' },
-  { value: 'custom', label: 'Период…' },
+  { value: 'all', label: t('За всё время') },
+  { value: 'today', label: t('Сегодня') },
+  { value: '7d', label: t('Последние 7 дней') },
+  { value: '30d', label: t('Последние 30 дней') },
+  { value: 'custom', label: t('Период…') },
 ];
 
 const PERIODS = PERIOD_OPTIONS.map((option) => option.value);
@@ -104,7 +105,11 @@ export default function ReceiptsPage() {
     mutationFn: ({ receipt, reason }: { receipt: ReceiptView; reason: string }) =>
       stockApi.archiveReceipt(receipt.id, reason || undefined),
     onSuccess: (_result, { receipt }) => {
-      toast.success(`Приход «${receipt.item?.name ?? `#${receipt.id}`}» отменён и перемещён в архив`);
+      toast.success(
+        t('Приход «{name}» отменён и перемещён в архив', {
+          name: receipt.item?.name ?? `#${receipt.id}`,
+        }),
+      );
       invalidateScopes('stock', 'menu');
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -114,15 +119,18 @@ export default function ReceiptsPage() {
     const amount = formatQtyUnit(receipt.quantity, receipt.item?.unit);
     const place = receipt.location ? ` (${LOCATION_LABELS[receipt.location].toLowerCase()})` : '';
     const reason = await prompt({
-      title: `Отменить приход «${receipt.item?.name ?? `#${receipt.id}`}»?`,
+      title: t('Отменить приход «{name}»?', { name: receipt.item?.name ?? `#${receipt.id}` }),
       description:
-        `Остаток уменьшится обратно на ${amount}${place}, приход переместится в архив.` +
+        t('Остаток уменьшится обратно на {amount}{place}, приход переместится в архив.', {
+          amount,
+          place,
+        }) +
         (receipt.itemType === 'DISH'
-          ? ' Если часть уже продана или списана, отмена может быть отклонена из-за нехватки остатка.'
+          ? ` ${t('Если часть уже продана или списана, отмена может быть отклонена из-за нехватки остатка.')}`
           : ''),
-      confirmText: 'Отменить приход',
+      confirmText: t('Отменить приход'),
       tone: 'danger',
-      reason: { label: 'Причина', placeholder: 'Необязательно, например: ошибка ввода' },
+      reason: { label: t('Причина'), placeholder: t('Необязательно, например: ошибка ввода') },
     });
     if (reason !== null) archive.mutate({ receipt, reason });
   };
@@ -139,13 +147,13 @@ export default function ReceiptsPage() {
   const columns: Column<ReceiptView>[] = [
     {
       key: 'createdAt',
-      header: 'Дата',
+      header: t('Дата'),
       sortKey: 'createdAt',
       cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'item',
-      header: 'Позиция',
+      header: t('Позиция'),
       sortKey: 'item',
       cell: (row) => (
         <div className="flex flex-col items-center gap-0.5">
@@ -153,7 +161,7 @@ export default function ReceiptsPage() {
             <span className="font-semibold text-ink-900">{row.item?.name ?? `#${row.id}`}</span>
             {row.itemType === 'INGREDIENT' && (
               <Badge size="sm" tone="neutral">
-                Ингредиент
+                {t('Ингредиент')}
               </Badge>
             )}
           </span>
@@ -163,7 +171,7 @@ export default function ReceiptsPage() {
     },
     {
       key: 'quantity',
-      header: 'Кол-во',
+      header: t('Кол-во'),
       sortKey: 'quantity',
       cell: (row) => (
         <span className="whitespace-nowrap tabular">
@@ -173,31 +181,31 @@ export default function ReceiptsPage() {
     },
     {
       key: 'purchasePrice',
-      header: 'Цена закупки',
+      header: t('Цена закупки'),
       sortKey: 'purchasePrice',
       cell: (row) => <span className="tabular">{formatMoney(row.purchasePrice)}</span>,
     },
     {
       key: 'salePrice',
-      header: 'Цена продажи',
+      header: t('Цена продажи'),
       sortKey: 'salePrice',
       cell: (row) =>
         row.itemType === 'DISH' && row.salePrice !== null ? <span className="tabular">{formatMoney(row.salePrice)}</span> : muted,
     },
     {
       key: 'total',
-      header: 'Сумма',
+      header: t('Сумма'),
       sortKey: 'total',
       cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatMoney(row.total)}</span>,
     },
     {
       key: 'createdBy',
-      header: 'Кто добавил',
+      header: t('Кто добавил'),
       cell: (row) => row.createdBy?.fullName ?? muted,
     },
     {
       key: 'comment',
-      header: 'Комментарий',
+      header: t('Комментарий'),
       cell: (row) =>
         row.comment ? (
           <span className="mx-auto block max-w-56 truncate text-ink-600" title={row.comment}>
@@ -211,19 +219,19 @@ export default function ReceiptsPage() {
       ? [
           {
             key: 'archivedAt',
-            header: 'Архивирован',
+            header: t('Архивирован'),
             cell: (row: ReceiptView) => (
               <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.archivedAt)}</span>
             ),
           },
           {
             key: 'archivedBy',
-            header: 'Кем',
+            header: t('Кем'),
             cell: (row: ReceiptView) => row.archivedBy?.fullName ?? muted,
           },
           {
             key: 'archiveReason',
-            header: 'Причина',
+            header: t('Причина'),
             cell: (row: ReceiptView) =>
               row.archiveReason ? (
                 <span className="mx-auto block max-w-56 truncate text-ink-600" title={row.archiveReason}>
@@ -239,11 +247,11 @@ export default function ReceiptsPage() {
       ? [
           {
             key: 'actions',
-            header: 'Действия',
+            header: t('Действия'),
             cell: (row: ReceiptView) => (
               <div className="flex items-center justify-center">
                 <IconButton
-                  label="Отменить приход"
+                  label={t('Отменить приход')}
                   icon={<Trash2 />}
                   size="sm"
                   variant="danger"
@@ -260,7 +268,7 @@ export default function ReceiptsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Приход"
+        title={t('Приход')}
         subtitle={
           summary
             ? `${formatQty(summary.count)} ${plural(summary.count, ['операция', 'операции', 'операций'])} · ${formatCurrency(summary.totalSum)}`
@@ -269,7 +277,7 @@ export default function ReceiptsPage() {
         actions={
           canManage && (
             <Button leftIcon={<Plus className="size-4" />} onClick={() => setFormOpen(true)}>
-              Добавить приход
+              {t('Добавить приход')}
             </Button>
           )
         }
@@ -278,13 +286,17 @@ export default function ReceiptsPage() {
         <Toolbar>
           <Segmented
             items={[
-              { value: 'false', label: 'Активные' },
-              { value: 'true', label: 'Архив' },
+              { value: 'false', label: t('Активные') },
+              { value: 'true', label: t('Архив') },
             ]}
             value={archived ? 'true' : 'false'}
             onChange={(value) => list.setFilter('archived', value)}
           />
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск по позиции" />
+          <SearchInput
+            value={list.search}
+            onChange={list.setSearch}
+            placeholder={t('Поиск по позиции')}
+          />
           <Select
             value={itemType}
             onChange={(value) => list.setFilter('itemType', value)}
@@ -309,17 +321,17 @@ export default function ReceiptsPage() {
             ) : !hasFilters ? (
               <EmptyState
                 compact
-                title={archived ? 'Архив пуст' : 'Приходов пока нет'}
+                title={archived ? t('Архив пуст') : t('Приходов пока нет')}
                 description={
                   archived
-                    ? 'Сюда попадают отменённые приходы'
-                    : 'Оформите приход — остатки товаров и ингредиентов обновятся автоматически'
+                    ? t('Сюда попадают отменённые приходы')
+                    : t('Оформите приход — остатки товаров и ингредиентов обновятся автоматически')
                 }
                 action={
                   !archived &&
                   canManage && (
                     <Button leftIcon={<Plus className="size-4" />} onClick={() => setFormOpen(true)}>
-                      Добавить приход
+                      {t('Добавить приход')}
                     </Button>
                   )
                 }

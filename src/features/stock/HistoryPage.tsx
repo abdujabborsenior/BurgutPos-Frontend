@@ -22,6 +22,7 @@ import {
   type Column,
   type SelectOption,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
 import { formatDateTime, formatQty } from '@/lib/format';
@@ -33,18 +34,18 @@ import { LoadError, MovementTypeBadge, QtyDelta } from './StockParts';
 import { pickOption, toId, unitLabel } from './stock.utils';
 
 const TYPE_OPTIONS: SelectOption<'' | StockMovementType>[] = [
-  { value: '', label: 'Все операции' },
+  { value: '', label: t('Все операции') },
   ...(Object.entries(MOVEMENT_TYPE_LABELS) as [StockMovementType, string][]).map(([value, label]) => ({ value, label })),
 ];
 
 const ITEM_TYPE_OPTIONS: SelectOption<'' | StockItemType>[] = [
-  { value: '', label: 'Все' },
-  { value: 'DISH', label: 'Блюда и товары' },
-  { value: 'INGREDIENT', label: 'Ингредиенты' },
+  { value: '', label: t('Все') },
+  { value: 'DISH', label: t('Блюда и товары') },
+  { value: 'INGREDIENT', label: t('Ингредиенты') },
 ];
 
 const LOCATION_OPTIONS: SelectOption<'' | StockLocation>[] = [
-  { value: '', label: 'Все места' },
+  { value: '', label: t('Все места') },
   { value: 'SALE', label: LOCATION_LABELS.SALE },
   { value: 'WAREHOUSE', label: LOCATION_LABELS.WAREHOUSE },
 ];
@@ -119,9 +120,23 @@ export default function HistoryPage() {
   const linkedOrderNumber = rows?.find((row) => row.orderId === orderId)?.orderNumber;
 
   const chips: { key: LinkedFilter; label: string }[] = [];
-  if (dishId) chips.push({ key: 'dishId', label: `Позиция: ${itemName('DISH', dishId)}` });
-  if (ingredientId) chips.push({ key: 'ingredientId', label: `Ингредиент: ${itemName('INGREDIENT', ingredientId)}` });
-  if (orderId) chips.push({ key: 'orderId', label: linkedOrderNumber ? `Заказ #${linkedOrderNumber}` : `Заказ (ID ${orderId})` });
+  if (dishId) {
+    chips.push({ key: 'dishId', label: t('Позиция: {name}', { name: itemName('DISH', dishId) }) });
+  }
+  if (ingredientId) {
+    chips.push({
+      key: 'ingredientId',
+      label: t('Ингредиент: {name}', { name: itemName('INGREDIENT', ingredientId) }),
+    });
+  }
+  if (orderId) {
+    chips.push({
+      key: 'orderId',
+      label: linkedOrderNumber
+        ? t('Заказ #{number}', { number: linkedOrderNumber })
+        : t('Заказ (ID {id})', { id: orderId }),
+    });
+  }
 
   const today = todayPeriod();
   const hasFilters =
@@ -161,17 +176,17 @@ export default function HistoryPage() {
   const columns: Column<MovementView>[] = [
     {
       key: 'createdAt',
-      header: 'Дата',
+      header: t('Дата'),
       cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'item',
-      header: 'Название',
+      header: t('Название'),
       cell: (row) =>
         row.item ? (
           <button
             type="button"
-            title="Показать движения только этой позиции"
+            title={t('Показать движения только этой позиции')}
             onClick={() => showItem(row)}
             className="font-semibold text-ink-900 transition-colors hover:text-brand-800 hover:underline"
           >
@@ -183,31 +198,31 @@ export default function HistoryPage() {
     },
     {
       key: 'itemType',
-      header: 'Тип',
+      header: t('Тип'),
       cell: (row) => (
         <Badge size="sm" tone="neutral">
-          {row.itemType === 'INGREDIENT' ? 'Ингредиент' : 'Блюдо'}
+          {row.itemType === 'INGREDIENT' ? t('Ингредиент') : t('Блюдо')}
         </Badge>
       ),
     },
     {
       key: 'type',
-      header: 'Операция',
+      header: t('Операция'),
       cell: (row) => <MovementTypeBadge type={row.type} />,
     },
     {
       key: 'location',
-      header: 'Место',
+      header: t('Место'),
       cell: (row) => (row.location ? <span className="text-ink-700">{LOCATION_LABELS[row.location]}</span> : muted),
     },
     {
       key: 'quantity',
-      header: 'Изменение',
+      header: t('Изменение'),
       cell: (row) => <QtyDelta value={row.quantity} unit={row.item?.unit} />,
     },
     {
       key: 'balanceAfter',
-      header: 'Остаток после',
+      header: t('Остаток после'),
       cell: (row) => (
         <span className="whitespace-nowrap tabular">
           <span className={row.balanceAfter < 0 ? 'font-medium text-danger-600' : 'text-ink-800'}>
@@ -219,10 +234,10 @@ export default function HistoryPage() {
     },
     {
       key: 'document',
-      header: 'Документ',
+      header: t('Документ'),
       cell: (row) => {
         if (row.orderId) {
-          const label = `Заказ #${row.orderNumber ?? row.orderId}`;
+          const label = t('Заказ #{number}', { number: row.orderNumber ?? row.orderId });
           return canOpenOrders ? (
             <Link
               to={`/pos/order/${row.orderId}`}
@@ -234,18 +249,24 @@ export default function HistoryPage() {
             <span className="whitespace-nowrap text-ink-700">{label}</span>
           );
         }
-        if (row.receiptId) return <span className="whitespace-nowrap text-ink-700">Приход #{row.receiptId}</span>;
+        if (row.receiptId) {
+          return (
+            <span className="whitespace-nowrap text-ink-700">
+              {t('Приход #{id}', { id: row.receiptId })}
+            </span>
+          );
+        }
         return muted;
       },
     },
     {
       key: 'createdBy',
-      header: 'Кто',
+      header: t('Кто'),
       cell: (row) => (row.createdBy ? <span className="whitespace-nowrap">{row.createdBy.fullName}</span> : muted),
     },
     {
       key: 'comment',
-      header: 'Комментарий',
+      header: t('Комментарий'),
       cell: (row) =>
         row.comment ? (
           <span className="mx-auto block max-w-56 truncate text-ink-600" title={row.comment}>
@@ -259,11 +280,18 @@ export default function HistoryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="История склада" subtitle="Все изменения остатков блюд и ингредиентов" />
+      <PageHeader
+        title={t('История склада')}
+        subtitle={t('Все изменения остатков блюд и ингредиентов')}
+      />
       <PeriodCard value={period} onChange={setPeriod} />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск по названию" />
+          <SearchInput
+            value={list.search}
+            onChange={list.setSearch}
+            placeholder={t('Поиск по названию')}
+          />
           <Select
             value={itemType ?? ''}
             onChange={(value) => list.setFilter('itemType', value)}
@@ -286,14 +314,14 @@ export default function HistoryPage() {
             value={userId ?? null}
             onChange={(value) => list.setFilter('userId', value)}
             options={userOptions}
-            placeholder="Все сотрудники"
-            emptyText="Сотрудник не найден"
+            placeholder={t('Все сотрудники')}
+            emptyText={t('Сотрудник не найден')}
             clearable
             className="w-full sm:w-56"
           />
           {hasFilters && (
             <Button variant="ghost" onClick={resetFilters}>
-              Сбросить
+              {t('Сбросить')}
             </Button>
           )}
         </Toolbar>
@@ -304,7 +332,7 @@ export default function HistoryPage() {
                 {chip.label}
                 <button
                   type="button"
-                  aria-label={`Убрать фильтр «${chip.label}»`}
+                  aria-label={t('Убрать фильтр «{name}»', { name: chip.label })}
                   onClick={() => list.setFilter(chip.key, undefined)}
                   className="rounded-full p-0.5 text-brand-700 transition-colors hover:bg-brand-100 hover:text-brand-900"
                 >
@@ -325,7 +353,11 @@ export default function HistoryPage() {
             query.isError ? (
               <LoadError error={query.error} />
             ) : (
-              <EmptyState compact title="Нет записей" description="Измените период или условия фильтра" />
+              <EmptyState
+                compact
+                title={t('Нет записей')}
+                description={t('Измените период или условия фильтра')}
+              />
             )
           }
         />

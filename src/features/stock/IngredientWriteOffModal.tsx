@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi } from '@/api/stock.api';
 import type { IngredientView } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { BalanceShift, FillMaxHint } from './StockParts';
 import { formatQtyUnit, MAX_COMMENT, MAX_STOCK_QTY, requiredNumber, roundTo, unitLabel } from './stock.utils';
@@ -16,14 +17,16 @@ import { formatQtyUnit, MAX_COMMENT, MAX_STOCK_QTY, requiredNumber, roundTo, uni
 function makeSchema(ingredient: IngredientView | null) {
   return z
     .object({
-      quantity: requiredNumber('Укажите количество', (value) =>
-        value.min(0.001, 'Количество должно быть больше нуля').max(MAX_STOCK_QTY, 'Слишком большое количество'),
+      quantity: requiredNumber(t('Укажите количество'), (value) =>
+        value
+          .min(0.001, t('Количество должно быть больше нуля'))
+          .max(MAX_STOCK_QTY, t('Слишком большое количество')),
       ),
       reason: z
         .string()
         .trim()
-        .min(1, 'Укажите причину списания')
-        .max(MAX_COMMENT, `Не более ${MAX_COMMENT} символов`),
+        .min(1, t('Укажите причину списания'))
+        .max(MAX_COMMENT, t('Не более {count} символов', { count: MAX_COMMENT })),
     })
     .superRefine((values, ctx) => {
       if (ingredient && values.quantity > ingredient.quantity) {
@@ -32,8 +35,10 @@ function makeSchema(ingredient: IngredientView | null) {
           path: ['quantity'],
           message:
             ingredient.quantity > 0
-              ? `Нельзя списать больше остатка: ${formatQtyUnit(ingredient.quantity, ingredient.unit)}`
-              : 'Нет остатка для списания',
+              ? t('Нельзя списать больше остатка: {qty}', {
+                  qty: formatQtyUnit(ingredient.quantity, ingredient.unit),
+                })
+              : t('Нет остатка для списания'),
         });
       }
     });
@@ -69,7 +74,12 @@ export function IngredientWriteOffModal({
     mutationFn: ({ target, values }: { target: IngredientView; values: FormOutput }) =>
       stockApi.writeOffIngredient(target.id, { quantity: values.quantity, reason: values.reason }),
     onSuccess: (_result, { target, values }) => {
-      toast.success(`«${target.name}»: списано ${formatQtyUnit(values.quantity, target.unit)}`);
+      toast.success(
+        t('«{name}»: списано {qty}', {
+          name: target.name,
+          qty: formatQtyUnit(values.quantity, target.unit),
+        }),
+      );
       invalidateScopes('stock');
       onClose();
     },
@@ -85,15 +95,19 @@ export function IngredientWriteOffModal({
       locked={mutation.isPending}
       size="sm"
       icon={<PackageMinus />}
-      title="Списание"
-      description={ingredient ? `«${ingredient.name}» — порча, истёк срок годности и другие потери.` : undefined}
+      title={t('Списание')}
+      description={
+        ingredient
+          ? t('«{name}» — порча, истёк срок годности и другие потери.', { name: ingredient.name })
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="ingredient-write-off-form" variant="danger" loading={mutation.isPending}>
-            Списать
+            {t('Списать')}
           </Button>
         </>
       }
@@ -106,7 +120,7 @@ export function IngredientWriteOffModal({
           noValidate
         >
           <BalanceShift
-            label="Остаток"
+            label={t('Остаток')}
             current={ingredient.quantity}
             next={quantity === null ? null : roundTo(ingredient.quantity - quantity, 3)}
             unit={ingredient.unit}
@@ -116,7 +130,7 @@ export function IngredientWriteOffModal({
             name="quantity"
             render={({ field, fieldState }) => (
               <NumericInput
-                label="Количество"
+                label={t('Количество')}
                 required
                 autoFocus
                 value={field.value}
@@ -130,7 +144,7 @@ export function IngredientWriteOffModal({
                 error={fieldState.error?.message}
                 hint={
                   <FillMaxHint
-                    label="Доступно"
+                    label={t('Доступно')}
                     value={available}
                     unit={ingredient.unit}
                     onFill={() => form.setValue('quantity', available, { shouldValidate: true, shouldDirty: true })}
@@ -140,11 +154,11 @@ export function IngredientWriteOffModal({
             )}
           />
           <Textarea
-            label="Причина"
+            label={t('Причина')}
             required
             rows={2}
             maxLength={MAX_COMMENT}
-            placeholder="Например: истёк срок годности"
+            placeholder={t('Например: истёк срок годности')}
             error={form.formState.errors.reason?.message}
             {...form.register('reason')}
           />

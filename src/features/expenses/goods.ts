@@ -1,4 +1,5 @@
 import type { ExpenseGoodsOption, StockLocation } from '@/api/types';
+import { t } from '@/i18n';
 import { formatQty } from '@/lib/format';
 import { FRACTIONAL_DISH_UNITS, STOCK_UNIT_LABELS } from '@/lib/labels';
 
@@ -33,9 +34,12 @@ export const decimalsOf = (option: ExpenseGoodsOption) =>
 
 /** The reason a line cannot be taken as it is — null when it can. */
 export function lineProblem(line: GoodsLine): string | null {
-  if (line.quantity === null || line.quantity <= 0) return 'Укажите количество';
+  if (line.quantity === null || line.quantity <= 0) return t('Укажите количество');
   if (line.quantity > availableOf(line)) {
-    return `Не больше ${formatQty(Math.max(availableOf(line), 0))} ${STOCK_UNIT_LABELS[line.option.unit]}`;
+    return t('Не больше {quantity} {unit}', {
+      quantity: formatQty(Math.max(availableOf(line), 0)),
+      unit: STOCK_UNIT_LABELS[line.option.unit],
+    });
   }
   return null;
 }

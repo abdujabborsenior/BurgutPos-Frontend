@@ -1,9 +1,10 @@
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateKey, formatMoney, formatPercent, todayKey } from '@/lib/format';
 
 const SAMPLE_LINES = [
-  { name: 'Плов чайханский', quantity: 2, price: 45_000 },
-  { name: 'Чай зелёный', quantity: 1, price: 8_000 },
+  { name: t('Плов чайханский'), quantity: 2, price: 45_000 },
+  { name: t('Чай зелёный'), quantity: 1, price: 8_000 },
 ];
 
 function Divider() {
@@ -42,7 +43,7 @@ export function ReceiptPreview({
       <div className="mx-auto w-full max-w-[300px] bg-white px-5 py-6 text-[12.5px] leading-relaxed text-ink-800 shadow-raised">
         <div className="text-center break-words">
           <p className={cn('text-[15px] font-semibold', name ? 'text-ink-900' : 'text-ink-300')}>
-            {name || 'Название заведения'}
+            {name || t('Название заведения')}
           </p>
           {phone.trim() && <p className="tabular">{phone.trim()}</p>}
           {address.trim() && <p>{address.trim()}</p>}
@@ -51,10 +52,10 @@ export function ReceiptPreview({
 
         <Divider />
         <div className="flex justify-between text-[11.5px] text-ink-500">
-          <span>Чек № 1024</span>
+          <span>{t('Чек № 1024')}</span>
           <span className="tabular">{formatDateKey(todayKey())}</span>
         </div>
-        <p className="text-[11.5px] text-ink-500">Стол 5 · Официант: Азиз</p>
+        <p className="text-[11.5px] text-ink-500">{t('Стол 5 · Официант: Азиз')}</p>
 
         <Divider />
         <div className="flex flex-col gap-1.5">
@@ -73,17 +74,17 @@ export function ReceiptPreview({
 
         <Divider />
         <p className="flex justify-between">
-          <span>Подытог</span>
+          <span>{t('Подытог')}</span>
           <span className="tabular">{formatMoney(subtotal)}</span>
         </p>
         {service > 0 && (
           <p className="flex justify-between">
-            <span>Обслуживание {formatPercent(servicePercent)}</span>
+            <span>{t('Обслуживание {percent}', { percent: formatPercent(servicePercent) })}</span>
             <span className="tabular">{formatMoney(service)}</span>
           </p>
         )}
         <p className="mt-1.5 flex justify-between text-[15px] font-semibold text-ink-900">
-          <span>ИТОГО</span>
+          <span>{t('ИТОГО')}</span>
           <span className="tabular">{formatMoney(total)}</span>
         </p>
 
@@ -94,7 +95,7 @@ export function ReceiptPreview({
           </>
         )}
       </div>
-      <p className="mt-3 text-center text-xs text-ink-500">Пример: заказ за столом, суммы в сумах</p>
+      <p className="mt-3 text-center text-xs text-ink-500">{t('Пример: заказ за столом, суммы в сумах')}</p>
     </div>
   );
 }

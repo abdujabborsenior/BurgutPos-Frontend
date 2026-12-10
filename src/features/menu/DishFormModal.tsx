@@ -12,6 +12,7 @@ import { printersApi } from '@/api/settings.api';
 import { ingredientsApi } from '@/api/stock.api';
 import type { DishDetail, DishUnit } from '@/api/types';
 import { Button, Combobox, Input, Modal, NumericInput, PageSpinner, Select, Switch } from '@/components/ui';
+import { t, tRich } from '@/i18n';
 import { DISH_UNIT_OPTIONS, INGREDIENT_UNIT_LABELS } from '@/lib/labels';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
@@ -19,10 +20,13 @@ import { invalidateScopes } from '@/lib/realtime';
 const MAX_IMAGE = 5 * 1024 * 1024;
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название').max(150, 'Не более 150 символов'),
-  categoryId: z.number({ error: 'Выберите категорию' }).int().positive('Выберите категорию'),
+  name: z.string().trim().min(1, t('Укажите название')).max(150, t('Не более 150 символов')),
+  categoryId: z.number({ error: t('Выберите категорию') }).int().positive(t('Выберите категорию')),
   printerId: z.number().int().positive().nullable(),
-  price: z.number({ error: 'Укажите цену' }).min(0, 'Цена не может быть отрицательной').max(1_000_000_000, 'Слишком большая цена'),
+  price: z
+    .number({ error: t('Укажите цену') })
+    .min(0, t('Цена не может быть отрицательной'))
+    .max(1_000_000_000, t('Слишком большая цена')),
   unit: z.enum(['PCS', 'PORTION', 'KG', 'L']),
   sortOrder: z.number().int().min(0).max(100000).nullable(),
   isAvailable: z.boolean(),
@@ -30,12 +34,21 @@ const schema = z.object({
   ingredients: z
     .array(
       z.object({
-        ingredientId: z.number({ error: 'Выберите ингредиент' }).int().positive('Выберите ингредиент'),
-        quantity: z.number({ error: 'Укажите количество' }).positive('Больше нуля').max(100000),
+        ingredientId: z
+          .number({ error: t('Выберите ингредиент') })
+          .int()
+          .positive(t('Выберите ингредиент')),
+        quantity: z
+          .number({ error: t('Укажите количество') })
+          .positive(t('Больше нуля'))
+          .max(100000),
       }),
     )
     .max(100)
-    .refine((lines) => new Set(lines.map((line) => line.ingredientId)).size === lines.length, 'Ингредиент указан дважды'),
+    .refine(
+      (lines) => new Set(lines.map((line) => line.ingredientId)).size === lines.length,
+      t('Ингредиент указан дважды'),
+    ),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -74,7 +87,7 @@ function ImagePicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-medium text-ink-700">Фото</span>
+      <span className="text-[13px] font-medium text-ink-700">{t('Фото')}</span>
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-dashed border-ink-300 bg-ink-25">
         {shown ? (
           <>
@@ -82,7 +95,7 @@ function ImagePicker({
             <button
               type="button"
               onClick={onRemove}
-              aria-label="Удалить фото"
+              aria-label={t('Удалить фото')}
               className="absolute top-2 right-2 rounded-lg bg-white/95 p-1.5 text-ink-600 shadow-card hover:text-danger-600"
             >
               <X className="size-4" />
@@ -95,14 +108,14 @@ function ImagePicker({
             className="flex size-full flex-col items-center justify-center gap-2 text-ink-500 transition-colors hover:bg-ink-50 hover:text-brand-800"
           >
             <ImagePlus className="size-7" />
-            <span className="text-[13px] font-medium">Загрузить фото</span>
-            <span className="text-[11px] text-ink-400">JPG, PNG или WebP, до 5 МБ</span>
+            <span className="text-[13px] font-medium">{t('Загрузить фото')}</span>
+            <span className="text-[11px] text-ink-400">{t('JPG, PNG или WebP, до 5 МБ')}</span>
           </button>
         )}
       </div>
       {shown && (
         <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
-          Заменить фото
+          {t('Заменить фото')}
         </Button>
       )}
       <input
@@ -115,7 +128,7 @@ function ImagePicker({
           event.target.value = '';
           if (!picked) return;
           if (picked.size > MAX_IMAGE) {
-            toast.error('Размер изображения — не более 5 МБ');
+            toast.error(t('Размер изображения — не более 5 МБ'));
             return;
           }
           onFile(picked);
@@ -138,14 +151,14 @@ export function DishFormModal({ open, dishId, onClose }: { open: boolean; dishId
       locked={pending}
       size="xl"
       icon={<UtensilsCrossed />}
-      title={editing ? 'Редактирование блюда' : 'Новое блюдо'}
+      title={editing ? t('Редактирование блюда') : t('Новое блюдо')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={pending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="dish-form" loading={pending} disabled={loading}>
-            {editing ? 'Сохранить' : 'Создать'}
+            {editing ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -203,14 +216,16 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
         if (file) await dishesApi.uploadImage(saved.id, file);
         else if (imageRemoved && saved.imageUrl) await dishesApi.removeImage(saved.id);
       } catch (error) {
-        toast.error(`Блюдо сохранено, но фото не загружено: ${getErrorMessage(error)}`);
+        toast.error(
+          t('Блюдо сохранено, но фото не загружено: {error}', { error: getErrorMessage(error) }),
+        );
       }
       return saved;
     },
     onMutate: () => onPending(true),
     onSettled: () => onPending(false),
     onSuccess: () => {
-      toast.success(editing ? 'Блюдо сохранено' : 'Блюдо создано');
+      toast.success(editing ? t('Блюдо сохранено') : t('Блюдо создано'));
       invalidateScopes('menu', 'stock');
       onDone();
     },
@@ -243,18 +258,18 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
         }}
       />
       <div className="flex flex-col gap-4">
-        <Input label="Название" required autoFocus error={errors.name?.message} {...form.register('name')} />
+        <Input label={t('Название')} required autoFocus error={errors.name?.message} {...form.register('name')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             control={form.control}
             name="categoryId"
             render={({ field }) => (
               <Select
-                label="Категория"
+                label={t('Категория')}
                 required
                 value={field.value || null}
                 onChange={(value) => field.onChange(value ?? 0)}
-                placeholder="Выберите категорию"
+                placeholder={t('Выберите категорию')}
                 error={errors.categoryId?.message}
                 options={(categories.data ?? []).map((category) => ({ value: category.id, label: category.name }))}
               />
@@ -265,10 +280,13 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
             name="printerId"
             render={({ field }) => (
               <Select
-                label="Принтер (станция)"
+                label={t('Принтер (станция)')}
                 value={field.value}
                 onChange={field.onChange}
-                options={[{ value: null, label: 'Без принтера' }, ...(printers.data ?? []).map((printer) => ({ value: printer.id, label: printer.name }))]}
+                options={[
+                  { value: null, label: t('Без принтера') },
+                  ...(printers.data ?? []).map((printer) => ({ value: printer.id, label: printer.name })),
+                ]}
               />
             )}
           />
@@ -276,7 +294,16 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
             control={form.control}
             name="price"
             render={({ field }) => (
-              <NumericInput label="Цена" required value={field.value} onChange={(value) => field.onChange(value ?? 0)} decimals={2} min={0} suffix="сум" error={errors.price?.message} />
+              <NumericInput
+                label={t('Цена')}
+                required
+                value={field.value}
+                onChange={(value) => field.onChange(value ?? 0)}
+                decimals={2}
+                min={0}
+                suffix={t('сум')}
+                error={errors.price?.message}
+              />
             )}
           />
           <Controller
@@ -284,11 +311,15 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
             name="unit"
             render={({ field }) => (
               <Select<DishUnit>
-                label="Единица продажи"
+                label={t('Единица продажи')}
                 value={field.value}
                 onChange={field.onChange}
                 options={DISH_UNIT_OPTIONS}
-                hint={field.value === 'KG' || field.value === 'L' ? 'Можно продавать дробное количество' : undefined}
+                hint={
+                  field.value === 'KG' || field.value === 'L'
+                    ? t('Можно продавать дробное количество')
+                    : undefined
+                }
               />
             )}
           />
@@ -296,7 +327,14 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
             control={form.control}
             name="sortOrder"
             render={({ field }) => (
-              <NumericInput label="Порядок" value={field.value} onChange={field.onChange} min={0} max={100000} hint="Пусто — в конец категории" />
+              <NumericInput
+                label={t('Порядок')}
+                value={field.value}
+                onChange={field.onChange}
+                min={0}
+                max={100000}
+                hint={t('Пусто — в конец категории')}
+              />
             )}
           />
         </div>
@@ -305,14 +343,24 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
             control={form.control}
             name="isAvailable"
             render={({ field }) => (
-              <Switch label="В наличии" description="Если выключено — блюдо нельзя заказать" checked={field.value} onChange={field.onChange} />
+              <Switch
+                label={t('В наличии')}
+                description={t('Если выключено — блюдо нельзя заказать')}
+                checked={field.value}
+                onChange={field.onChange}
+              />
             )}
           />
           <Controller
             control={form.control}
             name="trackStock"
             render={({ field }) => (
-              <Switch label="Учитывать остаток" description="Продажа уменьшает остаток «в продаже»" checked={field.value} onChange={field.onChange} />
+              <Switch
+                label={t('Учитывать остаток')}
+                description={t('Продажа уменьшает остаток «в продаже»')}
+                checked={field.value}
+                onChange={field.onChange}
+              />
             )}
           />
         </div>
@@ -320,8 +368,10 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
         <div className="rounded-2xl border border-ink-150">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-ink-900">Техкарта</p>
-              <p className="text-xs text-ink-500">Ингредиенты списываются со склада при каждой продаже</p>
+              <p className="text-sm font-semibold text-ink-900">{t('Техкарта')}</p>
+              <p className="text-xs text-ink-500">
+                {t('Ингредиенты списываются со склада при каждой продаже')}
+              </p>
             </div>
             <Button
               variant="brand-soft"
@@ -330,11 +380,11 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
               onClick={() => recipe.append({ ingredientId: 0, quantity: 0 })}
               disabled={recipe.fields.length >= 100}
             >
-              Ингредиент
+              {t('Ингредиент')}
             </Button>
           </div>
           {recipe.fields.length === 0 ? (
-            <p className="px-4 py-5 text-center text-[13px] text-ink-500">Техкарта не заполнена</p>
+            <p className="px-4 py-5 text-center text-[13px] text-ink-500">{t('Техкарта не заполнена')}</p>
           ) : (
             <div className="flex flex-col gap-2 p-3">
               {recipe.fields.map((field, index) => {
@@ -349,7 +399,7 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
                         <Combobox
                           value={control.value || null}
                           onChange={(value) => control.onChange(value ?? 0)}
-                          placeholder="Ингредиент"
+                          placeholder={t('Ингредиент')}
                           error={lineErrors?.ingredientId?.message}
                           options={(ingredients.data ?? []).map((item) => ({
                             value: item.id,
@@ -378,7 +428,7 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
                     </span>
                     <button
                       type="button"
-                      aria-label="Убрать ингредиент"
+                      aria-label={t('Убрать ингредиент')}
                       onClick={() => recipe.remove(index)}
                       className="mt-1 rounded-lg p-2 text-ink-400 hover:bg-danger-50 hover:text-danger-600"
                     >
@@ -392,12 +442,19 @@ function DishForm({ dish, onPending, onDone }: { dish: DishDetail | null; onPend
               ) : null}
               <div className="mt-1 flex flex-wrap justify-end gap-x-5 gap-y-1 border-t border-ink-100 pt-2.5 text-[13px]">
                 <span className="text-ink-500">
-                  Себестоимость: <span className="font-semibold text-ink-900 tabular">{formatMoney(recipeCost)}</span>
+                  {tRich('Себестоимость: {value}', {
+                    value: <span className="font-semibold text-ink-900 tabular">{formatMoney(recipeCost)}</span>,
+                  })}
                 </span>
                 {margin !== null && (
                   <span className="text-ink-500">
-                    Наценка:{' '}
-                    <span className={margin < 0 ? 'font-semibold text-danger-600' : 'font-semibold text-success-700'}>{formatPercent(Math.round(margin))}</span>
+                    {tRich('Наценка: {value}', {
+                      value: (
+                        <span className={margin < 0 ? 'font-semibold text-danger-600' : 'font-semibold text-success-700'}>
+                          {formatPercent(Math.round(margin))}
+                        </span>
+                      ),
+                    })}
                   </span>
                 )}
               </div>

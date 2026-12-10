@@ -4,9 +4,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import type { BoardTable } from '@/api/types';
 import { Button, EmptyState, PageSpinner, Segmented, type SegmentItem } from '@/components/ui';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { useAuthStore, useCan } from '@/stores/auth.store';
-import { DraftTableCard, FreeTableCard, OrderCard } from './components/OrderCard';
+import { eatInTone } from './components/boardTone';
+import { BoardLegend, DraftTableCard, FreeTableCard, OrderCard } from './components/OrderCard';
 import { useOrderDialogs } from './components/OrderDialogs';
 import { ShiftBanner } from './components/ShiftBanner';
 import { useBoard, useShiftStatus } from './usePosData';
@@ -54,9 +56,9 @@ export default function TablesBoardPage() {
   }, [halls, filter, me?.id]);
 
   const items: SegmentItem<Filter>[] = [
-    { value: 'all', label: 'Все', count: stats.open || undefined },
-    { value: 'open', label: 'Открытые столы', count: stats.open || undefined },
-    { value: 'mine', label: 'Мои заказы', count: stats.mine || undefined },
+    { value: 'all', label: t('Все'), count: stats.open || undefined },
+    { value: 'open', label: t('Открытые столы'), count: stats.open || undefined },
+    { value: 'mine', label: t('Мои заказы'), count: stats.mine || undefined },
     ...(halls ?? []).map((hall) => ({
       value: `hall:${hall.id}` as Filter,
       label: hall.name,
@@ -66,11 +68,11 @@ export default function TablesBoardPage() {
 
   const openFreeTable = (tableId: number) => {
     if (!canCreate) {
-      toast.warning('У вас нет права создавать заказы');
+      toast.warning(t('У вас нет права создавать заказы'));
       return;
     }
     if (!shift) {
-      toast.warning('Смена не открыта. Откройте смену, чтобы принимать заказы');
+      toast.warning(t('Смена не открыта. Откройте смену, чтобы принимать заказы'));
       return;
     }
     navigate(`/pos/order/new?type=TABLE&tableId=${tableId}`);
@@ -83,12 +85,12 @@ export default function TablesBoardPage() {
       <EmptyState
         className="min-h-[60vh]"
         icon={<MapPin />}
-        title="Залы и столы ещё не настроены"
-        description="Создайте залы и добавьте в них столы — после этого они появятся здесь."
+        title={t('Залы и столы ещё не настроены')}
+        description={t('Создайте залы и добавьте в них столы — после этого они появятся здесь.')}
         action={
           canManageHalls && (
             <Link to="/halls/halls">
-              <Button>Настроить залы</Button>
+              <Button>{t('Настроить залы')}</Button>
             </Link>
           )
         }
@@ -99,27 +101,30 @@ export default function TablesBoardPage() {
   return (
     <div className="flex flex-col gap-5">
       <ShiftBanner />
-      <Segmented
-        items={items}
-        value={filter}
-        onChange={(value) =>
-          setParams(
-            (current) => {
-              const next = new URLSearchParams(current);
-              if (value === 'all') next.delete('filter');
-              else next.set('filter', value);
-              return next;
-            },
-            { replace: true },
-          )
-        }
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <Segmented
+          items={items}
+          value={filter}
+          onChange={(value) =>
+            setParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                if (value === 'all') next.delete('filter');
+                else next.set('filter', value);
+                return next;
+              },
+              { replace: true },
+            )
+          }
+        />
+        <BoardLegend />
+      </div>
 
       {visibleHalls.length === 0 ? (
         <EmptyState
           icon={<LayoutGrid />}
-          title={filter === 'mine' ? 'У вас нет открытых заказов' : 'Нет занятых столов'}
-          description="Все столы свободны."
+          title={filter === 'mine' ? t('У вас нет открытых заказов') : t('Нет занятых столов')}
+          description={t('Все столы свободны.')}
         />
       ) : (
         visibleHalls.map((hall) => (
@@ -141,8 +146,11 @@ export default function TablesBoardPage() {
                     number={table.order.number}
                     createdAt={table.order.createdAt}
                     total={table.order.total}
+                    tone={eatInTone(table.order)}
                     printCount={table.order.precheckCount}
-                    footer={table.order.waiter?.fullName ?? 'Без официанта'}
+                    precheckAt={table.order.precheckAt}
+                    removedCount={table.order.removedCount}
+                    footer={table.order.waiter?.fullName ?? t('Без официанта')}
                     lockedBy={lockedName(table.order.lock?.user ?? null)}
                     actions={actionsFor({
                       id: table.order.id,

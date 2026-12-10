@@ -9,14 +9,15 @@ import { getErrorMessage } from '@/api/http';
 import { paymentMethodsApi } from '@/api/settings.api';
 import type { PaymentMethodType, PaymentMethodView } from '@/api/types';
 import { Button, Input, Modal, NumericInput, Select } from '@/components/ui';
+import { t } from '@/i18n';
 import { PAYMENT_TYPE_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
 
 const TYPE_HINTS: Record<PaymentMethodType, string> = {
-  CASH: 'Выдача сдачи, учитываются в кассе смены',
-  CARD: 'Терминал банка: Uzcard, Humo, Visa',
-  ONLINE: 'Click, Payme и другие сервисы',
-  OTHER: 'Сертификаты, перевод на счёт и прочее',
+  CASH: t('Выдача сдачи, учитываются в кассе смены'),
+  CARD: t('Терминал банка: Uzcard, Humo, Visa'),
+  ONLINE: t('Click, Payme и другие сервисы'),
+  OTHER: t('Сертификаты, перевод на счёт и прочее'),
 };
 
 const TYPE_OPTIONS = (Object.keys(PAYMENT_TYPE_LABELS) as PaymentMethodType[]).map((type) => ({
@@ -26,12 +27,17 @@ const TYPE_OPTIONS = (Object.keys(PAYMENT_TYPE_LABELS) as PaymentMethodType[]).m
 }));
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название').max(60, 'Не более 60 символов'),
+  name: z.string().trim().min(1, t('Укажите название')).max(60, t('Не более 60 символов')),
   type: z
     .enum(['CASH', 'CARD', 'ONLINE', 'OTHER'])
     .nullable()
-    .refine((value) => value !== null, 'Выберите тип'),
-  sortOrder: z.number().int('Целое число').min(0, 'Не меньше 0').max(100000, 'Не больше 100 000').nullable(),
+    .refine((value) => value !== null, t('Выберите тип')),
+  sortOrder: z
+    .number()
+    .int(t('Целое число'))
+    .min(0, t('Не меньше 0'))
+    .max(100000, t('Не больше 100 000'))
+    .nullable(),
 });
 
 type FormInput = z.input<typeof schema>;
@@ -74,7 +80,7 @@ export function PaymentMethodFormModal({
       return paymentMethodsApi.create({ name: values.name, type: values.type, sortOrder });
     },
     onSuccess: () => {
-      toast.success(method ? 'Способ оплаты сохранён' : 'Способ оплаты создан');
+      toast.success(method ? t('Способ оплаты сохранён') : t('Способ оплаты создан'));
       invalidateScopes('payment-methods');
       onClose();
     },
@@ -88,15 +94,15 @@ export function PaymentMethodFormModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<CreditCard />}
-      title={method ? 'Редактирование способа оплаты' : 'Новый способ оплаты'}
-      description="Способы оплаты доступны кассиру при закрытии заказа."
+      title={method ? t('Редактирование способа оплаты') : t('Новый способ оплаты')}
+      description={t('Способы оплаты доступны кассиру при закрытии заказа.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="payment-method-form" loading={mutation.isPending}>
-            {method ? 'Сохранить' : 'Создать'}
+            {method ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -108,11 +114,11 @@ export function PaymentMethodFormModal({
         noValidate
       >
         <Input
-          label="Название"
+          label={t('Название')}
           required
           autoFocus
           maxLength={60}
-          placeholder="Например: Uzcard"
+          placeholder={t('Например: Uzcard')}
           error={errors.name?.message}
           {...form.register('name')}
         />
@@ -121,17 +127,19 @@ export function PaymentMethodFormModal({
           name="type"
           render={({ field }) => (
             <Select
-              label="Тип"
+              label={t('Тип')}
               required
-              placeholder="Выберите тип"
+              placeholder={t('Выберите тип')}
               value={field.value}
               onChange={field.onChange}
               options={TYPE_OPTIONS}
               disabled={typeLocked}
               hint={
                 typeLocked
-                  ? 'Тип нельзя изменить: этим способом уже принимались оплаты. Для другого типа создайте новый способ.'
-                  : '«Наличные» позволяют выдавать сдачу и учитываются в кассе смены'
+                  ? t(
+                      'Тип нельзя изменить: этим способом уже принимались оплаты. Для другого типа создайте новый способ.',
+                    )
+                  : t('«Наличные» позволяют выдавать сдачу и учитываются в кассе смены')
               }
               error={errors.type?.message}
             />
@@ -142,8 +150,8 @@ export function PaymentMethodFormModal({
           name="sortOrder"
           render={({ field }) => (
             <NumericInput
-              label="Порядок"
-              hint="Чем меньше число, тем раньше способ на экране оплаты. Пусто — в конец."
+              label={t('Порядок')}
+              hint={t('Чем меньше число, тем раньше способ на экране оплаты. Пусто — в конец.')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
 const MINUS = '−';
@@ -19,9 +20,9 @@ export function differenceKind(value: number): DifferenceKind {
 }
 
 export const DIFFERENCE_LABELS: Record<DifferenceKind, string> = {
-  surplus: 'Излишек',
-  shortage: 'Недостача',
-  exact: 'Без расхождений',
+  surplus: t('Излишек'),
+  shortage: t('Недостача'),
+  exact: t('Без расхождений'),
 };
 
 /** A shortage is a loss (danger); a surplus or an exact match is fine (success). */

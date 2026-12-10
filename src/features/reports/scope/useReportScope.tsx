@@ -2,6 +2,7 @@ import { use } from 'react';
 import { EmptyState, Panel, PeriodCard } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
+import { t } from '@/i18n';
 import { describePeriod } from '@/lib/period';
 import { oneOf, toId } from '../components/report-utils';
 import { ModeContext, type ReportScope } from './shift-scope';
@@ -34,7 +35,7 @@ function useShiftScope(): ReportScope {
     mode: 'shift',
     params: { shiftId },
     ready: shiftId !== undefined,
-    label: shiftId === undefined ? 'Смена не выбрана' : `Смена №${shiftId}`,
+    label: shiftId === undefined ? t('Смена не выбрана') : t('Смена №{id}', { id: shiftId }),
     card: (filters) => (
       <>
         <ShiftPicker
@@ -52,7 +53,7 @@ function useShiftScope(): ReportScope {
     ),
     hint: (
       <Panel>
-        <EmptyState compact title="Выберите смену, чтобы посмотреть отчёты" />
+        <EmptyState compact title={t('Выберите смену, чтобы посмотреть отчёты')} />
       </Panel>
     ),
   };

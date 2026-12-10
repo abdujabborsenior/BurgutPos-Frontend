@@ -51,13 +51,20 @@
   --color-warning-700: #985a05;
 
   /*
-   * POS board tiles. A busy table has to read across the room, so the two
-   * states that matter keep their own colours: green for an order eaten here
-   * (стол / зал), orange for one that leaves the venue (с собой / доставка).
+   * POS board tiles: read from across the room. An order eaten here (стол /
+   * зал) is yellow while it is simply busy, fire once its bill is printed and
+   * red once anything was taken off it; orange is for one that leaves the
+   * venue (с собой / доставка).
    */
-  --color-occupied-50: #e9f2f0;
-  --color-occupied-500: #246f5f;
-  --color-occupied-600: #1c5a4d;
+  --color-busy-50: #fef8e1;
+  --color-busy-100: #fcedb3;
+  --color-busy-400: #f4c41a;
+  --color-busy-500: #e3ad00;
+  --color-busy-700: #7a5c00;
+
+  --color-fire-50: #fff0e6;
+  --color-fire-500: #ee5d12;
+  --color-fire-600: #cf4c0a;
 
   --color-togo-50: #fdefe6;
   --color-togo-500: #f16826;

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowUpFromLine, Scale, Wallet } from 'lucide-react';
 import { useState } from 'react';
+import { t, tc } from '@/i18n';
 import { qk } from '@/api/keys';
 import { financeApi, shiftsApi, type CashOperationParams } from '@/api/shifts.api';
 import type { CashOperationRow, CashOperationType } from '@/api/types';
@@ -33,7 +34,7 @@ import { CASH_OPERATION_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
 
 const TYPE_OPTIONS: SelectOption<CashOperationType | null>[] = [
-  { value: null, label: 'Все' },
+  { value: null, label: t('Все') },
   { value: 'IN', label: CASH_OPERATION_LABELS.IN },
   { value: 'OUT', label: CASH_OPERATION_LABELS.OUT },
 ];
@@ -41,12 +42,12 @@ const TYPE_OPTIONS: SelectOption<CashOperationType | null>[] = [
 const columns: Column<CashOperationRow>[] = [
   {
     key: 'createdAt',
-    header: 'Дата',
+    header: t('Дата'),
     cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
   },
   {
     key: 'type',
-    header: 'Операция',
+    header: t('Операция'),
     cell: (row) => (
       <Badge size="sm" tone={row.type === 'IN' ? 'success' : 'warning'}>
         {CASH_OPERATION_LABELS[row.type]}
@@ -55,7 +56,7 @@ const columns: Column<CashOperationRow>[] = [
   },
   {
     key: 'amount',
-    header: 'Сумма',
+    header: t('Сумма'),
     cell: (row) => (
       <span
         className={cn(
@@ -70,17 +71,17 @@ const columns: Column<CashOperationRow>[] = [
   },
   {
     key: 'comment',
-    header: 'Комментарий',
+    header: t('Комментарий'),
     cell: (row) => <span className="block min-w-[220px] text-left text-ink-800">{row.comment}</span>,
   },
   {
     key: 'shift',
-    header: 'Смена',
+    header: t('Смена'),
     cell: (row) => <span className="text-ink-600 tabular">№ {row.shiftId}</span>,
   },
   {
     key: 'createdBy',
-    header: 'Сотрудник',
+    header: t('Сотрудник'),
     cell: (row) => <span className="font-medium whitespace-nowrap text-ink-900">{row.createdBy?.fullName ?? '—'}</span>,
   },
 ];
@@ -123,7 +124,7 @@ export default function CashOperationsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Кассовые операции"
+        title={t('Кассовые операции')}
         subtitle={total === undefined ? ' ' : operationsWord(total)}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
@@ -131,19 +132,19 @@ export default function CashOperationsPage() {
               variant="secondary"
               leftIcon={<ArrowDownToLine className="size-4" />}
               disabled={!shift}
-              title={noShift ? 'Смена не открыта' : undefined}
+              title={noShift ? t('Смена не открыта') : undefined}
               onClick={() => setOperation('IN')}
             >
-              Приход
+              {t('Приход')}
             </Button>
             <Button
               variant="secondary"
               leftIcon={<ArrowUpFromLine className="size-4" />}
               disabled={!shift}
-              title={noShift ? 'Смена не открыта' : undefined}
+              title={noShift ? t('Смена не открыта') : undefined}
               onClick={() => setOperation('OUT')}
             >
-              Расход
+              {tc('касса', 'Расход')}
             </Button>
           </div>
         }
@@ -151,17 +152,17 @@ export default function CashOperationsPage() {
       <PeriodCard value={period} onChange={setPeriod}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Select
-            label="Операция"
+            label={t('Операция')}
             value={type ?? null}
             onChange={(value) => list.setFilter('type', value)}
             options={TYPE_OPTIONS}
           />
-          <Field label="Сотрудник">
+          <Field label={t('Сотрудник')}>
             <Combobox
               value={userId ?? null}
               onChange={(value) => list.setFilter('userId', value)}
               options={users.data ?? []}
-              placeholder="Все"
+              placeholder={t('Все')}
               clearable
             />
           </Field>
@@ -170,21 +171,21 @@ export default function CashOperationsPage() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <StatCard
-          label="Приход"
+          label={t('Приход')}
           icon={<ArrowDownToLine />}
           loading={!totals}
           value={<span className="text-success-700">{formatMoney(totals?.in ?? 0)}</span>}
           hint={totals ? operationsWord(totals.inCount) : undefined}
         />
         <StatCard
-          label="Расход"
+          label={tc('касса', 'Расход')}
           icon={<ArrowUpFromLine />}
           loading={!totals}
           value={<span className="text-warning-700">{formatMoney(totals?.out ?? 0)}</span>}
           hint={totals ? operationsWord(totals.outCount) : undefined}
         />
         <StatCard
-          label="Сальдо"
+          label={t('Сальдо')}
           icon={<Scale />}
           loading={!totals}
           value={
@@ -192,13 +193,13 @@ export default function CashOperationsPage() {
               ? `${totals.balance > 0 ? '+' : totals.balance < 0 ? '−' : ''}${formatMoney(Math.abs(totals.balance))}`
               : '—'
           }
-          hint="Приход минус расход за период"
+          hint={t('Приход минус расход за период')}
         />
       </div>
 
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск по комментарию" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск по комментарию')} />
         </Toolbar>
         <DataTable
           columns={columns}
@@ -211,8 +212,10 @@ export default function CashOperationsPage() {
             <EmptyState
               compact
               icon={<Wallet />}
-              title="Нет операций"
-              description="За выбранный период приходов и расходов не было — измените период или фильтры."
+              title={t('Нет операций')}
+              description={t(
+                'За выбранный период приходов и расходов не было — измените период или фильтры.',
+              )}
             />
           }
         />

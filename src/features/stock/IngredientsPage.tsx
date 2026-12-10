@@ -22,6 +22,7 @@ import {
   useConfirm,
   type Column,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { useListState } from '@/hooks/useListState';
 import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { INGREDIENT_UNIT_LABELS } from '@/lib/labels';
@@ -39,9 +40,9 @@ type IngredientDialog = 'form' | 'adjust' | 'writeOff' | 'history';
 type IngredientAction = 'archive' | 'restore' | 'delete';
 
 const ACTION_DONE: Record<IngredientAction, string> = {
-  archive: 'Ингредиент перемещён в архив',
-  restore: 'Ингредиент восстановлен',
-  delete: 'Ингредиент удалён',
+  archive: t('Ингредиент перемещён в архив'),
+  restore: t('Ингредиент восстановлен'),
+  delete: t('Ингредиент удалён'),
 };
 
 const muted = <span className="text-ink-400">—</span>;
@@ -63,7 +64,7 @@ function QuantityCell({ row }: { row: IngredientView }) {
       </span>
       {row.isLow && (
         <Badge size="sm" tone={negative ? 'danger' : 'warning'}>
-          Мало
+          {t('Мало')}
         </Badge>
       )}
     </span>
@@ -114,10 +115,11 @@ export default function IngredientsPage() {
 
   const askArchive = async (ingredient: IngredientView) => {
     const ok = await confirm({
-      title: `Архивировать «${ingredient.name}»?`,
-      description:
+      title: t('Архивировать «{name}»?', { name: ingredient.name }),
+      description: t(
         'Ингредиент скроется из выбора в техкартах и приходах. Остаток и история движения сохранятся, восстановить можно в любой момент.',
-      confirmText: 'В архив',
+      ),
+      confirmText: t('В архив'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'archive', ingredient });
@@ -125,9 +127,9 @@ export default function IngredientsPage() {
 
   const askDelete = async (ingredient: IngredientView) => {
     const ok = await confirm({
-      title: `Удалить «${ingredient.name}» навсегда?`,
-      description: 'Удалить можно только ингредиент без движений на складе. Действие необратимо.',
-      confirmText: 'Удалить',
+      title: t('Удалить «{name}» навсегда?', { name: ingredient.name }),
+      description: t('Удалить можно только ингредиент без движений на складе. Действие необратимо.'),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', ingredient });
@@ -143,70 +145,75 @@ export default function IngredientsPage() {
   const columns: Column<IngredientView>[] = [
     {
       key: 'name',
-      header: 'Название',
+      header: t('Название'),
       sortKey: 'name',
       cell: (row) => <span className="font-semibold text-ink-900">{row.name}</span>,
     },
     {
       key: 'unit',
-      header: 'Ед.',
+      header: t('Ед.'),
       cell: (row) => <span className="text-ink-600">{INGREDIENT_UNIT_LABELS[row.unit]}</span>,
     },
     {
       key: 'quantity',
-      header: 'Остаток',
+      header: t('Остаток'),
       sortKey: 'quantity',
       cell: (row) => <QuantityCell row={row} />,
     },
     {
       key: 'minQuantity',
-      header: 'Мин. остаток',
+      header: t('Мин. остаток'),
       sortKey: 'minQuantity',
       cell: (row) => <span className="text-ink-600 tabular">{formatQty(row.minQuantity)}</span>,
     },
     {
       key: 'costPrice',
-      header: 'Цена за ед.',
+      header: t('Цена за ед.'),
       sortKey: 'costPrice',
       cell: (row) => (row.costPrice > 0 ? <span className="tabular">{formatMoney(row.costPrice)}</span> : muted),
     },
     {
       key: 'dishes',
-      header: 'В блюдах',
+      header: t('В блюдах'),
       cell: (row) => (
         <span className={row.dishesCount > 0 ? 'text-ink-800 tabular' : 'text-ink-400 tabular'}>{row.dishesCount}</span>
       ),
     },
     {
       key: 'createdBy',
-      header: 'Кто добавил',
+      header: t('Кто добавил'),
       cell: (row) =>
         row.createdBy ? <span className="whitespace-nowrap text-ink-700">{row.createdBy.fullName}</span> : muted,
     },
     {
       key: 'createdAt',
-      header: 'Дата',
+      header: t('Дата'),
       sortKey: 'createdAt',
       cell: (row) => <span className="whitespace-nowrap text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-1">
           {canManage && (
-            <IconButton label="Редактировать" icon={<Pencil />} size="sm" onClick={() => openDialog(row, 'form')} />
+            <IconButton
+              label={t('Редактировать')}
+              icon={<Pencil />}
+              size="sm"
+              onClick={() => openDialog(row, 'form')}
+            />
           )}
           {canManage && row.isActive && (
             <>
               <IconButton
-                label="Инвентаризация"
+                label={t('Инвентаризация')}
                 icon={<ClipboardList />}
                 size="sm"
                 onClick={() => openDialog(row, 'adjust')}
               />
               <IconButton
-                label="Списание"
+                label={t('Списание')}
                 icon={<CircleMinus />}
                 size="sm"
                 variant="danger"
@@ -215,14 +222,21 @@ export default function IngredientsPage() {
               />
             </>
           )}
-          <IconButton label="История движения" icon={<History />} size="sm" onClick={() => openDialog(row, 'history')} />
+          <IconButton
+            label={t('История движения')}
+            icon={<History />}
+            size="sm"
+            onClick={() => openDialog(row, 'history')}
+          />
           {canManage &&
             (row.isActive ? (
               <IconButton
                 label={
                   row.dishesCount > 0
-                    ? `Используется в техкартах (${row.dishesCount}) — сначала уберите его из блюд`
-                    : 'В архив'
+                    ? t('Используется в техкартах ({count}) — сначала уберите его из блюд', {
+                        count: row.dishesCount,
+                      })
+                    : t('В архив')
                 }
                 icon={<Archive />}
                 size="sm"
@@ -234,7 +248,7 @@ export default function IngredientsPage() {
             ) : (
               <>
                 <IconButton
-                  label="Восстановить"
+                  label={t('Восстановить')}
                   icon={<ArchiveRestore />}
                   size="sm"
                   variant="brand"
@@ -244,7 +258,7 @@ export default function IngredientsPage() {
                 />
                 {canPurge && (
                   <IconButton
-                    label="Удалить навсегда"
+                    label={t('Удалить навсегда')}
                     icon={<Trash2 />}
                     size="sm"
                     variant="danger"
@@ -266,11 +280,13 @@ export default function IngredientsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Ингредиенты"
+        title={t('Ингредиенты')}
         subtitle={
           counts ? (
             <>
-              Сырьё, которое расходуется по рецептам блюд · {counts.active} активных
+              {t('Сырьё, которое расходуется по рецептам блюд · {count} активных', {
+                count: counts.active,
+              })}
               {counts.lowStock > 0 && (
                 <>
                   {' · '}
@@ -287,7 +303,7 @@ export default function IngredientsPage() {
         actions={
           canManage && (
             <Button leftIcon={<Plus className="size-4" />} onClick={() => openDialog(null, 'form')}>
-              Добавить ингредиент
+              {t('Добавить ингредиент')}
             </Button>
           )
         }
@@ -297,17 +313,21 @@ export default function IngredientsPage() {
         value={status}
         onChange={(value) => list.setFilter('status', value)}
         items={[
-          { value: 'active', label: 'Активные', count: counts?.active },
-          { value: 'archived', label: 'Архив', count: counts?.archived },
+          { value: 'active', label: t('Активные'), count: counts?.active },
+          { value: 'archived', label: t('Архив'), count: counts?.archived },
         ]}
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск по названию" />
+          <SearchInput
+            value={list.search}
+            onChange={list.setSearch}
+            placeholder={t('Поиск по названию')}
+          />
           <Switch
             checked={lowStock}
             onChange={(checked) => list.setFilter('lowStock', checked ? 'true' : undefined)}
-            label="Только заканчивающиеся"
+            label={t('Только заканчивающиеся')}
             className="items-center gap-3 px-1"
           />
         </Toolbar>
@@ -321,12 +341,14 @@ export default function IngredientsPage() {
             ) : status === 'active' && !list.search && !lowStock && counts?.active === 0 ? (
               <EmptyState
                 compact
-                title="Ингредиентов пока нет"
-                description="Добавьте ингредиенты, чтобы использовать их в техкартах блюд и приходах"
+                title={t('Ингредиентов пока нет')}
+                description={t(
+                  'Добавьте ингредиенты, чтобы использовать их в техкартах блюд и приходах',
+                )}
                 action={
                   canManage && (
                     <Button leftIcon={<Plus className="size-4" />} onClick={() => openDialog(null, 'form')}>
-                      Добавить
+                      {t('Добавить')}
                     </Button>
                   )
                 }
@@ -356,7 +378,10 @@ export default function IngredientsPage() {
       <StockHistoryDrawer
         open={dialog === 'history'}
         target={historyRow && { kind: 'ingredient', id: historyRow.id, name: historyRow.name }}
-        description={historyRow && `Остаток: ${formatQtyUnit(historyRow.quantity, historyRow.unit)}`}
+        description={
+          historyRow &&
+          t('Остаток: {qty}', { qty: formatQtyUnit(historyRow.quantity, historyRow.unit) })
+        }
         onClose={closeDialog}
       />
     </div>

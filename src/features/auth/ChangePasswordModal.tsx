@@ -7,14 +7,18 @@ import { z } from 'zod';
 import { authApi } from '@/api/auth.api';
 import { getErrorMessage } from '@/api/http';
 import { Button, Input, Modal } from '@/components/ui';
+import { t } from '@/i18n';
 
 const schema = z
   .object({
-    currentPassword: z.string().min(1, 'Введите текущий пароль'),
-    newPassword: z.string().min(6, 'Минимум 6 символов').max(128, 'Не более 128 символов'),
+    currentPassword: z.string().min(1, t('Введите текущий пароль')),
+    newPassword: z.string().min(6, t('Минимум 6 символов')).max(128, t('Не более 128 символов')),
     confirm: z.string(),
   })
-  .refine((data) => data.newPassword === data.confirm, { message: 'Пароли не совпадают', path: ['confirm'] });
+  .refine((data) => data.newPassword === data.confirm, {
+    message: t('Пароли не совпадают'),
+    path: ['confirm'],
+  });
 
 type FormValues = z.infer<typeof schema>;
 
@@ -26,7 +30,7 @@ export function ChangePasswordModal({ open, onClose }: { open: boolean; onClose:
   const mutation = useMutation({
     mutationFn: (values: FormValues) => authApi.changePassword(values.currentPassword, values.newPassword),
     onSuccess: () => {
-      toast.success('Пароль изменён. Другие устройства выйдут из системы');
+      toast.success(t('Пароль изменён. Другие устройства выйдут из системы'));
       form.reset();
       onClose();
     },
@@ -41,14 +45,14 @@ export function ChangePasswordModal({ open, onClose }: { open: boolean; onClose:
       locked={mutation.isPending}
       size="sm"
       icon={<KeyRound />}
-      title="Смена пароля"
+      title={t('Смена пароля')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="change-password" loading={mutation.isPending}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -60,21 +64,21 @@ export function ChangePasswordModal({ open, onClose }: { open: boolean; onClose:
       >
         <Input
           type="password"
-          label="Текущий пароль"
+          label={t('Текущий пароль')}
           autoComplete="current-password"
           error={errors.currentPassword?.message}
           {...form.register('currentPassword')}
         />
         <Input
           type="password"
-          label="Новый пароль"
+          label={t('Новый пароль')}
           autoComplete="new-password"
           error={errors.newPassword?.message}
           {...form.register('newPassword')}
         />
         <Input
           type="password"
-          label="Повторите новый пароль"
+          label={t('Повторите новый пароль')}
           autoComplete="new-password"
           error={errors.confirm?.message}
           {...form.register('confirm')}

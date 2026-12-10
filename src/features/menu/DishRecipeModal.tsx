@@ -3,6 +3,7 @@ import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { dishesApi } from '@/api/menu.api';
 import { Button, Modal, Skeleton } from '@/components/ui';
+import { t, tc } from '@/i18n';
 import { formatMoney, formatQty } from '@/lib/format';
 import { INGREDIENT_UNIT_LABELS } from '@/lib/labels';
 
@@ -31,15 +32,15 @@ export function DishRecipeModal({
       open={Boolean(dish)}
       onClose={onClose}
       size="md"
-      title={dish ? `${dish.name} — рецепт` : 'Рецепт'}
+      title={dish ? t('{name} — рецепт', { name: dish.name }) : t('Рецепт')}
       footer={
         <>
           {onEdit && (
             <Button variant="secondary" onClick={onEdit}>
-              Изменить техкарту
+              {t('Изменить техкарту')}
             </Button>
           )}
-          <Button onClick={onClose}>Закрыть</Button>
+          <Button onClick={onClose}>{t('Закрыть')}</Button>
         </>
       }
     >
@@ -51,15 +52,15 @@ export function DishRecipeModal({
       ) : query.isError ? (
         <p className="text-danger-600 py-6 text-center text-sm">{getErrorMessage(query.error)}</p>
       ) : lines.length === 0 ? (
-        <p className="text-ink-500 py-6 text-center text-sm">Ингредиенты не привязаны</p>
+        <p className="text-ink-500 py-6 text-center text-sm">{t('Ингредиенты не привязаны')}</p>
       ) : (
         <div className="table-frame">
           <table className="table-grid w-full text-sm">
             <thead>
               <tr>
-                <th className="px-3 py-2.5 text-left">Ингредиент</th>
-                <th className="px-3 py-2.5 text-right">Расход</th>
-                <th className="px-3 py-2.5 text-right">Стоимость</th>
+                <th className="px-3 py-2.5 text-left">{t('Ингредиент')}</th>
+                <th className="px-3 py-2.5 text-right">{tc('рецепт', 'Расход')}</th>
+                <th className="px-3 py-2.5 text-right">{t('Стоимость')}</th>
               </tr>
             </thead>
             <tbody>
@@ -69,7 +70,9 @@ export function DishRecipeModal({
                     <span className={line.isActive ? 'text-ink-900' : 'text-ink-400'}>
                       {line.name}
                     </span>
-                    {!line.isActive && <span className="text-ink-400 ml-2 text-xs">в архиве</span>}
+                    {!line.isActive && (
+                      <span className="text-ink-400 ml-2 text-xs">{t('в архиве')}</span>
+                    )}
                   </td>
                   <td className="text-ink-700 tabular px-3 py-2.5 text-right whitespace-nowrap">
                     {formatQty(line.quantity)} {INGREDIENT_UNIT_LABELS[line.unit]}
@@ -83,7 +86,7 @@ export function DishRecipeModal({
             <tfoot>
               <tr className="bg-ink-50/60">
                 <td className="text-ink-900 px-3 py-2.5 text-[13px] font-semibold" colSpan={2}>
-                  Себестоимость
+                  {t('Себестоимость')}
                 </td>
                 <td className="text-ink-900 tabular px-3 py-2.5 text-right text-[13px] font-semibold">
                   {formatMoney(query.data?.recipeCost ?? 0)}

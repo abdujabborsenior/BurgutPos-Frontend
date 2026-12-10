@@ -7,6 +7,7 @@ import { qk } from '@/api/keys';
 import { settingsApi } from '@/api/settings.api';
 import type { OrderType, Settings } from '@/api/types';
 import { Button, Field, Input, Panel, Skeleton, useConfirm } from '@/components/ui';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
 import { renderOrderCheck } from '@/lib/receipt/render';
@@ -15,10 +16,10 @@ import { ReceiptDesigner, type PreviewTab } from './receipt/ReceiptDesigner';
 import { sampleOrder } from './receipt/sample';
 
 const TABS: PreviewTab<OrderType>[] = [
-  { value: 'TABLE', label: 'Столы' },
-  { value: 'TAKEAWAY', label: 'С собой' },
-  { value: 'DELIVERY', label: 'Доставка' },
-  { value: 'HALL', label: 'Зал' },
+  { value: 'TABLE', label: t('Столы') },
+  { value: 'TAKEAWAY', label: t('С собой') },
+  { value: 'DELIVERY', label: t('Доставка') },
+  { value: 'HALL', label: t('Зал') },
 ];
 
 const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
@@ -43,7 +44,7 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
     onSuccess: (updated) => {
       store(updated);
       setName(null);
-      toast.success('Название сохранено');
+      toast.success(t('Название сохранено'));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -53,9 +54,9 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
       file ? settingsApi.uploadLogo(file) : settingsApi.removeLogo(),
     onSuccess: (updated, file) => {
       store(updated);
-      toast.success(file ? 'Логотип загружен' : 'Логотип удалён');
+      toast.success(file ? t('Логотип загружен') : t('Логотип удалён'));
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось сохранить логотип')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось сохранить логотип'))),
   });
 
   if (!settings) {
@@ -68,7 +69,10 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
 
   return (
     <Panel className="flex flex-col gap-4">
-      <Field label="Название ресторана" hint="Печатается первой строкой, если строка включена ниже">
+      <Field
+        label={t('Название ресторана')}
+        hint={t('Печатается первой строкой, если строка включена ниже')}
+      >
         <div className="flex flex-wrap items-center gap-2.5">
           <Input
             value={value}
@@ -76,25 +80,25 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
             maxLength={120}
             disabled={!canManage || saveName.isPending}
             containerClassName="min-w-0 flex-1"
-            placeholder="Например: Burgut"
+            placeholder={t('Например: Burgut')}
           />
           {dirty && (
             <Button onClick={() => saveName.mutate(value.trim())} loading={saveName.isPending}>
-              Сохранить
+              {t('Сохранить')}
             </Button>
           )}
         </div>
       </Field>
 
       <Field
-        label="Логотип"
-        hint="PNG, JPG или WebP до 5 МБ. Печатается чёрно-белым, поэтому лучше контрастный."
+        label={t('Логотип')}
+        hint={t('PNG, JPG или WebP до 5 МБ. Печатается чёрно-белым, поэтому лучше контрастный.')}
       >
         <div className="flex flex-wrap items-center gap-3">
           {settings.logoUrl && (
             <img
               src={settings.logoUrl}
-              alt="Логотип"
+              alt={t('Логотип')}
               className="border-ink-150 h-16 w-28 rounded-lg border bg-white object-contain p-1"
             />
           )}
@@ -117,7 +121,7 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
                 loading={logo.isPending && logo.variables !== null}
                 onClick={() => fileInput.current?.click()}
               >
-                {settings.logoUrl ? 'Заменить' : 'Загрузить'}
+                {settings.logoUrl ? t('Заменить') : t('Загрузить')}
               </Button>
               {settings.logoUrl && (
                 <Button
@@ -126,15 +130,15 @@ function VenueCard({ settings }: { settings: Settings | undefined }) {
                   loading={logo.isPending && logo.variables === null}
                   onClick={async () => {
                     const ok = await confirm({
-                      title: 'Удалить логотип?',
-                      description: 'Чеки будут печататься без него.',
-                      confirmText: 'Удалить',
+                      title: t('Удалить логотип?'),
+                      description: t('Чеки будут печататься без него.'),
+                      confirmText: t('Удалить'),
                       tone: 'danger',
                     });
                     if (ok) logo.mutate(null);
                   }}
                 >
-                  Удалить
+                  {t('Удалить')}
                 </Button>
               )}
             </>
@@ -152,8 +156,8 @@ export default function OrderCheckPage() {
   return (
     <ReceiptDesigner
       kind="orderCheck"
-      title="Чек стола"
-      description="Что отображать на чеке стола"
+      title={t('Чек стола')}
+      description={t('Что отображать на чеке стола')}
       tabs={TABS}
       before={<VenueCard settings={settingsQuery.data} />}
       renderPreview={(layout, type, settings) =>
@@ -162,7 +166,7 @@ export default function OrderCheckPage() {
           // The draft being edited, not what is saved.
           settings: { ...settings, orderCheck: layout },
           variant: 'bill',
-          printedBy: 'Озода',
+          printedBy: t('Озода'),
           // The moment it would be printed, as on paper.
           now: new Date(),
         })

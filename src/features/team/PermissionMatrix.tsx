@@ -1,5 +1,6 @@
 import type { PermissionInfo } from '@/api/types';
 import { Switch } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { Permission } from '@/lib/permissions';
 import { catalogKeys, effectivePermissions, impliedPermissions, regularKeys } from './permissions';
@@ -57,9 +58,9 @@ export function PermissionMatrix({
           onChange={toggleAll}
           label={
             <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="text-[15px] font-semibold text-ink-900">Выбрать все</span>
+              <span className="text-[15px] font-semibold text-ink-900">{t('Выбрать все')}</span>
               <span className="text-xs font-medium text-ink-600 tabular">
-                Выбрано {effective.size} из {catalog.length}
+                {t('Выбрано {count} из {total}', { count: effective.size, total: catalog.length })}
               </span>
             </span>
           }
@@ -75,7 +76,9 @@ export function PermissionMatrix({
               key={item.key}
               title={
                 requiredBy
-                  ? `Включено автоматически — требуется для: ${requiredBy.map((key) => `«${labels.get(key) ?? key}»`).join(', ')}`
+                  ? t('Включено автоматически — требуется для: {permissions}', {
+                      permissions: requiredBy.map((key) => `«${labels.get(key) ?? key}»`).join(', '),
+                    })
                   : undefined
               }
             >
@@ -90,11 +93,11 @@ export function PermissionMatrix({
                     <span className="block text-[12.5px] leading-snug text-ink-600">{item.description}</span>
                     {item.exclusive && (
                       <span className="mt-1 block text-[12.5px] leading-snug font-medium text-warning-600">
-                        Несовместимо с другими правами — выбирается отдельно
+                        {t('Несовместимо с другими правами — выбирается отдельно')}
                       </span>
                     )}
                     {locked && (
-                      <span className="mt-1 block text-[12px] font-medium text-brand-700">включено автоматически</span>
+                      <span className="mt-1 block text-[12px] font-medium text-brand-700">{t('включено автоматически')}</span>
                     )}
                   </>
                 }

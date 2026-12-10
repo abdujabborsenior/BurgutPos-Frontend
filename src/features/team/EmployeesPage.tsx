@@ -23,7 +23,8 @@ import {
   type Column,
 } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
-import { formatDateTime } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatDateTime, formatPercent } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
 import { useAuthStore, useCan } from '@/stores/auth.store';
@@ -37,9 +38,9 @@ const DANGER_ICON = 'text-ink-700 hover:bg-danger-50 hover:text-danger-600';
 type EmployeeAction = 'activate' | 'deactivate' | 'delete';
 
 const SUCCESS: Record<EmployeeAction, (name: string) => string> = {
-  activate: (name) => `Доступ для «${name}» включён`,
-  deactivate: (name) => `«${name}» удалён в неактивные, все сеансы завершены`,
-  delete: (name) => `Сотрудник «${name}» удалён`,
+  activate: (name) => t('Доступ для «{name}» включён', { name }),
+  deactivate: (name) => t('«{name}» удалён в неактивные, все сеансы завершены', { name }),
+  delete: (name) => t('Сотрудник «{name}» удалён', { name }),
 };
 
 export default function EmployeesPage() {
@@ -96,10 +97,11 @@ export default function EmployeesPage() {
 
   const askDeactivate = async (user: UserView) => {
     const ok = await confirm({
-      title: `Удалить «${user.fullName}»?`,
-      description:
+      title: t('Удалить «{name}»?', { name: user.fullName }),
+      description: t(
         'Сотрудник перейдёт в «Неактивные»: войти в систему он не сможет, все его сеансы на всех устройствах будут завершены. История заказов и операций сохранится, доступ можно вернуть.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'deactivate', user });
@@ -107,19 +109,20 @@ export default function EmployeesPage() {
 
   const askActivate = async (user: UserView) => {
     const ok = await confirm({
-      title: `Включить доступ для «${user.fullName}»?`,
-      description: 'Сотрудник снова сможет входить в систему со своим логином и паролем.',
-      confirmText: 'Включить',
+      title: t('Включить доступ для «{name}»?', { name: user.fullName }),
+      description: t('Сотрудник снова сможет входить в систему со своим логином и паролем.'),
+      confirmText: t('Включить'),
     });
     if (ok) action.mutate({ kind: 'activate', user });
   };
 
   const askDelete = async (user: UserView) => {
     const ok = await confirm({
-      title: `Удалить «${user.fullName}» навсегда?`,
-      description:
+      title: t('Удалить «{name}» навсегда?', { name: user.fullName }),
+      description: t(
         'Удалить можно только сотрудника без заказов и операций — в остальных случаях его достаточно отключить. Действие необратимо.',
-      confirmText: 'Удалить',
+      ),
+      confirmText: t('Удалить'),
       tone: 'danger',
     });
     if (ok) action.mutate({ kind: 'delete', user });
@@ -128,26 +131,28 @@ export default function EmployeesPage() {
   const columns: Column<UserView>[] = [
     {
       key: 'fullName',
-      header: 'Сотрудник',
+      header: t('Сотрудник'),
       sortKey: 'fullName',
       align: 'left',
       cell: (row) => (
         <span className="flex items-center gap-2.5">
           <Avatar name={row.fullName} size="sm" />
           <span className="text-ink-900 font-semibold">{row.fullName}</span>
-          {row.id === meId && <span className="text-ink-400 text-xs font-medium">это вы</span>}
+          {row.id === meId && (
+            <span className="text-ink-400 text-xs font-medium">{t('это вы')}</span>
+          )}
         </span>
       ),
     },
     {
       key: 'login',
-      header: 'Логин',
+      header: t('Логин'),
       sortKey: 'login',
       cell: (row) => <span className="text-ink-700">{row.login}</span>,
     },
     {
       key: 'phone',
-      header: 'Телефон',
+      header: t('Телефон'),
       cell: (row) =>
         row.phone ? (
           <span className="tabular whitespace-nowrap">{row.phone}</span>
@@ -157,7 +162,7 @@ export default function EmployeesPage() {
     },
     {
       key: 'role',
-      header: 'Роль',
+      header: t('Роль'),
       sortKey: 'role',
       cell: (row) =>
         row.role ? (
@@ -167,13 +172,29 @@ export default function EmployeesPage() {
         ),
     },
     {
+      key: 'waiterPercent',
+      header: t('Процент'),
+      cell: (row) => (
+        <span
+          className="text-ink-800 tabular font-medium"
+          title={t('Процент официанта от продаж в зале')}
+        >
+          {formatPercent(row.waiterPercent)}
+        </span>
+      ),
+    },
+    {
       key: 'permissions',
-      header: 'Права доступа',
+      header: t('Права доступа'),
       cell: (row) =>
         row.role ? (
           <span
             className="bg-ink-100 text-ink-700 tabular inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-semibold"
-            title={`${row.role.name}: ${row.role.permissionsCount} из ${permissionsTotal} прав`}
+            title={t('{role}: {count} из {total} прав', {
+              role: row.role.name,
+              count: row.role.permissionsCount,
+              total: permissionsTotal,
+            })}
           >
             {row.role.permissionsCount}/{permissionsTotal}
           </span>
@@ -183,42 +204,42 @@ export default function EmployeesPage() {
     },
     {
       key: 'status',
-      header: 'Статус',
+      header: t('Статус'),
       cell: (row) =>
         row.isActive ? (
           <Badge tone="success" dot>
-            Активен
+            {t('Активен')}
           </Badge>
         ) : (
           <Badge tone="neutral" dot>
-            Отключён
+            {t('Отключён')}
           </Badge>
         ),
     },
     {
       key: 'lastLoginAt',
-      header: 'Последний вход',
+      header: t('Последний вход'),
       sortKey: 'lastLoginAt',
       cell: (row) =>
         row.lastLoginAt ? (
           <span className="text-ink-700 tabular">{formatDateTime(row.lastLoginAt)}</span>
         ) : (
-          <span className="text-ink-400">Никогда</span>
+          <span className="text-ink-400">{t('Никогда')}</span>
         ),
     },
     {
       key: 'createdBy',
-      header: 'Создал',
+      header: t('Создал'),
       cell: (row) =>
         row.createdBy ? (
           <span className="whitespace-nowrap">{row.createdBy.fullName}</span>
         ) : (
-          <span className="text-ink-500">Система</span>
+          <span className="text-ink-500">{t('Система')}</span>
         ),
     },
     {
       key: 'createdAt',
-      header: 'Создан',
+      header: t('Создан'),
       sortKey: 'createdAt',
       cell: (row) => <span className="text-ink-700 tabular">{formatDateTime(row.createdAt)}</span>,
     },
@@ -226,21 +247,21 @@ export default function EmployeesPage() {
       ? [
           {
             key: 'actions',
-            header: 'Действия',
+            header: t('Действия'),
             cell: (row: UserView) => {
               const self = row.id === meId;
-              const selfReason = 'Нельзя удалить собственную учётную запись';
+              const selfReason = t('Нельзя удалить собственную учётную запись');
               return (
                 <div className="flex items-center justify-center gap-1">
                   <IconButton
-                    label="Пароль"
+                    label={t('Пароль')}
                     icon={<KeyRound />}
                     size="sm"
                     className={ACTION_ICON}
                     onClick={() => setPasswordFor(row)}
                   />
                   <IconButton
-                    label="Редактировать"
+                    label={t('Редактировать')}
                     icon={<Pencil />}
                     size="sm"
                     className={ACTION_ICON}
@@ -249,8 +270,8 @@ export default function EmployeesPage() {
                   {row.isActive ? (
                     <span title={self ? selfReason : undefined} className="inline-flex">
                       <IconButton
-                        label="Удалить"
-                        title={self ? selfReason : 'Удалить'}
+                        label={t('Удалить')}
+                        title={self ? selfReason : t('Удалить')}
                         icon={<Trash2 />}
                         size="sm"
                         className={DANGER_ICON}
@@ -261,7 +282,7 @@ export default function EmployeesPage() {
                   ) : (
                     <>
                       <IconButton
-                        label="Включить доступ"
+                        label={t('Включить доступ')}
                         icon={<UserCheck />}
                         size="sm"
                         variant="brand"
@@ -269,7 +290,7 @@ export default function EmployeesPage() {
                       />
                       {canPurge && (
                         <IconButton
-                          label="Удалить навсегда"
+                          label={t('Удалить навсегда')}
                           icon={<Trash2 />}
                           size="sm"
                           className={DANGER_ICON}
@@ -290,26 +311,36 @@ export default function EmployeesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Сотрудники"
-        subtitle={counts ? `${counts.active} активных · ${counts.archived} неактивных` : ' '}
+        title={t('Сотрудники')}
+        subtitle={
+          counts
+            ? t('{active} активных · {archived} неактивных', {
+                active: counts.active,
+                archived: counts.archived,
+              })
+            : ' '
+        }
         actions={
           canManage && (
             <Button leftIcon={<Plus className="size-4" />} onClick={() => openForm(null)}>
-              Добавить
+              {t('Добавить')}
             </Button>
           )
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             value={status}
             onChange={(value) => list.setFilter('status', value)}
             options={[
-              { value: 'active', label: `Активные${counts ? ` (${counts.active})` : ''}` },
-              { value: 'archived', label: `Неактивные${counts ? ` (${counts.archived})` : ''}` },
-              { value: 'all', label: 'Все' },
+              { value: 'active', label: `${t('Активные')}${counts ? ` (${counts.active})` : ''}` },
+              {
+                value: 'archived',
+                label: `${t('Неактивные')}${counts ? ` (${counts.archived})` : ''}`,
+              },
+              { value: 'all', label: t('Все') },
             ]}
             className="w-48"
           />
@@ -317,13 +348,13 @@ export default function EmployeesPage() {
             value={list.filters.role}
             onChange={(value) => list.setFilter('role', value)}
             options={[
-              { value: 'all', label: 'Все роли' },
+              { value: 'all', label: t('Все роли') },
               ...(rolesQuery.data?.items ?? []).map((role) => ({
                 value: String(role.id),
                 label: role.name,
               })),
             ]}
-            placeholder="Все роли"
+            placeholder={t('Все роли')}
             className="w-52"
           />
         </Toolbar>
@@ -343,8 +374,10 @@ export default function EmployeesPage() {
               <EmptyState
                 compact
                 icon={<Users />}
-                title="Сотрудников пока нет"
-                description="Добавьте сотрудника и назначьте ему роль, чтобы он мог войти в систему."
+                title={t('Сотрудников пока нет')}
+                description={t(
+                  'Добавьте сотрудника и назначьте ему роль, чтобы он мог войти в систему.',
+                )}
               />
             ) : undefined
           }

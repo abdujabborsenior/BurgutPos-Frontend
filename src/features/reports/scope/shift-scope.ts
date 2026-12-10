@@ -1,5 +1,6 @@
 import { createContext, type ReactNode } from 'react';
 import type { SelectOption } from '@/components/ui';
+import { t } from '@/i18n';
 
 /** Where a report takes its figures from. */
 export type ReportMode = 'period' | 'shift';
@@ -9,8 +10,8 @@ export const ModeContext = createContext<ReportMode>('period');
 
 /** Which moment of a shift the period filter applies to. */
 export const SHIFT_TIME_FILTERS: SelectOption<'opened' | 'closed'>[] = [
-  { value: 'opened', label: 'По времени открытия' },
-  { value: 'closed', label: 'По времени закрытия' },
+  { value: 'opened', label: t('По времени открытия') },
+  { value: 'closed', label: t('По времени закрытия') },
 ];
 
 /** What the report on screen covers, and the controls that choose it. */

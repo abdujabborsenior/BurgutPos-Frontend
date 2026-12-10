@@ -9,11 +9,12 @@ import { getErrorMessage } from '@/api/http';
 import { categoriesApi } from '@/api/menu.api';
 import type { CategoryView } from '@/api/types';
 import { Button, Input, Modal, NumericInput } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название').max(100, 'Не более 100 символов'),
-  sortOrder: z.number().int('Целое число').min(0, 'Не меньше 0').max(100000).nullable(),
+  name: z.string().trim().min(1, t('Укажите название')).max(100, t('Не более 100 символов')),
+  sortOrder: z.number().int(t('Целое число')).min(0, t('Не меньше 0')).max(100000).nullable(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -43,7 +44,7 @@ export function CategoryFormModal({
       return category ? categoriesApi.update(category.id, input) : categoriesApi.create(input);
     },
     onSuccess: () => {
-      toast.success(category ? 'Категория сохранена' : 'Категория создана');
+      toast.success(category ? t('Категория сохранена') : t('Категория создана'));
       invalidateScopes('menu');
       onClose();
     },
@@ -57,15 +58,15 @@ export function CategoryFormModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<FolderTree />}
-      title={category ? 'Редактирование категории' : 'Новая категория'}
-      description="Категории группируют блюда в меню и на экране заказа."
+      title={category ? t('Редактирование категории') : t('Новая категория')}
+      description={t('Категории группируют блюда в меню и на экране заказа.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="category-form" loading={mutation.isPending}>
-            {category ? 'Сохранить' : 'Создать'}
+            {category ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -76,14 +77,21 @@ export function CategoryFormModal({
         onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         noValidate
       >
-        <Input label="Название" required autoFocus placeholder="Например: ШАШЛИК" error={errors.name?.message} {...form.register('name')} />
+        <Input
+          label={t('Название')}
+          required
+          autoFocus
+          placeholder={t('Например: ШАШЛИК')}
+          error={errors.name?.message}
+          {...form.register('name')}
+        />
         <Controller
           control={form.control}
           name="sortOrder"
           render={({ field }) => (
             <NumericInput
-              label="Порядок"
-              hint="Чем меньше число, тем выше категория в списке. Пусто — в конец."
+              label={t('Порядок')}
+              hint={t('Чем меньше число, тем выше категория в списке. Пусто — в конец.')}
               value={field.value}
               onChange={field.onChange}
               min={0}

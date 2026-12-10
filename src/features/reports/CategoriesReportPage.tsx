@@ -18,7 +18,8 @@ import {
   type Column,
 } from '@/components/ui';
 import { useSettings } from '@/features/pos/usePosData';
-import { formatMoney, formatQty } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatMoney, formatQty, plural } from '@/lib/format';
 import { printCategoryDishes } from '@/lib/print';
 import { KpiGrid, Pending, ReportEmpty, ReportError, StackedValue } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
@@ -63,7 +64,7 @@ function CategoryDishesModal({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Закрыть
+            {t('Закрыть')}
           </Button>
           <Button
             leftIcon={<Printer className="size-4" />}
@@ -71,7 +72,7 @@ function CategoryDishesModal({
             disabled={!group}
             onClick={() => target && onPrint(target)}
           >
-            Печать
+            {t('Печать')}
           </Button>
         </>
       }
@@ -85,16 +86,16 @@ function CategoryDishesModal({
       ) : query.isError ? (
         <ReportError error={query.error} onRetry={() => void query.refetch()} />
       ) : !group ? (
-        <ReportEmpty title="Нет продаж в категории" />
+        <ReportEmpty title={t('Нет продаж в категории')} />
       ) : (
         <div className="table-frame">
           <table className="table-grid w-full text-sm">
             <thead>
               <tr>
                 <th className="w-12 px-4 py-2.5 text-center">№</th>
-                <th className="px-4 py-2.5 text-left">Блюдо</th>
-                <th className="px-4 py-2.5 text-center">Кол-во</th>
-                <th className="px-4 py-2.5 text-center">Выручка</th>
+                <th className="px-4 py-2.5 text-left">{t('Блюдо')}</th>
+                <th className="px-4 py-2.5 text-center">{t('Кол-во')}</th>
+                <th className="px-4 py-2.5 text-center">{t('Выручка')}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +119,7 @@ function CategoryDishesModal({
             <tfoot>
               <tr className="bg-ink-50/60 text-ink-900 font-semibold">
                 <td colSpan={2} className="px-4 py-3">
-                  Итого
+                  {t('Итого')}
                 </td>
                 <td className="tabular px-4 py-3 text-center">{formatQty(group.quantity)}</td>
                 <td className="tabular px-4 py-3 text-center">{formatMoney(group.revenue)}</td>
@@ -152,12 +153,12 @@ export default function CategoriesReportPage() {
       reportsApi.categoryDishes({ ...scope.params, categoryId }),
     onSuccess: (report) => {
       if (!report.categories.length) {
-        toast.info('За период нет продаж для печати');
+        toast.info(t('За период нет продаж для печати'));
         return;
       }
       printCategoryDishes(report.categories, report, settings);
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось подготовить печать')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось подготовить печать'))),
   });
   const printTarget = (target: Target) => print.mutate(target.categoryId ?? undefined);
 
@@ -173,13 +174,13 @@ export default function CategoriesReportPage() {
   const columns: Column<CategoryReportRow>[] = [
     {
       key: 'name',
-      header: 'Категория',
+      header: t('Категория'),
       sortKey: 'name',
       cell: (row) => <span className="text-ink-900 font-medium">{row.name}</span>,
     },
     {
       key: 'quantity',
-      header: 'Кол-во',
+      header: t('Кол-во'),
       sortKey: 'quantity',
       cell: (row) => (
         <StackedValue value={row.quantity} pending={row.pendingQuantity} format={formatQty} />
@@ -187,25 +188,25 @@ export default function CategoriesReportPage() {
     },
     {
       key: 'revenue',
-      header: 'Выручка',
+      header: t('Выручка'),
       sortKey: 'revenue',
       cell: (row) => <StackedValue value={row.revenue} pending={row.pendingRevenue} />,
     },
     {
       key: 'actions',
-      header: 'Действия',
+      header: t('Действия'),
       cell: (row) => (
         <div className="flex items-center justify-center gap-0.5">
           <IconButton
             size="sm"
-            label="Блюда категории"
+            label={t('Блюда категории')}
             icon={<Eye />}
             disabled={row.categoryId === null}
             onClick={() => setViewing(row)}
           />
           <IconButton
             size="sm"
-            label="Печать категории"
+            label={t('Печать категории')}
             icon={<Printer />}
             disabled={row.categoryId === null}
             loading={print.isPending && print.variables === row.categoryId}
@@ -219,25 +220,31 @@ export default function CategoriesReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по категориям"
+        title={t('Отчёт по категориям')}
         kind="categories"
         exportParams={params}
-        facts={totals && countOf(totals.categoriesCount, ['категория', 'категории', 'категорий'])}
+        facts={
+          totals &&
+          countOf(
+            totals.categoriesCount,
+            plural(totals.categoriesCount, ['категория', 'категории', 'категорий']),
+          )
+        }
         onPrint={() => print.mutate(undefined)}
-        printLabel="Печать всех"
+        printLabel={t('Печать всех')}
         printing={print.isPending && print.variables === undefined}
         printDisabled={!totals?.categoriesCount}
       />
       {scope.ready && !(query.isError && !data) && (
         <KpiGrid stale={stale} columns={2}>
           <StatCard
-            label="Выручка"
+            label={t('Выручка')}
             loading={loading}
             value={totals ? formatMoney(totals.revenue) : '—'}
-            hint={totals && <Pending value={totals.pendingRevenue} label="Ожидает оплаты" />}
+            hint={totals && <Pending value={totals.pendingRevenue} label={t('Ожидает оплаты')} />}
           />
           <StatCard
-            label="Категорий"
+            label={t('Категорий')}
             loading={loading}
             value={totals ? formatCount(totals.categoriesCount) : '—'}
           />
@@ -262,7 +269,7 @@ export default function CategoriesReportPage() {
                 sortBy={table.sortBy}
                 sortOrder={table.sortOrder}
                 onSortChange={table.onSortChange}
-                empty={<ReportEmpty title="Нет продаж за период" />}
+                empty={<ReportEmpty title={t('Нет продаж за период')} />}
               />
               <Pagination
                 page={table.page}

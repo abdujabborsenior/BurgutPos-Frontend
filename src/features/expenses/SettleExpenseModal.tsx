@@ -7,14 +7,19 @@ import { getErrorMessage } from '@/api/http';
 import type { MealKind, OrderDetail } from '@/api/types';
 import { Button, Combobox, Modal, Textarea } from '@/components/ui';
 import { useUserOptions } from '@/features/reports/components/useFilterOptions';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
 
 const KINDS: { kind: MealKind; icon: React.ReactNode; hint: string }[] = [
-  { kind: 'OWNER', icon: <Crown />, hint: 'Оплата наличными — сумма сразу выдаётся из кассы' },
-  { kind: 'STAFF', icon: <ChefHat />, hint: 'Без оплаты, не входит в выручку' },
+  {
+    kind: 'OWNER',
+    icon: <Crown />,
+    hint: t('Оплата наличными — сумма сразу выдаётся из кассы'),
+  },
+  { kind: 'STAFF', icon: <ChefHat />, hint: t('Без оплаты, не входит в выручку') },
 ];
 
 /**
@@ -55,9 +60,15 @@ export function SettleExpenseModal({
         comment: comment.trim() || undefined,
       }),
     onSuccess: ({ expense, order: settled }) => {
-      toast.success(`Заказ #${settled.number} списан: ${EXPENSE_KIND_LABELS[kind].toLowerCase()}`, {
-        description: `${expense.employee?.fullName ?? 'Без имени'} · ${formatMoney(expense.amount)} сум`,
-      });
+      toast.success(
+        t('Заказ #{number} списан: {kind}', {
+          number: settled.number,
+          kind: EXPENSE_KIND_LABELS[kind].toLowerCase(),
+        }),
+        {
+          description: `${expense.employee?.fullName ?? t('Без имени')} · ${formatMoney(expense.amount)} ${t('сум')}`,
+        },
+      );
       invalidateScopes('expenses', 'board', 'counters', 'orders', 'dashboard', 'shift');
       onSettled(settled);
       close();
@@ -72,27 +83,29 @@ export function SettleExpenseModal({
       locked={mutation.isPending}
       size="md"
       icon={<HandCoins />}
-      title={`Списать на расход · заказ #${order?.number ?? ''}`}
+      title={t('Списать на расход · заказ #{number}', { number: order?.number ?? '' })}
       description={
         order
-          ? `${formatMoney(amount)} сум${order.serviceAmount > 0 ? ' — обслуживание не начисляется' : ''}.`
+          ? order.serviceAmount > 0
+            ? t('{sum} сум — обслуживание не начисляется.', { sum: formatMoney(amount) })
+            : `${formatMoney(amount)} ${t('сум')}.`
           : undefined
       }
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button
             loading={mutation.isPending}
             disabled={missing}
-            title={missing ? 'Выберите сотрудника' : undefined}
+            title={missing ? t('Выберите сотрудника') : undefined}
             onClick={() => {
               setTouched(true);
               if (!missing) mutation.mutate();
             }}
           >
-            Списать на расход
+            {t('Списать на расход')}
           </Button>
         </>
       }
@@ -123,17 +136,17 @@ export function SettleExpenseModal({
           })}
         </div>
         <Combobox
-          label={kind === 'STAFF' ? 'Сотрудник' : 'Руководитель'}
+          label={kind === 'STAFF' ? t('Сотрудник') : t('Руководитель')}
           required={kind === 'STAFF'}
           clearable={kind === 'OWNER'}
           value={employeeId}
           onChange={setEmployeeId}
           options={users.data ?? []}
-          placeholder={kind === 'STAFF' ? 'Выберите сотрудника' : 'Не указан'}
-          error={touched && missing ? 'Выберите сотрудника' : undefined}
+          placeholder={kind === 'STAFF' ? t('Выберите сотрудника') : t('Не указан')}
+          error={touched && missing ? t('Выберите сотрудника') : undefined}
         />
         <Textarea
-          label="Комментарий"
+          label={t('Комментарий')}
           rows={2}
           maxLength={500}
           value={comment}

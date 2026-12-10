@@ -22,6 +22,7 @@ import {
   Switch,
   type SelectOption,
 } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { Permission } from '@/lib/permissions';
 import {
@@ -95,7 +96,7 @@ function LineRow({
           options={FONT_OPTIONS}
           disabled={disabled || off}
           buttonClassName="w-[172px]"
-          aria-label={`${spec.label}: шрифт`}
+          aria-label={t('{line}: шрифт', { line: spec.label })}
         />
         <Select
           size="sm"
@@ -104,7 +105,7 @@ function LineRow({
           options={WEIGHT_OPTIONS}
           disabled={disabled || off}
           buttonClassName="w-[118px]"
-          aria-label={`${spec.label}: начертание`}
+          aria-label={t('{line}: начертание', { line: spec.label })}
         />
         <Select
           size="sm"
@@ -113,7 +114,7 @@ function LineRow({
           options={SIZE_OPTIONS}
           disabled={disabled || off}
           buttonClassName="w-[76px]"
-          aria-label={`${spec.label}: размер`}
+          aria-label={t('{line}: размер', { line: spec.label })}
         />
       </div>
     </div>
@@ -169,7 +170,7 @@ export function ReceiptDesigner<T extends string>({
     onSuccess: (updated) => {
       queryClient.setQueryData(qk.settings, updated);
       setDraft(null);
-      toast.success('Настройки чека сохранены');
+      toast.success(t('Настройки чека сохранены'));
       invalidateScopes('settings');
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -181,7 +182,7 @@ export function ReceiptDesigner<T extends string>({
         <PageHeader title={title} subtitle={description} />
         <Panel>
           <EmptyState
-            title="Не удалось загрузить настройки"
+            title={t('Не удалось загрузить настройки')}
             description={getErrorMessage(settingsQuery.error ?? catalogQuery.error)}
             action={
               <Button
@@ -191,7 +192,7 @@ export function ReceiptDesigner<T extends string>({
                   void catalogQuery.refetch();
                 }}
               >
-                Повторить
+                {t('Повторить')}
               </Button>
             }
           />
@@ -234,7 +235,7 @@ export function ReceiptDesigner<T extends string>({
                         onClick={() => setDraft(null)}
                         disabled={save.isPending}
                       >
-                        Отменить
+                        {t('Отменить')}
                       </Button>
                     )}
                     <Button
@@ -242,7 +243,7 @@ export function ReceiptDesigner<T extends string>({
                       loading={save.isPending}
                       disabled={!dirty}
                     >
-                      Сохранить
+                      {t('Сохранить')}
                     </Button>
                   </div>
                 )}
@@ -252,7 +253,7 @@ export function ReceiptDesigner<T extends string>({
         </div>
 
         <Panel className="flex h-fit flex-col gap-3 xl:sticky xl:top-4">
-          <h2 className="text-ink-900 text-[15px] font-semibold">Предпросмотр</h2>
+          <h2 className="text-ink-900 text-[15px] font-semibold">{t('Предпросмотр')}</h2>
           <Segmented size="sm" variant="track" value={tab} onChange={setTab} items={tabs} />
           {layout && settings ? (
             <ReceiptPreview

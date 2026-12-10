@@ -5,7 +5,8 @@ import { qk } from '@/api/keys';
 import type { TableReportRow } from '@/api/report-types';
 import { DataTable, Pagination, Panel, Select, StatCard, type Column, type SelectOption } from '@/components/ui';
 import { useListState } from '@/hooks/useListState';
-import { formatMoney } from '@/lib/format';
+import { t } from '@/i18n';
+import { formatMoney, plural } from '@/lib/format';
 import { KpiGrid, Pending, ReportEmpty, ReportError } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
 import { countOf, formatCount, toId } from './components/report-utils';
@@ -16,26 +17,26 @@ import { useReportScope } from './scope/useReportScope';
 const columns: Column<TableReportRow>[] = [
   {
     key: 'table',
-    header: 'Стол',
+    header: t('Стол'),
     sortKey: 'table',
     cell: (row) => <span className="font-medium text-ink-900">{row.tableName}</span>,
   },
-  { key: 'hall', header: 'Зал', sortKey: 'hall', cell: (row) => row.hallName },
+  { key: 'hall', header: t('Зал'), sortKey: 'hall', cell: (row) => row.hallName },
   {
     key: 'orders',
-    header: 'Заказов',
+    header: t('Заказов'),
     sortKey: 'orders',
     cell: (row) => <span className="tabular">{formatCount(row.ordersCount)}</span>,
   },
   {
     key: 'revenue',
-    header: 'Выручка',
+    header: t('Выручка'),
     sortKey: 'revenue',
     cell: (row) => <span className="font-medium text-ink-900 tabular">{formatMoney(row.revenue)}</span>,
   },
   {
     key: 'pending',
-    header: 'Ожидает оплаты',
+    header: t('Ожидает оплаты'),
     sortKey: 'pending',
     cell: (row) => <Pending value={row.pending} />,
   },
@@ -47,7 +48,7 @@ export default function TablesReportPage() {
   const hallId = toId(filters.filters.hallId);
   const halls = useHallOptions();
   const hallOptions = useMemo<SelectOption<number | null>[]>(
-    () => [{ value: null, label: 'Все залы' }, ...(halls.data ?? [])],
+    () => [{ value: null, label: t('Все залы') }, ...(halls.data ?? [])],
     [halls.data],
   );
 
@@ -77,31 +78,38 @@ export default function TablesReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <ReportHeader
-        title="Отчёт по столам"
+        title={t('Отчёт по столам')}
         kind="tables"
         exportParams={params}
         facts={
           totals &&
-          `${countOf(totals.tablesCount, ['стол', 'стола', 'столов'])} · ${countOf(totals.ordersCount, ['заказ', 'заказа', 'заказов'])}`
+          `${countOf(totals.tablesCount, plural(totals.tablesCount, ['стол', 'стола', 'столов']))} · ${countOf(totals.ordersCount, plural(totals.ordersCount, ['заказ', 'заказа', 'заказов']))}`
         }
       />
       {scope.ready && !(query.isError && !data) && (
         <KpiGrid stale={stale}>
-          <StatCard label="Выручка" loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
+          <StatCard label={t('Выручка')} loading={loading} value={totals ? formatMoney(totals.revenue) : '—'} />
           <StatCard
-            label="Ожидает оплаты"
+            label={t('Ожидает оплаты')}
             tone="warning"
             loading={loading}
             value={totals ? formatMoney(totals.pending) : '—'}
-            hint={totals && totals.pendingCount > 0 ? countOf(totals.pendingCount, ['открытый заказ', 'открытых заказа', 'открытых заказов']) : undefined}
+            hint={
+              totals && totals.pendingCount > 0
+                ? countOf(
+                    totals.pendingCount,
+                    plural(totals.pendingCount, ['открытый заказ', 'открытых заказа', 'открытых заказов']),
+                  )
+                : undefined
+            }
           />
-          <StatCard label="Заказов" loading={loading} value={totals ? formatCount(totals.ordersCount) : '—'} />
-          <StatCard label="Столов" loading={loading} value={totals ? formatCount(totals.tablesCount) : '—'} />
+          <StatCard label={t('Заказов')} loading={loading} value={totals ? formatCount(totals.ordersCount) : '—'} />
+          <StatCard label={t('Столов')} loading={loading} value={totals ? formatCount(totals.tablesCount) : '—'} />
         </KpiGrid>
       )}
       {scope.card(
         <Select
-          label="Зал"
+          label={t('Зал')}
           value={hallId ?? null}
           onChange={(value) => filters.setFilter('hallId', value)}
           options={hallOptions}
@@ -126,7 +134,7 @@ export default function TablesReportPage() {
               sortBy={table.sortBy}
               sortOrder={table.sortOrder}
               onSortChange={table.onSortChange}
-              empty={<ReportEmpty title="Нет заказов за столами" />}
+              empty={<ReportEmpty title={t('Нет заказов за столами')} />}
             />
             <Pagination
               page={table.page}

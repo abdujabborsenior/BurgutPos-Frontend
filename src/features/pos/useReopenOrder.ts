@@ -5,6 +5,7 @@ import { qk } from '@/api/keys';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail } from '@/api/types';
 import { usePrompt } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 
@@ -20,10 +21,10 @@ export function useReopenOrder() {
     mutationFn: ({ id, reason }: { id: number; reason: string }) => ordersApi.reopen(id, reason),
     onSuccess: (order) => {
       queryClient.setQueryData(qk.order(order.id), order);
-      toast.success(`Заказ #${order.number} восстановлен`);
+      toast.success(t('Заказ #{number} восстановлен', { number: order.number }));
       invalidateScopes('board', 'counters', 'orders', 'dashboard', 'shift');
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось восстановить заказ')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось восстановить заказ'))),
   });
 
   const reopen = async (order: {
@@ -34,15 +35,23 @@ export function useReopenOrder() {
   }): Promise<OrderDetail | null> => {
     const cancelled = order.status === 'CANCELLED';
     const reason = await prompt({
-      title: `Восстановить заказ #${order.number}?`,
+      title: t('Восстановить заказ #{number}?', { number: order.number }),
       description: cancelled
-        ? `Заказ снова станет открытым на ${formatMoney(order.total)} сум: позиции, отменённые вместе с ним, вернутся в заказ и снова спишутся со склада.`
-        : `Оплата ${formatMoney(order.total)} сум будет сторнирована в текущей смене, а заказ снова станет открытым: его можно изменить, оплатить заново или отменить с возвратом денег гостю.`,
-      confirmText: 'Восстановить',
+        ? t(
+            'Заказ снова станет открытым на {amount} сум: позиции, отменённые вместе с ним, вернутся в заказ и снова спишутся со склада.',
+            { amount: formatMoney(order.total) },
+          )
+        : t(
+            'Оплата {amount} сум будет сторнирована в текущей смене, а заказ снова станет открытым: его можно изменить, оплатить заново или отменить с возвратом денег гостю.',
+            { amount: formatMoney(order.total) },
+          ),
+      confirmText: t('Восстановить'),
       tone: 'danger',
       reason: {
-        label: 'Причина',
-        placeholder: cancelled ? 'Например: заказ отменили по ошибке' : 'Например: ошиблись способом оплаты',
+        label: t('Причина'),
+        placeholder: cancelled
+          ? t('Например: заказ отменили по ошибке')
+          : t('Например: ошиблись способом оплаты'),
         required: true,
         minLength: 3,
       },

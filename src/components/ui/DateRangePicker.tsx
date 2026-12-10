@@ -1,6 +1,7 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateKey, shiftDateKey, todayKey } from '@/lib/format';
 import { Button } from './Button';
@@ -14,13 +15,13 @@ export interface DateRange {
 function presets(): { label: string; range: () => DateRange }[] {
   const monthStart = (key: string) => `${key.slice(0, 8)}01`;
   return [
-    { label: 'Сегодня', range: () => ({ from: todayKey(), to: todayKey() }) },
-    { label: 'Вчера', range: () => ({ from: shiftDateKey(todayKey(), -1), to: shiftDateKey(todayKey(), -1) }) },
-    { label: 'Последние 7 дней', range: () => ({ from: shiftDateKey(todayKey(), -6), to: todayKey() }) },
-    { label: 'Последние 30 дней', range: () => ({ from: shiftDateKey(todayKey(), -29), to: todayKey() }) },
-    { label: 'Этот месяц', range: () => ({ from: monthStart(todayKey()), to: todayKey() }) },
+    { label: t('Сегодня'), range: () => ({ from: todayKey(), to: todayKey() }) },
+    { label: t('Вчера'), range: () => ({ from: shiftDateKey(todayKey(), -1), to: shiftDateKey(todayKey(), -1) }) },
+    { label: t('Последние 7 дней'), range: () => ({ from: shiftDateKey(todayKey(), -6), to: todayKey() }) },
+    { label: t('Последние 30 дней'), range: () => ({ from: shiftDateKey(todayKey(), -29), to: todayKey() }) },
+    { label: t('Этот месяц'), range: () => ({ from: monthStart(todayKey()), to: todayKey() }) },
     {
-      label: 'Прошлый месяц',
+      label: t('Прошлый месяц'),
       range: () => {
         const end = shiftDateKey(monthStart(todayKey()), -1);
         return { from: monthStart(end), to: end };
@@ -104,9 +105,9 @@ export function DateRangePicker({
               })}
             </div>
             <div className="flex flex-1 flex-col gap-3 p-4">
-              <p className="text-[13px] font-semibold text-ink-800">Произвольный период</p>
+              <p className="text-[13px] font-semibold text-ink-800">{t('Произвольный период')}</p>
               <label className="flex flex-col gap-1 text-xs font-medium text-ink-600">
-                С
+                {t('С')}
                 <input
                   type="date"
                   max={today}
@@ -116,7 +117,7 @@ export function DateRangePicker({
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-ink-600">
-                По
+                {t('По')}
                 <input
                   type="date"
                   max={today}
@@ -127,7 +128,9 @@ export function DateRangePicker({
               </label>
               {invalid && draft.from && draft.to && (
                 <p className="text-xs text-danger-600">
-                  {draft.from > draft.to ? 'Дата начала позже даты окончания' : `Период — не более ${maxDays} дней`}
+                  {draft.from > draft.to
+                    ? t('Дата начала позже даты окончания')
+                    : t('Период — не более {count} дней', { count: maxDays })}
                 </p>
               )}
               <Button
@@ -139,7 +142,7 @@ export function DateRangePicker({
                   close();
                 }}
               >
-                Применить
+                {t('Применить')}
               </Button>
             </div>
           </>

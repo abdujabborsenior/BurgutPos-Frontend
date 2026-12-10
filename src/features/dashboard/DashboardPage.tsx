@@ -3,6 +3,7 @@ import {
   Banknote,
   ChefHat,
   ChevronLeft,
+  HandCoins,
   ChevronRight,
   Clock,
   Crown,
@@ -26,11 +27,13 @@ import {
 import { dashboardApi } from '@/api/analytics.api';
 import { qk } from '@/api/keys';
 import { Card, CardHeader, EmptyState, Skeleton, StatCard } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import {
   formatDateKey,
   formatDayMonth,
   formatMoney,
+  formatPercent,
   formatQty,
   plural,
   shiftDateKey,
@@ -45,7 +48,7 @@ function DayPicker({ value, onChange }: { value: string; onChange: (value: strin
     <div className="border-ink-200 flex items-center gap-1 rounded-xl border bg-white p-0.5">
       <button
         type="button"
-        aria-label="Предыдущий день"
+        aria-label={t('Предыдущий день')}
         onClick={() => onChange(shiftDateKey(value, -1))}
         className="text-ink-500 hover:bg-ink-100 hover:text-ink-900 rounded-lg p-1.5"
       >
@@ -53,14 +56,14 @@ function DayPicker({ value, onChange }: { value: string; onChange: (value: strin
       </button>
       <span className="text-ink-800 min-w-24 text-center text-[13px] font-semibold">
         {value === today
-          ? 'Сегодня'
+          ? t('Сегодня')
           : value === shiftDateKey(today, -1)
-            ? 'Вчера'
+            ? t('Вчера')
             : formatDateKey(value)}
       </span>
       <button
         type="button"
-        aria-label="Следующий день"
+        aria-label={t('Следующий день')}
         disabled={value >= today}
         onClick={() => onChange(shiftDateKey(value, 1))}
         className="text-ink-500 hover:bg-ink-100 hover:text-ink-900 rounded-lg p-1.5 disabled:opacity-30 disabled:hover:bg-transparent"
@@ -84,7 +87,7 @@ function ChartTooltip({
     <div className="border-ink-150 shadow-pop rounded-xl border bg-white px-3.5 py-2.5">
       <p className="text-ink-500 text-xs font-medium">{formatDateKey(point.date)}</p>
       <p className="text-ink-900 tabular mt-0.5 text-[15px] font-semibold">
-        {formatMoney(point.amount)} сум
+        {formatMoney(point.amount)} {t('сум')}
       </p>
       <p className="text-ink-500 text-xs">
         {point.orders} {plural(point.orders, ['заказ', 'заказа', 'заказов'])}
@@ -121,14 +124,14 @@ export default function DashboardPage() {
 
   const s = summary.data;
   const topPages = Math.max(1, Math.ceil((top.data?.total ?? 0) / 10));
-  const dayLabel = isToday ? 'сегодня' : `за ${formatDateKey(date)}`;
+  const day = formatDateKey(date);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card>
           <CardHeader
-            title="Способы оплаты"
+            title={t('Способы оплаты')}
             icon={<Wallet />}
             actions={
               <DayPicker
@@ -166,7 +169,7 @@ export default function DashboardPage() {
                       {method.ownerMeals > 0 && (
                         <div className="text-ink-500 mt-0.5 flex items-center justify-between text-xs">
                           <span className="flex items-center gap-1">
-                            <Crown className="size-3" /> в т.ч. расход шефа
+                            <Crown className="size-3" /> {t('в т.ч. расход шефа')}
                           </span>
                           <span className="tabular">{formatMoney(method.ownerMeals)}</span>
                         </div>
@@ -175,14 +178,14 @@ export default function DashboardPage() {
                   ))}
                 </ul>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-ink-900 text-[15px] font-semibold">Итого</span>
+                  <span className="text-ink-900 text-[15px] font-semibold">{t('Итого')}</span>
                   <span className="text-brand-950 tabular text-lg font-bold">
                     {formatMoney(s?.total ?? 0)}
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between">
                   <span className="text-warning-600 flex items-center gap-1.5 text-[13px] font-semibold">
-                    <Clock className="size-3.5" /> Ожидает оплаты
+                    <Clock className="size-3.5" /> {t('Ожидает оплаты')}
                     {s?.pending.count ? (
                       <span className="text-warning-600/80 font-medium">
                         · {s.pending.count}{' '}
@@ -201,83 +204,116 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <StatCard
-            label={`Выручка ${dayLabel}`}
+            label={isToday ? t('Выручка сегодня') : t('Выручка за {date}', { date: day })}
             icon={<Banknote />}
             value={formatMoney(s?.total ?? 0)}
             tone="brand"
             loading={summary.isLoading}
-            hint="Все поступления по способам оплаты"
+            hint={t('Все поступления по способам оплаты')}
           />
           <StatCard
-            label="Закрытых заказов"
+            label={t('Закрытых заказов')}
             icon={<Receipt />}
             value={formatMoney(s?.ordersCount ?? 0)}
             loading={summary.isLoading}
             hint={
               s?.cancelled.count
-                ? `Отменено: ${s.cancelled.count} на ${formatMoney(s.cancelled.total)}`
-                : 'Без отмен'
+                ? t('Отменено: {count} на {sum}', {
+                    count: s.cancelled.count,
+                    sum: formatMoney(s.cancelled.total),
+                  })
+                : t('Без отмен')
             }
           />
           <StatCard
-            label="Средний чек"
+            label={t('Средний чек')}
             icon={<TrendingUp />}
             value={formatMoney(s?.averageCheck ?? 0)}
             loading={summary.isLoading}
           />
           <StatCard
-            label="Гостей"
+            label={t('Гостей')}
             icon={<Users />}
             value={formatMoney(s?.guests ?? 0)}
             loading={summary.isLoading}
-            hint="По заказам за столами и в зале"
+            hint={t('По заказам за столами и в зале')}
           />
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label={`Расход компании ${dayLabel}`}
+          label={
+            isToday ? t('Расход компании сегодня') : t('Расход компании за {date}', { date: day })
+          }
           icon={<Wallet />}
           value={formatMoney(s?.expenses.company.amount ?? 0)}
           loading={summary.isLoading}
           hint={
             s?.expenses.company.count
               ? [
-                  `Наличными ${formatMoney(s.expenses.company.cash)}`,
-                  `картой и онлайн ${formatMoney(s.expenses.company.amount - s.expenses.company.cash - s.expenses.company.goods)}`,
+                  t('Наличными {sum}', { sum: formatMoney(s.expenses.company.cash) }),
+                  t('картой и онлайн {sum}', {
+                    sum: formatMoney(
+                      s.expenses.company.amount -
+                        s.expenses.company.cash -
+                        s.expenses.company.goods,
+                    ),
+                  }),
                   s.expenses.company.goods > 0 &&
-                    `товаром ${formatMoney(s.expenses.company.goods)}`,
+                    t('товаром {sum}', { sum: formatMoney(s.expenses.company.goods) }),
                 ]
                   .filter(Boolean)
                   .join(' · ')
-              : 'Из кассы ничего не выдавалось'
+              : t('Из кассы ничего не выдавалось')
           }
         />
         <StatCard
-          label="Питание сотрудников"
+          label={t('Питание сотрудников')}
           icon={<ChefHat />}
           value={formatMoney(s?.expenses.staff.amount ?? 0)}
           loading={summary.isLoading}
           hint={
             s?.expenses.staff.count
-              ? `${s.expenses.staff.count} ${plural(s.expenses.staff.count, ['раз', 'раза', 'раз'])} · не входит в выручку`
-              : 'Не оформлялось'
+              ? `${s.expenses.staff.count} ${plural(s.expenses.staff.count, ['раз', 'раза', 'раз'])} · ${t('не входит в выручку')}`
+              : t('Не оформлялось')
           }
         />
         <StatCard
-          label="Расход шефа"
+          label={t('Выплачено зарплаты')}
+          icon={<HandCoins />}
+          value={formatMoney(s?.expenses.salary.amount ?? 0)}
+          loading={summary.isLoading}
+          hint={
+            s?.expenses.salary.count
+              ? [
+                  `${s.expenses.salary.count} ${plural(s.expenses.salary.count, ['выплата', 'выплаты', 'выплат'])}`,
+                  t('наличными {sum}', { sum: formatMoney(s.expenses.salary.cash) }),
+                ].join(' · ')
+              : t('Не выдавалась')
+          }
+        />
+        <StatCard
+          label={t('Расход шефа')}
           icon={<Crown />}
           value={formatMoney(s?.expenses.owner.amount ?? 0)}
           loading={summary.isLoading}
-          hint={s?.expenses.owner.count ? 'Учтён в «Наличных» и выдан из кассы' : 'Не оформлялось'}
+          hint={
+            s?.expenses.owner.count ? t('Учтён в «Наличных» и выдан из кассы') : t('Не оформлялось')
+          }
         />
       </div>
 
       <Card>
         <CardHeader
-          title={`Выручка за ${days} ${plural(days, ['день', 'дня', 'дней'])}`}
-          subtitle={revenue.data ? `Всего ${formatMoney(revenue.data.total)} сум` : undefined}
+          title={t('Выручка за {days}', {
+            days: `${days} ${plural(days, ['день', 'дня', 'дней'])}`,
+          })}
+          subtitle={
+            revenue.data
+              ? t('Всего {sum} сум', { sum: formatMoney(revenue.data.total) })
+              : undefined
+          }
           actions={
             <div className="bg-ink-50 flex items-center gap-1 rounded-xl p-1">
               {PERIODS.map((period) => (
@@ -339,15 +375,18 @@ export default function DashboardPage() {
       </Card>
 
       <Card>
-        <CardHeader title={`Топ блюд ${dayLabel}`} icon={<ShoppingBag />} />
+        <CardHeader
+          title={isToday ? t('Топ блюд сегодня') : t('Топ блюд за {date}', { date: day })}
+          icon={<ShoppingBag />}
+        />
         <div className="px-5 pt-3 pb-5">
           {top.isLoading ? (
             <Skeleton className="h-48" />
           ) : !top.data?.items.length ? (
             <EmptyState
               compact
-              title="Продаж пока нет"
-              description="Здесь появятся самые продаваемые блюда."
+              title={t('Продаж пока нет')}
+              description={t('Здесь появятся самые продаваемые блюда.')}
             />
           ) : (
             <>
@@ -356,9 +395,9 @@ export default function DashboardPage() {
                   <thead>
                     <tr>
                       <th className="w-12 px-3 py-2.5 text-center">№</th>
-                      <th className="px-3 py-2.5 text-left">Название</th>
-                      <th className="px-3 py-2.5 text-right">Сумма</th>
-                      <th className="w-28 px-3 py-2.5 text-right">Кол-во</th>
+                      <th className="px-3 py-2.5 text-left">{t('Название')}</th>
+                      <th className="px-3 py-2.5 text-right">{t('Сумма')}</th>
+                      <th className="w-28 px-3 py-2.5 text-right">{t('Кол-во')}</th>
                     </tr>
                   </thead>
                   <tbody className={cn(top.isFetching && 'opacity-60')}>
@@ -383,7 +422,7 @@ export default function DashboardPage() {
                 <div className="mt-4 flex items-center justify-center gap-2">
                   <button
                     type="button"
-                    aria-label="Предыдущая страница"
+                    aria-label={t('Предыдущая страница')}
                     disabled={topPage <= 1}
                     onClick={() => setTopPage((page) => page - 1)}
                     className="border-ink-200 text-ink-600 hover:border-ink-300 flex size-9 items-center justify-center rounded-lg border bg-white disabled:opacity-40"
@@ -395,7 +434,7 @@ export default function DashboardPage() {
                   </span>
                   <button
                     type="button"
-                    aria-label="Следующая страница"
+                    aria-label={t('Следующая страница')}
                     disabled={topPage >= topPages}
                     onClick={() => setTopPage((page) => page + 1)}
                     className="border-ink-200 text-ink-600 hover:border-ink-300 flex size-9 items-center justify-center rounded-lg border bg-white disabled:opacity-40"
@@ -411,11 +450,13 @@ export default function DashboardPage() {
 
       <Card>
         <CardHeader
-          title="Официанты"
+          title={t('Официанты')}
           icon={<Users />}
           subtitle={
             waiters.data
-              ? `Процент обслуживания: ${waiters.data.percent}% · всего ${formatMoney(waiters.data.totalCommission)} сум`
+              ? t('Доля официантов: всего {sum} сум', {
+                  sum: formatMoney(waiters.data.totalCommission),
+                })
               : undefined
           }
         />
@@ -425,8 +466,8 @@ export default function DashboardPage() {
           ) : !waiters.data?.items.length ? (
             <EmptyState
               compact
-              title="Нет официантов"
-              description="Назначьте сотрудникам роль с правом «Официант»."
+              title={t('Нет официантов')}
+              description={t('Назначьте сотрудникам роль с правом «Официант».')}
             />
           ) : (
             <div className="table-frame">
@@ -434,10 +475,11 @@ export default function DashboardPage() {
                 <thead>
                   <tr>
                     <th className="w-12 px-3 py-2.5 text-center">№</th>
-                    <th className="px-3 py-2.5 text-left">Название</th>
-                    <th className="px-3 py-2.5 text-right">Заказов</th>
-                    <th className="px-3 py-2.5 text-right">Продажи</th>
-                    <th className="w-36 px-3 py-2.5 text-right">{waiters.data.percent}%</th>
+                    <th className="px-3 py-2.5 text-left">{t('Название')}</th>
+                    <th className="px-3 py-2.5 text-right">{t('Заказов')}</th>
+                    <th className="px-3 py-2.5 text-right">{t('Продажи')}</th>
+                    <th className="px-3 py-2.5 text-right">{t('Процент')}</th>
+                    <th className="w-36 px-3 py-2.5 text-right">{t('Доля')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -450,6 +492,9 @@ export default function DashboardPage() {
                       </td>
                       <td className="text-ink-600 tabular px-3 py-2.5 text-right">
                         {formatMoney(waiter.sales)}
+                      </td>
+                      <td className="text-ink-600 tabular px-3 py-2.5 text-right">
+                        {formatPercent(waiter.percent)}
                       </td>
                       <td
                         className={cn(

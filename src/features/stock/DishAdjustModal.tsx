@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi, type DishStockView } from '@/api/stock.api';
 import type { BalanceRow } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t, tRich } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { BalanceShift, QtyDelta } from './StockParts';
 import {
@@ -25,12 +26,14 @@ import {
 function makeSchema(fractional: boolean) {
   const stock = (message: string) =>
     requiredNumber(message, (value) => {
-      const bounded = value.min(0, 'Остаток не может быть отрицательным').max(MAX_STOCK_QTY, 'Слишком большое количество');
-      return fractional ? bounded : bounded.int('Укажите целое количество');
+      const bounded = value
+        .min(0, t('Остаток не может быть отрицательным'))
+        .max(MAX_STOCK_QTY, t('Слишком большое количество'));
+      return fractional ? bounded : bounded.int(t('Укажите целое количество'));
     });
   return z.object({
-    saleQty: stock('Укажите остаток в продаже'),
-    warehouseQty: stock('Укажите остаток на складе'),
+    saleQty: stock(t('Укажите остаток в продаже')),
+    warehouseQty: stock(t('Укажите остаток на складе')),
     comment: commentSchema,
   });
 }
@@ -74,7 +77,7 @@ export function DishAdjustModal({
         comment: values.comment || undefined,
       }),
     onSuccess: (view) => {
-      toast.success(`Остаток «${view.name}» обновлён`);
+      toast.success(t('Остаток «{name}» обновлён', { name: view.name }));
       onDone(view);
       invalidateScopes('stock', 'menu');
       onClose();
@@ -90,7 +93,9 @@ export function DishAdjustModal({
 
   const currentHint = (current: number, next: number | null) => (
     <>
-      Сейчас: <span className="font-medium text-ink-700">{formatQtyUnit(current, unit)}</span>
+      {tRich('Сейчас: {qty}', {
+        qty: <span className="font-medium text-ink-700">{formatQtyUnit(current, unit)}</span>,
+      })}
       {next !== null && next !== current && (
         <>
           {' · '}
@@ -106,15 +111,21 @@ export function DishAdjustModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<ClipboardCheck />}
-      title="Инвентаризация"
-      description={dish ? `«${dish.name}» — укажите фактический остаток. Расхождение запишется в историю.` : undefined}
+      title={t('Инвентаризация')}
+      description={
+        dish
+          ? t('«{name}» — укажите фактический остаток. Расхождение запишется в историю.', {
+              name: dish.name,
+            })
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="dish-adjust-form" loading={mutation.isPending} disabled={unchanged}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -132,7 +143,7 @@ export function DishAdjustModal({
               name="saleQty"
               render={({ field, fieldState }) => (
                 <NumericInput
-                  label="В продаже"
+                  label={t('В продаже')}
                   autoFocus
                   value={field.value}
                   onChange={field.onChange}
@@ -152,7 +163,7 @@ export function DishAdjustModal({
               name="warehouseQty"
               render={({ field, fieldState }) => (
                 <NumericInput
-                  label="На складе"
+                  label={t('На складе')}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
@@ -167,17 +178,17 @@ export function DishAdjustModal({
               )}
             />
           </div>
-          <BalanceShift label="Всего" current={currentTotal} next={nextTotal} unit={unit} />
+          <BalanceShift label={t('Всего')} current={currentTotal} next={nextTotal} unit={unit} />
           {!dish.trackStock && (
             <p className="text-xs text-ink-500">
-              Учёт остатка для позиции выключен: продажи не списывают остаток «В продаже».
+              {t('Учёт остатка для позиции выключен: продажи не списывают остаток «В продаже».')}
             </p>
           )}
           <Textarea
-            label="Комментарий"
+            label={t('Комментарий')}
             rows={2}
             maxLength={MAX_COMMENT}
-            placeholder="Например: плановая инвентаризация"
+            placeholder={t('Например: плановая инвентаризация')}
             error={form.formState.errors.comment?.message}
             {...form.register('comment')}
           />

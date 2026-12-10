@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getErrorCode, getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 
 /** The server keeps a lock for 90 s without news; the screen renews it every 30 s. */
@@ -10,7 +11,12 @@ const HEARTBEAT_MS = 30_000;
 
 /** «Стол заблокирован: заказ сейчас …» → «Заказ сейчас …» (the screen already says it is locked). */
 const lockReason = (error: unknown) => {
-  const text = getErrorMessage(error).replace(/^Стол заблокирован:\s*/, '');
+  // The server's message is in the interface language too: strip its prefix in either.
+  const message = getErrorMessage(error);
+  const prefix = `${t('Стол заблокирован')}:`;
+  const text = (message.startsWith(prefix) ? message.slice(prefix.length) : message)
+    .replace(/^Стол заблокирован:\s*/, '')
+    .trimStart();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -46,7 +52,9 @@ export function useOrderLock(orderId: number, enabled: boolean) {
         if (getErrorCode(error) === 'ORDER_LOCKED') {
           const message = lockReason(error);
           if (renew && holding.current) {
-            toast.warning('Блокировку стола сняли — заказ открыт у другого сотрудника', { description: message });
+            toast.warning(t('Блокировку стола сняли — заказ открыт у другого сотрудника'), {
+              description: message,
+            });
           }
           holding.current = false;
           setState({ status: 'locked', message });
@@ -78,7 +86,7 @@ export function useOrderLock(orderId: number, enabled: boolean) {
       holding.current = true;
       setState({ status: 'held' });
       invalidateScopes('board', 'orders');
-      toast.success('Блокировка стола снята — заказ открыт у вас');
+      toast.success(t('Блокировка стола снята — заказ открыт у вас'));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

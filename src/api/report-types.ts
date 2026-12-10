@@ -28,9 +28,9 @@ export interface ReportRange {
 }
 
 /** Rates shown in column titles ("Без 10%", "Доля 6%"). */
+/** The waiter's share has no single rate: every employee has their own. */
 export interface ReportRates {
   service: number;
-  waiter: number;
 }
 
 export interface MethodAmount {
@@ -75,7 +75,14 @@ export interface SummaryReport extends ReportRange {
   };
   byType: { type: OrderType; count: number; amount: number }[];
   topDishes: { dishId: number; name: string; unit: DishUnit; quantity: number; revenue: number }[];
-  waiters: { userId: number | null; fullName: string | null; ordersCount: number; share: number }[];
+  waiters: {
+    userId: number | null;
+    fullName: string | null;
+    /** The employee's percent today; null — orders without a waiter. */
+    percent: number | null;
+    ordersCount: number;
+    share: number;
+  }[];
 }
 
 // ─────────────────────────────── Orders ───────────────────────────────
@@ -172,6 +179,8 @@ export interface EmployeeReportRow extends WaiterFigures {
   userId: number | null;
   fullName: string | null;
   roleName: string | null;
+  /** The employee's percent today; null — orders without a waiter. */
+  percent: number | null;
   /** «Расход»: the employee's meals of the period (расход сотрудника). */
   expenses: number;
   expensesCount: number;

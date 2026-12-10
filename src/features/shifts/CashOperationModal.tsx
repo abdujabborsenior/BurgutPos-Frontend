@@ -10,6 +10,7 @@ import { qk } from '@/api/keys';
 import { shiftsApi } from '@/api/shifts.api';
 import type { CashOperationType } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t, tc, tRich } from '@/i18n';
 import { formatCurrency, formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
 
@@ -19,13 +20,19 @@ function buildSchema(type: CashOperationType, available: number) {
     amount: z
       .number()
       .nullable()
-      .refine((value) => value !== null, 'Укажите сумму')
-      .refine((value) => value > 0, 'Сумма должна быть больше нуля')
+      .refine((value) => value !== null, t('Укажите сумму'))
+      .refine((value) => value > 0, t('Сумма должна быть больше нуля'))
       .refine(
         (value) => type === 'IN' || value <= available,
-        `Не больше ${formatMoney(Math.max(available, 0))} сум — столько ожидается в кассе`,
+        t('Не больше {amount} сум — столько ожидается в кассе', {
+          amount: formatMoney(Math.max(available, 0)),
+        }),
       ),
-    comment: z.string().trim().min(1, 'Укажите комментарий к операции').max(500, 'Не более 500 символов'),
+    comment: z
+      .string()
+      .trim()
+      .min(1, t('Укажите комментарий к операции'))
+      .max(500, t('Не более 500 символов')),
   });
 }
 
@@ -35,18 +42,18 @@ type FormValues = z.output<Schema>;
 
 const COPY: Record<CashOperationType, { title: string; description: string; placeholder: string; submit: string; done: string }> = {
   IN: {
-    title: 'Приход наличных',
-    description: 'Наличные, добавленные в кассу в течение смены.',
-    placeholder: 'Например: размен из сейфа',
-    submit: 'Провести приход',
-    done: 'Приход проведён',
+    title: t('Приход наличных'),
+    description: t('Наличные, добавленные в кассу в течение смены.'),
+    placeholder: t('Например: размен из сейфа'),
+    submit: t('Провести приход'),
+    done: t('Приход проведён'),
   },
   OUT: {
-    title: 'Расход наличных',
-    description: 'Наличные, выданные из кассы в течение смены.',
-    placeholder: 'Например: инкассация, оплата поставщику',
-    submit: 'Провести расход',
-    done: 'Расход проведён',
+    title: t('Расход наличных'),
+    description: t('Наличные, выданные из кассы в течение смены.'),
+    placeholder: t('Например: инкассация, оплата поставщику'),
+    submit: tc('касса', 'Провести расход'),
+    done: tc('касса', 'Расход проведён'),
   },
 };
 
@@ -101,7 +108,7 @@ export function CashOperationModal({
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button
             type="submit"
@@ -125,13 +132,13 @@ export function CashOperationModal({
           name="amount"
           render={({ field }) => (
             <NumericInput
-              label="Сумма"
+              label={t('Сумма')}
               required
               autoFocus
               inputSize="lg"
               decimals={2}
               min={0}
-              suffix="сум"
+              suffix={t('сум')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -139,32 +146,42 @@ export function CashOperationModal({
               hint={
                 withdrawal ? (
                   nothingToWithdraw ? (
-                    'В кассе нет наличных для расхода'
+                    t('В кассе нет наличных для расхода')
                   ) : (
                     <span className="flex flex-wrap items-center gap-x-2">
                       <span>
-                        Доступно в кассе: <span className="font-semibold text-ink-700 tabular">{formatCurrency(expectedCash)}</span>
+                        {tRich('Доступно в кассе: {amount}', {
+                          amount: (
+                            <span className="font-semibold text-ink-700 tabular">
+                              {formatCurrency(expectedCash)}
+                            </span>
+                          ),
+                        })}
                       </span>
                       <button
                         type="button"
                         className="font-semibold text-brand-700 hover:text-brand-900 hover:underline"
                         onClick={() => form.setValue('amount', expectedCash, { shouldDirty: true, shouldValidate: true })}
                       >
-                        Изъять всё
+                        {t('Изъять всё')}
                       </button>
                     </span>
                   )
                 ) : (
-                  <>
-                    Сейчас в кассе: <span className="font-semibold text-ink-700 tabular">{formatCurrency(expectedCash)}</span>
-                  </>
+                  tRich('Сейчас в кассе: {amount}', {
+                    amount: (
+                      <span className="font-semibold text-ink-700 tabular">
+                        {formatCurrency(expectedCash)}
+                      </span>
+                    ),
+                  })
                 )
               }
             />
           )}
         />
         <Textarea
-          label="Комментарий"
+          label={t('Комментарий')}
           required
           rows={2}
           maxLength={500}

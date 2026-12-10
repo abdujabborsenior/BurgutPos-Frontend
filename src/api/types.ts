@@ -91,6 +91,14 @@ export interface UserView {
   phone: string | null;
   /** `permissionsCount` is what the role grants, implied permissions included. */
   role: { id: number; name: string; permissionsCount: number } | null;
+  /** The waiter's share, % of dine-in sales without the service charge. */
+  waiterPercent: number;
+  /** Pay terms (the superadmin sets them): how often and the fixed pay for one period. */
+  paySchedule: PaySchedule;
+  payPeriodDays: number | null;
+  payRate: number;
+  /** YYYY-MM-DD: pay is counted from this day until the first payout. */
+  paySince: string;
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
@@ -235,7 +243,6 @@ export interface Settings {
   receiptFooter: string | null;
   serviceChargePercent: number;
   serviceChargeOrderTypes: OrderType[];
-  waiterCommissionPercent: number;
   allowNegativeStock: boolean;
   autoPrintKitchenTicket: boolean;
   autoPrintReceipt: boolean;
@@ -481,6 +488,8 @@ export interface BoardOrder {
   total: number;
   guests: number | null;
   itemsCount: number;
+  /** Lines taken off the order (cancelled): the table turns red. */
+  removedCount: number;
   precheckAt: string | null;
   /** How many times the bill was printed for this order. */
   precheckCount: number;
@@ -543,6 +552,8 @@ export interface OrderListItem {
   deliveryFee: number;
   total: number;
   itemsCount: number;
+  /** Lines taken off the order (cancelled). */
+  removedCount: number;
   precheckAt: string | null;
   /** How many times the bill was printed for this order. */
   precheckCount: number;
@@ -622,6 +633,45 @@ export interface OrderDetail extends OrderListItem {
   prints: OrderPrintView[];
 }
 
+/** «История сервиса»: what happened to an order, oldest first. */
+export type OrderHistoryKind =
+  | 'opened'
+  | 'added'
+  | 'removed'
+  | 'precheck'
+  | 'receipt'
+  | 'payment'
+  | 'reversal'
+  | 'discount'
+  | 'moved'
+  | 'merged'
+  | 'merged_into'
+  | 'waiter'
+  | 'type'
+  | 'unlocked'
+  | 'cancelled'
+  | 'reopened'
+  | 'expense'
+  | 'expense_cancelled';
+
+export interface OrderHistoryEvent {
+  at: string;
+  kind: OrderHistoryKind;
+  title: string;
+  detail: string | null;
+  /** Dishes the event is about: added, removed, on a cancelled bill. */
+  lines: {
+    name: string;
+    quantity: number;
+    unit: DishUnit;
+    takeaway: boolean;
+    comment: string | null;
+  }[];
+  /** Money the event moved; negative is taken off the bill or returned. */
+  amount: number | null;
+  actor: string | null;
+}
+
 export interface OrderMutationResult {
   order: OrderDetail;
   addedItemIds: number[];
@@ -661,6 +711,7 @@ export interface DashboardSummary {
     company: DashboardExpenseFigure;
     staff: DashboardExpenseFigure;
     owner: DashboardExpenseFigure;
+    salary: DashboardExpenseFigure;
   };
   pending: { count: number; total: number };
   ordersCount: number;
@@ -687,11 +738,12 @@ export interface TopDish {
 
 export interface DashboardWaiters {
   date: string;
-  percent: number;
   totalCommission: number;
   items: {
     userId: number;
     fullName: string;
+    /** The employee's percent today; each paid order keeps the one it was paid at. */
+    percent: number;
     ordersCount: number;
     sales: number;
     revenue: number;
@@ -743,7 +795,7 @@ export interface CashOperationTotals {
 export interface MeStats {
   from: string;
   to: string;
-  /** The waiter's commission, percent of dine-in sales. */
+  /** The employee's own waiter percent, of dine-in sales. */
   percent: number;
   canSeeEarnings: boolean;
   ordersCount: number;
@@ -761,9 +813,15 @@ export interface MeStats {
 
 // ─────────────────────────────── «Расходы» ───────────────────────────────
 
-/** COMPANY — money out (cash / card); STAFF — an employee's meal; OWNER — the boss's meal. */
-export type ExpenseKind = 'COMPANY' | 'STAFF' | 'OWNER';
-export type MealKind = Exclude<ExpenseKind, 'COMPANY'>;
+/**
+ * COMPANY — money out (cash / card); STAFF — an employee's meal; OWNER — the
+ * boss's meal; SALARY — an employee's pay for a period (closes their meals).
+ */
+export type ExpenseKind = 'COMPANY' | 'STAFF' | 'OWNER' | 'SALARY';
+export type MealKind = 'STAFF' | 'OWNER';
+
+/** Every day (waiters), every N days, once a month. */
+export type PaySchedule = 'DAILY' | 'DAYS' | 'MONTHLY';
 
 export interface OrderExpenseLink {
   id: number;
@@ -815,11 +873,75 @@ export interface ExpenseRow {
   order: { id: number; number: number; status: OrderStatus } | null;
   lines: ExpenseLine[];
   comment: string | null;
+  /** SALARY: the days paid for; COMPANY: the days the money covers (optional). */
+  periodFrom: string | null;
+  periodTo: string | null;
+  /** STAFF: the payout that closed the meal; null — still waiting for one. */
+  settledBy: { id: number; periodFrom: string; periodTo: string; createdAt: string } | null;
+  /** SALARY: the meals it closed. */
+  settled: { count: number; amount: number } | null;
   createdAt: string;
   createdBy: UserRef | null;
   cancelledAt: string | null;
   cancelledBy: UserRef | null;
   cancelReason: string | null;
+}
+
+/** One employee in «Зарплата»: what has accumulated since the last payout. */
+export interface SalaryBalance {
+  employee: { id: number; fullName: string; roleName: string | null };
+  /** `rate` is null when the viewer may not see earnings. */
+  terms: { schedule: PaySchedule; periodDays: number | null; rate: number | null; since: string };
+  lastPayout: {
+    id: number;
+    periodFrom: string;
+    periodTo: string;
+    amount: number | null;
+    createdAt: string;
+  } | null;
+  /** The unpaid period: from the day after the last payout to its payday. */
+  period: { from: string; payday: string };
+  /** Days to the payday: 0 — today, below 0 — overdue. */
+  daysLeft: number;
+  /** Meals waiting for a payout. */
+  meals: { count: number; amount: number };
+  /** Earned so far: the fixed pay accrued and the waiter's share; null — hidden. */
+  earned: { rate: number; share: number; orders: number; total: number } | null;
+  /** Earned minus the meals; null — hidden. */
+  balance: number | null;
+  /** The days a payout made now covers by default. */
+  suggested: { from: string; to: string };
+}
+
+/** What a payout for the chosen days would be. */
+export interface SalaryPreview {
+  employee: { id: number; fullName: string; roleName: string | null };
+  terms: {
+    schedule: PaySchedule;
+    periodDays: number | null;
+    rate: number;
+    since: string;
+    label: string;
+  };
+  period: { from: string; to: string; days: number };
+  /** The fixed pay for these days. */
+  rate: number;
+  /** The waiter's share for these days. */
+  share: { orders: number; share: number };
+  earned: number;
+  meals: {
+    count: number;
+    amount: number;
+    days: { date: string; count: number; amount: number }[];
+    /** Left open from before the period. */
+    earlier: { count: number; amount: number };
+  };
+  /** Earned minus the meals; below 0 — the meals exceed the pay. */
+  net: number;
+  /** Suggested amount to pay out: the net, whole sums, never below 0. */
+  payout: number;
+  /** A live payout that already covers some of these days. */
+  overlap: { id: number; periodFrom: string; periodTo: string } | null;
 }
 
 export interface ExpenseTotals {

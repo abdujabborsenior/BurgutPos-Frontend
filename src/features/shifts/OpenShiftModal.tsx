@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { shiftsApi } from '@/api/shifts.api';
 import type { ShiftDetail } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 
 /** Opens the restaurant-wide cash shift. Shared by the POS and the shift pages. */
@@ -30,7 +31,7 @@ export function OpenShiftModal({
   const mutation = useMutation({
     mutationFn: () => shiftsApi.open(openingCash ?? 0, comment.trim() || undefined),
     onSuccess: (shift) => {
-      toast.success(`Смена №${shift.id} открыта`);
+      toast.success(t('Смена №{id} открыта', { id: shift.id }));
       invalidateScopes('shift', 'dashboard');
       onOpened?.(shift);
       close();
@@ -45,36 +46,36 @@ export function OpenShiftModal({
       locked={mutation.isPending}
       size="sm"
       icon={<CalendarClock />}
-      title="Открытие смены"
-      description="Укажите сумму наличных в кассе на начало смены."
+      title={t('Открытие смены')}
+      description={t('Укажите сумму наличных в кассе на начало смены.')}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button onClick={() => mutation.mutate()} loading={mutation.isPending}>
-            Открыть смену
+            {t('Открыть смену')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <NumericInput
-          label="Наличные в кассе"
+          label={t('Наличные в кассе')}
           value={openingCash}
           onChange={setOpeningCash}
           min={0}
-          suffix="сум"
+          suffix={t('сум')}
           autoFocus
           inputSize="lg"
         />
         <Textarea
-          label="Комментарий"
+          label={t('Комментарий')}
           rows={2}
           maxLength={500}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
-          placeholder="Необязательно"
+          placeholder={t('Необязательно')}
         />
       </div>
     </Modal>

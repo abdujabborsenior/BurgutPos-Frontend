@@ -1,6 +1,7 @@
 import { Package, X } from 'lucide-react';
 import type { ExpenseGoodsOption, StockLocation } from '@/api/types';
 import { Combobox, IconButton, NumericInput } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatQty } from '@/lib/format';
 import { LOCATION_LABELS, STOCK_UNIT_LABELS } from '@/lib/labels';
@@ -9,8 +10,12 @@ import { availableOf, decimalsOf, lineCost, lineProblem, optionKey, type GoodsLi
 const stockHint = (option: ExpenseGoodsOption) => {
   const unit = STOCK_UNIT_LABELS[option.unit];
   return option.itemType === 'INGREDIENT'
-    ? `Склад · ${formatQty(option.quantity ?? 0)} ${unit}`
-    : `В продаже ${formatQty(option.saleQty ?? 0)} · на складе ${formatQty(option.warehouseQty ?? 0)} ${unit}`;
+    ? t('Склад · {quantity} {unit}', { quantity: formatQty(option.quantity ?? 0), unit })
+    : t('В продаже {sale} · на складе {warehouse} {unit}', {
+        sale: formatQty(option.saleQty ?? 0),
+        warehouse: formatQty(option.warehouseQty ?? 0),
+        unit,
+      });
 };
 
 /**
@@ -47,7 +52,7 @@ export function GoodsLines({
   return (
     <div className="flex flex-col gap-3">
       <Combobox
-        label="Товар со склада"
+        label={t('Товар со склада')}
         required
         value={null}
         onChange={add}
@@ -58,13 +63,13 @@ export function GoodsLines({
             label: option.name,
             hint: stockHint(option),
           }))}
-        placeholder="Найдите ингредиент или товар"
-        emptyText="Ничего не найдено на складе"
+        placeholder={t('Найдите ингредиент или товар')}
+        emptyText={t('Ничего не найдено на складе')}
       />
       {lines.length === 0 ? (
         <div className="border-ink-200 text-ink-500 flex items-center gap-2.5 rounded-xl border border-dashed px-3.5 py-3 text-[13px]">
           <Package className="size-4 shrink-0" />
-          Выберите, что взяли со склада: мясо, масло, напитки…
+          {t('Выберите, что взяли со склада: мясо, масло, напитки…')}
         </div>
       ) : (
         <ul className="border-ink-150 divide-ink-100 divide-y rounded-xl border">
@@ -79,11 +84,11 @@ export function GoodsLines({
                       {line.option.name}
                     </p>
                     <p className="text-ink-500 text-xs">
-                      {formatMoney(line.option.unitCost)} сум / {unit}
+                      {formatMoney(line.option.unitCost)} {t('сум')} / {unit}
                     </p>
                   </div>
                   <IconButton
-                    label="Убрать"
+                    label={t('Убрать')}
                     icon={<X />}
                     size="sm"
                     className="hover:text-danger-600 -mt-1 -mr-1.5"
@@ -123,12 +128,15 @@ export function GoodsLines({
                     decimals={decimalsOf(line.option)}
                     min={0}
                     suffix={unit}
-                    placeholder="Количество"
+                    placeholder={t('Количество')}
                     value={line.quantity}
                     onChange={(value) => update(line.key, { quantity: value })}
                     // Always a hint: the field keeps one wrapper, so an error
                     // appearing mid-typing does not take the focus away.
-                    hint={`Доступно: ${formatQty(Math.max(availableOf(line), 0))} ${unit}`}
+                    hint={t('Доступно: {quantity} {unit}', {
+                      quantity: formatQty(Math.max(availableOf(line), 0)),
+                      unit,
+                    })}
                     error={problem ?? undefined}
                   />
                   <span className="text-ink-800 tabular w-28 shrink-0 pt-1.5 text-right text-sm font-semibold">
@@ -142,8 +150,10 @@ export function GoodsLines({
       )}
       {lines.length > 0 && (
         <div className="flex items-center justify-between text-sm">
-          <span className="text-ink-600">По себестоимости</span>
-          <span className="text-ink-900 tabular font-semibold">{formatMoney(total)} сум</span>
+          <span className="text-ink-600">{t('По себестоимости')}</span>
+          <span className="text-ink-900 tabular font-semibold">
+            {formatMoney(total)} {t('сум')}
+          </span>
         </div>
       )}
     </div>

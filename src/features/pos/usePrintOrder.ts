@@ -4,6 +4,7 @@ import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail } from '@/api/types';
+import { t } from '@/i18n';
 import { printPrecheck, printReceipt } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
 import { useSettings } from './usePosData';
@@ -35,7 +36,7 @@ export function usePrintOrder() {
       const logged = await ordersApi.receiptPrinted(order.id);
       queryClient.setQueryData(qk.order(logged.id), logged);
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Чек напечатан, но не записан в историю печати'));
+      toast.error(getErrorMessage(error, t('Чек напечатан, но не записан в историю печати')));
     }
   };
 

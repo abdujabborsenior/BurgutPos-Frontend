@@ -1,6 +1,7 @@
 import { AlertOctagon } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
+import { t } from '@/i18n';
 
 interface State {
   error: Error | null;
@@ -28,15 +29,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         </span>
         <div>
           <h2 className="text-lg font-semibold text-ink-900">
-            {chunkError ? 'Доступна новая версия приложения' : 'Что-то пошло не так'}
+            {chunkError ? t('Доступна новая версия приложения') : t('Что-то пошло не так')}
           </h2>
           <p className="mt-1 max-w-md text-sm text-ink-500">
             {chunkError
-              ? 'Обновите страницу, чтобы загрузить актуальную версию.'
-              : 'Произошла непредвиденная ошибка интерфейса. Данные не потеряны — обновите страницу.'}
+              ? t('Обновите страницу, чтобы загрузить актуальную версию.')
+              : t(
+                  'Произошла непредвиденная ошибка интерфейса. Данные не потеряны — обновите страницу.',
+                )}
           </p>
         </div>
-        <Button onClick={() => window.location.reload()}>Обновить страницу</Button>
+        <Button onClick={() => window.location.reload()}>{t('Обновить страницу')}</Button>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { reportsApi, type ReportKind } from '@/api/analytics.api';
 import { getErrorMessage } from '@/api/http';
 import { Button, PageHeader } from '@/components/ui';
+import { t } from '@/i18n';
 
 /**
  * Report title card (layout of the reference): title, a line of key facts
@@ -17,7 +18,7 @@ export function ReportHeader({
   kind,
   exportParams,
   onPrint,
-  printLabel = 'Печать',
+  printLabel = t('Печать'),
   printing,
   printDisabled,
 }: {
@@ -32,7 +33,7 @@ export function ReportHeader({
 }) {
   const download = useMutation({
     mutationFn: (params: object) => reportsApi.export(kind, params),
-    onError: (error) => toast.error(getErrorMessage(error, 'Не удалось выгрузить отчёт')),
+    onError: (error) => toast.error(getErrorMessage(error, t('Не удалось выгрузить отчёт'))),
   });
 
   return (

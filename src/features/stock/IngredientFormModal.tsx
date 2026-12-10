@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/http';
 import { ingredientsApi } from '@/api/stock.api';
 import type { IngredientView } from '@/api/types';
 import { Button, Input, Modal, NumericInput, Select } from '@/components/ui';
+import { t } from '@/i18n';
 import { INGREDIENT_UNIT_OPTIONS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
 import { MAX_PRICE, MAX_STOCK_QTY, unitLabel } from './stock.utils';
@@ -16,17 +17,25 @@ import { MAX_PRICE, MAX_STOCK_QTY, unitLabel } from './stock.utils';
 const UNITS = ['KG', 'G', 'L', 'ML', 'PCS'] as const;
 
 const quantity = (negative: string) =>
-  z.number().min(0, negative).max(MAX_STOCK_QTY, 'Слишком большое количество').nullable();
+  z.number().min(0, negative).max(MAX_STOCK_QTY, t('Слишком большое количество')).nullable();
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Укажите название ингредиента').max(100, 'Не более 100 символов'),
+  name: z
+    .string()
+    .trim()
+    .min(1, t('Укажите название ингредиента'))
+    .max(100, t('Не более {count} символов', { count: 100 })),
   unit: z
     .enum(UNITS)
     .nullable()
-    .pipe(z.enum(UNITS, { error: 'Выберите единицу измерения' })),
-  quantity: quantity('Остаток не может быть отрицательным'),
-  minQuantity: quantity('Минимальный остаток не может быть отрицательным'),
-  costPrice: z.number().min(0, 'Цена не может быть отрицательной').max(MAX_PRICE, 'Слишком большая цена').nullable(),
+    .pipe(z.enum(UNITS, { error: t('Выберите единицу измерения') })),
+  quantity: quantity(t('Остаток не может быть отрицательным')),
+  minQuantity: quantity(t('Минимальный остаток не может быть отрицательным')),
+  costPrice: z
+    .number()
+    .min(0, t('Цена не может быть отрицательной'))
+    .max(MAX_PRICE, t('Слишком большая цена'))
+    .nullable(),
 });
 
 type FormInput = z.input<typeof schema>;
@@ -79,7 +88,11 @@ export function IngredientFormModal({
       });
     },
     onSuccess: (saved) => {
-      toast.success(ingredient ? `Ингредиент «${saved.name}» сохранён` : `Ингредиент «${saved.name}» создан`);
+      toast.success(
+        ingredient
+          ? t('Ингредиент «{name}» сохранён', { name: saved.name })
+          : t('Ингредиент «{name}» создан', { name: saved.name }),
+      );
       invalidateScopes('stock', 'menu');
       onClose();
     },
@@ -95,15 +108,15 @@ export function IngredientFormModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<Package />}
-      title={ingredient ? 'Редактирование ингредиента' : 'Новый ингредиент'}
-      description="Ингредиенты списываются по техкартам блюд при каждой продаже."
+      title={ingredient ? t('Редактирование ингредиента') : t('Новый ингредиент')}
+      description={t('Ингредиенты списываются по техкартам блюд при каждой продаже.')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="ingredient-form" loading={mutation.isPending}>
-            {ingredient ? 'Сохранить' : 'Создать'}
+            {ingredient ? t('Сохранить') : t('Создать')}
           </Button>
         </>
       }
@@ -116,11 +129,11 @@ export function IngredientFormModal({
       >
         <Input
           containerClassName="sm:col-span-2"
-          label="Название"
+          label={t('Название')}
           required
           autoFocus
           maxLength={100}
-          placeholder="Например: Мука пшеничная"
+          placeholder={t('Например: Мука пшеничная')}
           error={errors.name?.message}
           {...form.register('name')}
         />
@@ -130,14 +143,18 @@ export function IngredientFormModal({
           render={({ field, fieldState }) => (
             <Select
               className={ingredient ? 'sm:col-span-2' : undefined}
-              label="Единица измерения"
+              label={t('Единица измерения')}
               required
-              placeholder="Выберите единицу"
+              placeholder={t('Выберите единицу')}
               value={field.value}
               onChange={field.onChange}
               options={INGREDIENT_UNIT_OPTIONS}
               error={fieldState.error?.message}
-              hint={ingredient ? 'Единицу нельзя изменить, если ингредиент уже участвует в техкартах или движениях' : undefined}
+              hint={
+                ingredient
+                  ? t('Единицу нельзя изменить, если ингредиент уже участвует в техкартах или движениях')
+                  : undefined
+              }
             />
           )}
         />
@@ -147,7 +164,7 @@ export function IngredientFormModal({
             name="quantity"
             render={({ field, fieldState }) => (
               <NumericInput
-                label="Начальный остаток"
+                label={t('Начальный остаток')}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
@@ -167,7 +184,7 @@ export function IngredientFormModal({
           name="minQuantity"
           render={({ field, fieldState }) => (
             <NumericInput
-              label="Минимальный остаток"
+              label={t('Минимальный остаток')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -178,7 +195,7 @@ export function IngredientFormModal({
               suffix={suffix}
               placeholder="0"
               error={fieldState.error?.message}
-              hint="На этом уровне и ниже ингредиент отмечается как заканчивающийся"
+              hint={t('На этом уровне и ниже ингредиент отмечается как заканчивающийся')}
             />
           )}
         />
@@ -187,7 +204,7 @@ export function IngredientFormModal({
           name="costPrice"
           render={({ field, fieldState }) => (
             <NumericInput
-              label="Цена за единицу"
+              label={t('Цена за единицу')}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
@@ -195,10 +212,10 @@ export function IngredientFormModal({
               decimals={2}
               min={0}
               max={MAX_PRICE}
-              suffix="сум"
+              suffix={t('сум')}
               placeholder="0"
               error={fieldState.error?.message}
-              hint="Обновляется автоматически при каждом приходе"
+              hint={t('Обновляется автоматически при каждом приходе')}
             />
           )}
         />

@@ -7,6 +7,7 @@ import { qk } from '@/api/keys';
 import { shiftsApi } from '@/api/shifts.api';
 import type { ShiftDetail } from '@/api/types';
 import { Badge, Button, Drawer, EmptyState, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
 import { ShiftSummaryView } from './ShiftSummaryView';
@@ -18,11 +19,17 @@ function ShiftMeta({ shift }: { shift: ShiftDetail }) {
         {SHIFT_STATUS_LABELS[shift.status]}
       </Badge>
       <span>
-        Открыта {formatDateTime(shift.openedAt)} · {shift.openedBy?.fullName ?? '—'}
+        {t('Открыта {date} · {name}', {
+          date: formatDateTime(shift.openedAt),
+          name: shift.openedBy?.fullName ?? '—',
+        })}
       </span>
       {shift.closedAt && (
         <span>
-          Закрыта {formatDateTime(shift.closedAt)} · {shift.closedBy?.fullName ?? '—'}
+          {t('Закрыта {date} · {name}', {
+            date: formatDateTime(shift.closedAt),
+            name: shift.closedBy?.fullName ?? '—',
+          })}
         </span>
       )}
     </span>
@@ -65,12 +72,12 @@ export function ShiftDetailsDrawer({ shiftId, onClose }: { shiftId: number | nul
       open={shiftId !== null}
       onClose={onClose}
       width="max-w-3xl"
-      title={shownId !== null ? `Смена №${shownId}` : 'Смена'}
+      title={shownId !== null ? t('Смена №{id}', { id: shownId }) : t('Смена')}
       description={shift ? <ShiftMeta shift={shift} /> : undefined}
       footer={
         shift?.status === 'OPEN' ? (
           <Button variant="secondary" rightIcon={<ArrowRight className="size-4" />} onClick={() => navigate('/shifts/current')}>
-            Перейти к текущей смене
+            {t('Перейти к текущей смене')}
           </Button>
         ) : undefined
       }
@@ -80,11 +87,11 @@ export function ShiftDetailsDrawer({ shiftId, onClose }: { shiftId: number | nul
       ) : query.isError ? (
         <EmptyState
           icon={<CalendarClock />}
-          title="Не удалось открыть смену"
+          title={t('Не удалось открыть смену')}
           description={getErrorMessage(query.error)}
           action={
             <Button variant="secondary" onClick={() => void query.refetch()}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />

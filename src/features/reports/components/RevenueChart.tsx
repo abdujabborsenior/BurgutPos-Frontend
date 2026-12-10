@@ -11,6 +11,7 @@ import {
   type TooltipContentProps,
 } from 'recharts';
 import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { formatCompactMoney, formatCount } from './report-utils';
@@ -50,11 +51,11 @@ function RevenueTooltip({ active, payload }: TooltipContentProps) {
       <dl className="mt-2 space-y-1">
         <div className="flex items-center gap-2">
           <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ backgroundColor: CHART.bar }} />
-          <dt className="text-[13px] text-ink-600">Выручка</dt>
+          <dt className="text-[13px] text-ink-600">{t('Выручка')}</dt>
           <dd className="ml-auto pl-4 text-sm font-semibold text-ink-900 tabular">{formatMoney(point.amount)}</dd>
         </div>
         <div className="flex items-center gap-2 pl-5">
-          <dt className="text-[13px] text-ink-600">Заказов</dt>
+          <dt className="text-[13px] text-ink-600">{t('Заказов')}</dt>
           <dd className="ml-auto pl-4 text-sm font-semibold text-ink-900 tabular">{formatCount(point.count)}</dd>
         </div>
       </dl>
@@ -69,7 +70,7 @@ export function RevenueChart({
   points,
   loading,
   stale,
-  emptyText = 'Нет оплаченных заказов за период',
+  emptyText = t('Нет оплаченных заказов за период'),
   className,
 }: {
   title: string;
@@ -116,7 +117,7 @@ export function RevenueChart({
               <Tooltip content={RevenueTooltip} cursor={{ fill: CHART.cursor }} isAnimationActive={false} />
               <Bar
                 dataKey="amount"
-                name="Выручка"
+                name={t('Выручка')}
                 fill={CHART.bar}
                 activeBar={{ fill: CHART.barActive }}
                 radius={[6, 6, 0, 0]}

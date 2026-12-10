@@ -17,6 +17,7 @@ import {
   type Column,
 } from '@/components/ui';
 import { DishStockModal } from '@/features/menu/DishStockModal';
+import { t } from '@/i18n';
 import { useListState } from '@/hooks/useListState';
 import { plural } from '@/lib/format';
 import { DISH_UNIT_LABELS } from '@/lib/labels';
@@ -57,22 +58,22 @@ export default function StockQuantitiesPage() {
   const columns: Column<BalanceRow>[] = [
     {
       key: 'name',
-      header: 'Название',
+      header: t('Название'),
       sortKey: 'name',
       cell: (row) => <span className="font-semibold text-ink-900">{row.name}</span>,
     },
     {
       key: 'category',
-      header: 'Категория',
+      header: t('Категория'),
       sortKey: 'category',
       cell: (row) => <span className="text-ink-700">{row.category.name}</span>,
     },
     {
       key: 'sale',
-      header: 'В продаже',
+      header: t('В продаже'),
       sortKey: 'saleQty',
       cell: (row) => (
-        <StockCellButton hint="Изменить количество" onClick={() => setEditing(row)}>
+        <StockCellButton hint={t('Изменить количество')} onClick={() => setEditing(row)}>
           <StockQty value={row.saleQty} className="font-semibold" />
           <span className="ml-1 text-ink-500">{DISH_UNIT_LABELS[row.unit]}</span>
         </StockCellButton>
@@ -84,20 +85,24 @@ export default function StockQuantitiesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Управление остатками"
+        title={t('Управление остатками')}
         subtitle={
-          total === undefined ? ' ' : `${total} ${plural(total, ['позиция', 'позиции', 'позиций'])} с учётом остатка`
+          total === undefined
+            ? ' '
+            : t('{count} с учётом остатка', {
+                count: `${total} ${plural(total, ['позиция', 'позиции', 'позиций'])}`,
+              })
         }
       />
       <Panel>
         <Toolbar>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Поиск" />
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder={t('Поиск')} />
           <Select
             className="w-full sm:w-60"
             value={categoryId}
             onChange={(value) => list.setFilter('categoryId', value)}
             options={[
-              { value: '', label: 'Все категории' },
+              { value: '', label: t('Все категории') },
               ...(categories.data ?? []).map((category) => ({ value: String(category.id), label: category.name })),
             ]}
           />
@@ -120,8 +125,10 @@ export default function StockQuantitiesPage() {
               <EmptyState
                 compact
                 icon={<PackageCheck />}
-                title="Нет позиций"
-                description="Учёт остатка не включён ни для одного блюда — его включают в разделе «Склад»."
+                title={t('Нет позиций')}
+                description={t(
+                  'Учёт остатка не включён ни для одного блюда — его включают в разделе «Склад».',
+                )}
               />
             }
           />
@@ -135,7 +142,13 @@ export default function StockQuantitiesPage() {
           onLimitChange={list.setLimit}
         />
       </Panel>
-      <DishStockModal dish={editing} onClose={() => setEditing(null)} quantityOnly comment="Управление остатками" />
+      <DishStockModal
+        dish={editing}
+        onClose={() => setEditing(null)}
+        quantityOnly
+        // i18n-ignore — stored in the stock history, which stays one Russian journal
+        comment="Управление остатками"
+      />
     </div>
   );
 }

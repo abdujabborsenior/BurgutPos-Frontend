@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi } from '@/api/stock.api';
 import type { DishView, StockAdjustMode } from '@/api/types';
 import { Button, IconButton, Modal, NumericInput, Segmented, Switch } from '@/components/ui';
+import { t, tRich } from '@/i18n';
 import { formatQty } from '@/lib/format';
 import { DISH_UNIT_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
@@ -21,15 +22,15 @@ import { invalidateScopes } from '@/lib/realtime';
  * отменила бы эти продажи.
  */
 const MODES: { value: StockAdjustMode; label: string; icon: ReactNode }[] = [
-  { value: 'set', label: 'Заменить', icon: <Equal /> },
-  { value: 'add', label: 'Добавить', icon: <Plus /> },
-  { value: 'remove', label: 'Убрать', icon: <Minus /> },
+  { value: 'set', label: t('Заменить'), icon: <Equal /> },
+  { value: 'add', label: t('Добавить'), icon: <Plus /> },
+  { value: 'remove', label: t('Убрать'), icon: <Minus /> },
 ];
 
 const STEP_LABELS: Record<StockAdjustMode, string> = {
-  set: 'Новый остаток',
-  add: 'Сколько добавить',
-  remove: 'Сколько убрать',
+  set: t('Новый остаток'),
+  add: t('Сколько добавить'),
+  remove: t('Сколько убрать'),
 };
 
 /** All this window needs of a dish — so the menu list and the stock balance both open it. */
@@ -39,6 +40,7 @@ export function DishStockModal({
   dish,
   onClose,
   quantityOnly = false,
+  // i18n-ignore — stored in the stock history, which stays one Russian journal
   comment = 'Изменение остатка из списка блюд',
 }: {
   dish: StockDish | null;
@@ -97,7 +99,7 @@ export function DishStockModal({
       }
     },
     onSuccess: () => {
-      toast.success('Остаток обновлён');
+      toast.success(t('Остаток обновлён'));
       invalidateScopes('menu', 'stock');
       onClose();
     },
@@ -112,18 +114,18 @@ export function DishStockModal({
       onClose={onClose}
       locked={save.isPending}
       size="sm"
-      title="Изменить остаток"
+      title={t('Изменить остаток')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button
             onClick={() => save.mutate()}
             loading={save.isPending}
             disabled={!dirty || tooMuch}
           >
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -133,17 +135,22 @@ export function DishStockModal({
           <div className="bg-ink-50 rounded-xl px-4 py-3">
             <p className="text-ink-900 text-sm font-semibold">{dish.name}</p>
             <p className="text-ink-600 mt-0.5 text-[13px]">
-              Текущее количество:{' '}
-              <span className="tabular text-ink-900 font-semibold">
-                {dish.trackStock ? `${formatQty(current)} ${unit}` : 'не учитывается'}
-              </span>
+              {tRich('Текущее количество: {value}', {
+                value: (
+                  <span className="tabular text-ink-900 font-semibold">
+                    {dish.trackStock ? `${formatQty(current)} ${unit}` : t('не учитывается')}
+                  </span>
+                ),
+              })}
             </p>
           </div>
 
           {!quantityOnly && (
             <Switch
-              label="Учитывать остаток"
-              description="Продажа уменьшает остаток «в продаже». Выключено — блюдо всегда доступно."
+              label={t('Учитывать остаток')}
+              description={t(
+                'Продажа уменьшает остаток «в продаже». Выключено — блюдо всегда доступно.',
+              )}
               checked={track}
               onChange={setTrack}
               disabled={save.isPending}
@@ -161,7 +168,7 @@ export function DishStockModal({
 
               <div className="flex items-end gap-2">
                 <IconButton
-                  label="Меньше"
+                  label={t('Меньше')}
                   icon={<Minus />}
                   variant="outline"
                   onClick={() => step(-1)}
@@ -178,11 +185,15 @@ export function DishStockModal({
                   suffix={unit}
                   align="center"
                   containerClassName="flex-1"
-                  error={tooMuch ? `В продаже только ${formatQty(current)} ${unit}` : undefined}
+                  error={
+                    tooMuch
+                      ? t('В продаже только {qty}', { qty: `${formatQty(current)} ${unit}` })
+                      : undefined
+                  }
                   disabled={save.isPending}
                 />
                 <IconButton
-                  label="Больше"
+                  label={t('Больше')}
                   icon={<Plus />}
                   variant="outline"
                   onClick={() => step(1)}
@@ -193,15 +204,18 @@ export function DishStockModal({
 
               {!tooMuch && mode !== 'set' && value > 0 && (
                 <p className="text-ink-600 text-[13px]">
-                  Станет:{' '}
-                  <span className="tabular text-ink-900 font-semibold">
-                    {formatQty(result)} {unit}
-                  </span>
+                  {tRich('Станет: {value}', {
+                    value: (
+                      <span className="tabular text-ink-900 font-semibold">
+                        {formatQty(result)} {unit}
+                      </span>
+                    ),
+                  })}
                 </p>
               )}
 
               <p className="text-ink-500 text-[13px]">
-                Количество на складе меняется приходом и перемещением
+                {t('Количество на складе меняется приходом и перемещением')}
               </p>
             </div>
           )}

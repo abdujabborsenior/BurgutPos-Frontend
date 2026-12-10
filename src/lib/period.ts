@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { formatDateKey, shiftDateKey, todayKey } from './format';
 
 /**
@@ -21,14 +22,14 @@ export type PeriodPreset =
   | 'last30';
 
 export const PERIOD_PRESETS: { value: PeriodPreset; label: string }[] = [
-  { value: 'today', label: 'Сегодня' },
-  { value: 'yesterday', label: 'Вчера' },
-  { value: 'thisWeek', label: 'Эта неделя' },
-  { value: 'lastWeek', label: 'Прошлая неделя' },
-  { value: 'thisMonth', label: 'Этот месяц' },
-  { value: 'lastMonth', label: 'Прошлый месяц' },
-  { value: 'last7', label: 'Последние 7 дней' },
-  { value: 'last30', label: 'Последние 30 дней' },
+  { value: 'today', label: t('Сегодня') },
+  { value: 'yesterday', label: t('Вчера') },
+  { value: 'thisWeek', label: t('Эта неделя') },
+  { value: 'lastWeek', label: t('Прошлая неделя') },
+  { value: 'thisMonth', label: t('Этот месяц') },
+  { value: 'lastMonth', label: t('Прошлый месяц') },
+  { value: 'last7', label: t('Последние 7 дней') },
+  { value: 'last30', label: t('Последние 30 дней') },
 ];
 
 /** Longest period the API accepts. */

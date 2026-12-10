@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi, type DishStockView } from '@/api/stock.api';
 import type { BalanceRow, StockLocation } from '@/api/types';
 import { Button, Field, Modal, NumericInput, Segmented, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatQty } from '@/lib/format';
 import { LOCATION_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
@@ -38,15 +39,17 @@ function makeSchema(dish: BalanceRow | null) {
   return z
     .object({
       location: z.enum(['SALE', 'WAREHOUSE']),
-      quantity: requiredNumber('Укажите количество', (value) => {
-        const bounded = value.min(0.001, 'Количество должно быть больше нуля').max(MAX_STOCK_QTY, 'Слишком большое количество');
-        return fractional ? bounded : bounded.int('Укажите целое количество');
+      quantity: requiredNumber(t('Укажите количество'), (value) => {
+        const bounded = value
+          .min(0.001, t('Количество должно быть больше нуля'))
+          .max(MAX_STOCK_QTY, t('Слишком большое количество'));
+        return fractional ? bounded : bounded.int(t('Укажите целое количество'));
       }),
       reason: z
         .string()
         .trim()
-        .min(1, 'Укажите причину списания')
-        .max(MAX_COMMENT, `Не более ${MAX_COMMENT} символов`),
+        .min(1, t('Укажите причину списания'))
+        .max(MAX_COMMENT, t('Не более {count} символов', { count: MAX_COMMENT })),
     })
     .superRefine((values, ctx) => {
       if (!dish) return;
@@ -55,7 +58,10 @@ function makeSchema(dish: BalanceRow | null) {
         ctx.addIssue({
           code: 'custom',
           path: ['quantity'],
-          message: max > 0 ? `Нельзя списать больше остатка: ${formatQtyUnit(max, dish.unit)}` : 'В этом месте нет остатка',
+          message:
+            max > 0
+              ? t('Нельзя списать больше остатка: {qty}', { qty: formatQtyUnit(max, dish.unit) })
+              : t('В этом месте нет остатка'),
         });
       }
     });
@@ -93,7 +99,12 @@ export function DishWriteOffModal({
     mutationFn: ({ target, values }: { target: BalanceRow; values: FormOutput }) =>
       stockApi.writeOffDish(target.id, { location: values.location, quantity: values.quantity, reason: values.reason }),
     onSuccess: (view, { target, values }) => {
-      toast.success(`«${view.name}»: списано ${formatQtyUnit(values.quantity, target.unit)}`);
+      toast.success(
+        t('«{name}»: списано {qty}', {
+          name: view.name,
+          qty: formatQtyUnit(values.quantity, target.unit),
+        }),
+      );
       onDone(view);
       invalidateScopes('stock', 'menu');
       onClose();
@@ -111,15 +122,19 @@ export function DishWriteOffModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<PackageMinus />}
-      title="Списание"
-      description={dish ? `«${dish.name}» — бой, порча, истёк срок годности и другие потери.` : undefined}
+      title={t('Списание')}
+      description={
+        dish
+          ? t('«{name}» — бой, порча, истёк срок годности и другие потери.', { name: dish.name })
+          : undefined
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="dish-write-off-form" variant="danger" loading={mutation.isPending}>
-            Списать
+            {t('Списать')}
           </Button>
         </>
       }
@@ -136,7 +151,7 @@ export function DishWriteOffModal({
               control={form.control}
               name="location"
               render={({ field }) => (
-                <Field label="Откуда списать">
+                <Field label={t('Откуда списать')}>
                   <Segmented
                     value={field.value}
                     onChange={field.onChange}
@@ -150,7 +165,7 @@ export function DishWriteOffModal({
             />
           ) : (
             <p className="text-xs text-ink-500">
-              Позиция продаётся без учёта остатка, поэтому списание возможно только со склада.
+              {t('Позиция продаётся без учёта остатка, поэтому списание возможно только со склада.')}
             </p>
           )}
           <BalanceShift
@@ -164,7 +179,7 @@ export function DishWriteOffModal({
             name="quantity"
             render={({ field, fieldState }) => (
               <NumericInput
-                label="Количество"
+                label={t('Количество')}
                 required
                 autoFocus
                 value={field.value}
@@ -178,7 +193,7 @@ export function DishWriteOffModal({
                 error={fieldState.error?.message}
                 hint={
                   <FillMaxHint
-                    label="Доступно"
+                    label={t('Доступно')}
                     value={Math.max(max, 0)}
                     unit={unit}
                     onFill={() => form.setValue('quantity', max, { shouldValidate: true, shouldDirty: true })}
@@ -188,11 +203,11 @@ export function DishWriteOffModal({
             )}
           />
           <Textarea
-            label="Причина"
+            label={t('Причина')}
             required
             rows={2}
             maxLength={MAX_COMMENT}
-            placeholder="Например: бой при разгрузке"
+            placeholder={t('Например: бой при разгрузке')}
             error={form.formState.errors.reason?.message}
             {...form.register('reason')}
           />

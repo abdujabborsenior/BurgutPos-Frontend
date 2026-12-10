@@ -9,13 +9,16 @@ import { getErrorMessage } from '@/api/http';
 import { stockApi } from '@/api/stock.api';
 import type { IngredientView } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
+import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
 import { BalanceShift } from './StockParts';
 import { commentSchema, formatQtyUnit, MAX_COMMENT, MAX_STOCK_QTY, requiredNumber, unitLabel } from './stock.utils';
 
 const schema = z.object({
-  quantity: requiredNumber('Укажите фактический остаток', (value) =>
-    value.min(0, 'Остаток не может быть отрицательным').max(MAX_STOCK_QTY, 'Слишком большое количество'),
+  quantity: requiredNumber(t('Укажите фактический остаток'), (value) =>
+    value
+      .min(0, t('Остаток не может быть отрицательным'))
+      .max(MAX_STOCK_QTY, t('Слишком большое количество')),
   ),
   comment: commentSchema,
 });
@@ -48,7 +51,12 @@ export function IngredientAdjustModal({
     mutationFn: ({ target, values }: { target: IngredientView; values: FormOutput }) =>
       stockApi.adjustIngredient(target.id, { quantity: values.quantity, comment: values.comment || undefined }),
     onSuccess: (_result, { target, values }) => {
-      toast.success(`Остаток «${target.name}»: ${formatQtyUnit(values.quantity, target.unit)}`);
+      toast.success(
+        t('Остаток «{name}»: {qty}', {
+          name: target.name,
+          qty: formatQtyUnit(values.quantity, target.unit),
+        }),
+      );
       invalidateScopes('stock');
       onClose();
     },
@@ -64,17 +72,21 @@ export function IngredientAdjustModal({
       locked={mutation.isPending}
       size="sm"
       icon={<ClipboardCheck />}
-      title="Инвентаризация"
+      title={t('Инвентаризация')}
       description={
-        ingredient ? `«${ingredient.name}» — укажите фактический остаток. Расхождение запишется в историю.` : undefined
+        ingredient
+          ? t('«{name}» — укажите фактический остаток. Расхождение запишется в историю.', {
+              name: ingredient.name,
+            })
+          : undefined
       }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="ingredient-adjust-form" loading={mutation.isPending} disabled={unchanged}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -86,13 +98,13 @@ export function IngredientAdjustModal({
           onSubmit={form.handleSubmit((values) => mutation.mutate({ target: ingredient, values }))}
           noValidate
         >
-          <BalanceShift label="Остаток" current={ingredient.quantity} next={quantity} unit={ingredient.unit} />
+          <BalanceShift label={t('Остаток')} current={ingredient.quantity} next={quantity} unit={ingredient.unit} />
           <Controller
             control={form.control}
             name="quantity"
             render={({ field, fieldState }) => (
               <NumericInput
-                label="Фактический остаток"
+                label={t('Фактический остаток')}
                 required
                 autoFocus
                 value={field.value}
@@ -108,10 +120,10 @@ export function IngredientAdjustModal({
             )}
           />
           <Textarea
-            label="Комментарий"
+            label={t('Комментарий')}
             rows={2}
             maxLength={MAX_COMMENT}
-            placeholder="Например: плановая инвентаризация"
+            placeholder={t('Например: плановая инвентаризация')}
             error={form.formState.errors.comment?.message}
             {...form.register('comment')}
           />

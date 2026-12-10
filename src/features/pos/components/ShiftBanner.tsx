@@ -2,6 +2,7 @@ import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 import { OpenShiftModal } from '@/features/shifts/OpenShiftModal';
+import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
 import { useShiftStatus } from '../usePosData';
@@ -18,16 +19,16 @@ export function ShiftBanner() {
         <CalendarClock className="size-[18px]" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-warning-700">Смена не открыта</p>
+        <p className="text-sm font-semibold text-warning-700">{t('Смена не открыта')}</p>
         <p className="text-[13px] text-warning-700/80">
           {canManage
-            ? 'Откройте смену, чтобы принимать заказы и оплату.'
-            : 'Новые заказы и оплата недоступны. Обратитесь к кассиру или администратору.'}
+            ? t('Откройте смену, чтобы принимать заказы и оплату.')
+            : t('Новые заказы и оплата недоступны. Обратитесь к кассиру или администратору.')}
         </p>
       </div>
       {canManage && (
         <Button size="sm" onClick={() => setOpen(true)}>
-          Открыть смену
+          {t('Открыть смену')}
         </Button>
       )}
       <OpenShiftModal open={open} onClose={() => setOpen(false)} />

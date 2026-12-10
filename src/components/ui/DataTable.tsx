@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SortOrder } from '@/api/types';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { EmptyState } from './EmptyState';
 import { Skeleton } from './Skeleton';
@@ -191,8 +192,8 @@ export function DataTable<T>({
         <div className="border-ink-200 border-t">
           {empty ?? (
             <EmptyState
-              title="Ничего не найдено"
-              description="Измените условия поиска или фильтры"
+              title={t('Ничего не найдено')}
+              description={t('Измените условия поиска или фильтры')}
               compact
             />
           )}

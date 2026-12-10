@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DishUnit, IngredientUnit, StockItemType, StockLocation, StockMovementType } from '@/api/types';
 import type { BadgeTone } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatQty } from '@/lib/format';
 import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, INGREDIENT_UNIT_LABELS } from '@/lib/labels';
 
@@ -71,12 +72,15 @@ export function requiredNumber(message: string, refine?: (schema: z.ZodNumber) =
     .pipe(refine ? refine(inner) : inner);
 }
 
-export const commentSchema = z.string().trim().max(MAX_COMMENT, `Не более ${MAX_COMMENT} символов`);
+export const commentSchema = z
+  .string()
+  .trim()
+  .max(MAX_COMMENT, t('Не более {count} символов', { count: MAX_COMMENT }));
 
 /** Receipt destination wording ("куда"), as opposed to LOCATION_LABELS ("где"). */
 export const RECEIPT_LOCATION_LABELS: Record<StockLocation, string> = {
-  WAREHOUSE: 'На склад',
-  SALE: 'В продажу',
+  WAREHOUSE: t('На склад'),
+  SALE: t('В продажу'),
 };
 
 export const MOVEMENT_TONES: Record<StockMovementType, BadgeTone> = {
@@ -92,7 +96,7 @@ export const MOVEMENT_TONES: Record<StockMovementType, BadgeTone> = {
 };
 
 export const ITEM_TYPE_FILTER_OPTIONS: { value: '' | StockItemType; label: string }[] = [
-  { value: '', label: 'Все позиции' },
-  { value: 'DISH', label: 'Блюда и товары' },
-  { value: 'INGREDIENT', label: 'Ингредиенты' },
+  { value: '', label: t('Все позиции') },
+  { value: 'DISH', label: t('Блюда и товары') },
+  { value: 'INGREDIENT', label: t('Ингредиенты') },
 ];

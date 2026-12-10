@@ -17,6 +17,7 @@ export const qk = {
 
   orders: (params: object) => ['orders', 'list', params] as const,
   order: (id: number) => ['orders', 'detail', id] as const,
+  orderHistory: (id: number) => ['orders', 'history', id] as const,
 
   users: (params: object) => ['users', 'list', params] as const,
   userOptions: (permission?: string) => ['users', 'options', permission ?? 'all'] as const,
@@ -27,6 +28,9 @@ export const qk = {
   cashOperations: (params: object) => ['shifts', 'cash-operations', params] as const,
   meStats: (params: object) => ['me', 'stats', params] as const,
   expenses: (params: object) => ['expenses', 'list', params] as const,
+  salaryBalances: ['expenses', 'salary', 'balances'] as const,
+  mySalary: ['expenses', 'salary', 'me'] as const,
+  salaryPreview: (params: object) => ['expenses', 'salary', 'preview', params] as const,
   permissionCatalog: ['roles', 'permissions'] as const,
 
   halls: (status: string) => ['halls', 'list', status] as const,

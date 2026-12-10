@@ -11,6 +11,7 @@ import {
 } from '@headlessui/react';
 import { Check, ChevronDown, ChevronsUpDown, X } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { controlBase, controlState, Field } from './Field';
 
@@ -53,7 +54,7 @@ export function Select<T extends string | number | boolean | null>({
   value,
   onChange,
   options,
-  placeholder = 'Выберите',
+  placeholder = t('Выберите'),
   displayLabel,
   label,
   hint,
@@ -136,7 +137,7 @@ export function Combobox<T extends string | number>({
   value,
   onChange,
   options,
-  placeholder = 'Начните вводить…',
+  placeholder = t('Начните вводить…'),
   label,
   hint,
   error,
@@ -145,7 +146,7 @@ export function Combobox<T extends string | number>({
   size = 'md',
   clearable,
   className,
-  emptyText = 'Ничего не найдено',
+  emptyText = t('Ничего не найдено'),
   autoFocus,
 }: ComboboxProps<T>) {
   const [query, setQuery] = useState('');
@@ -172,7 +173,7 @@ export function Combobox<T extends string | number>({
           {clearable && value !== null && !disabled && (
             <button
               type="button"
-              aria-label="Очистить"
+              aria-label={t('Очистить')}
               onClick={() => onChange(null)}
               className="rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
             >

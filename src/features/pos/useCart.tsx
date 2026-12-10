@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { PosDish } from '@/api/types';
+import { t } from '@/i18n';
 import { FRACTIONAL_DISH_UNITS } from '@/lib/labels';
 import { EMPTY_CART, serviceableSubtotal, useCartStore, type CartLine } from '@/stores/cart.store';
 import { QuantityModal, type QuantityRequest } from './modals/QuantityModal';
@@ -65,7 +66,7 @@ export function useCart(cartKey: string, allowNegative: boolean) {
       return;
     }
     if (available(dish.id) < 1) {
-      toast.warning(`«${dish.name}»: недостаточно остатка`);
+      toast.warning(t('«{name}»: недостаточно остатка', { name: dish.name }));
       return;
     }
     add(cartKey, { dishId: dish.id, name: dish.name, price: dish.price, unit: dish.unit }, 1);
@@ -73,7 +74,7 @@ export function useCart(cartKey: string, allowNegative: boolean) {
 
   const changeQuantity = (line: CartLine, quantity: number) => {
     if (quantity > line.quantity && quantity > available(line.dishId, line)) {
-      toast.warning(`«${line.name}»: недостаточно остатка`);
+      toast.warning(t('«{name}»: недостаточно остатка', { name: line.name }));
       return;
     }
     setQuantity(cartKey, line.key, quantity);

@@ -5,6 +5,7 @@ import { qk } from '@/api/keys';
 import { ordersApi } from '@/api/pos.api';
 import type { OrderDetail } from '@/api/types';
 import { Badge, Button, EmptyState, Modal, PageSpinner } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatDuration, formatMoney, formatShortDateTime } from '@/lib/format';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
 import { SentLines, TotalsBlock } from '../components/OrderLines';
@@ -16,14 +17,19 @@ export interface PreviewTarget {
 
 function totalsRows(order: OrderDetail) {
   return [
-    { label: 'Сумма позиций', value: formatMoney(order.subtotal) },
+    { label: t('Сумма позиций'), value: formatMoney(order.subtotal) },
     ...(order.discountAmount > 0
-      ? [{ label: 'Скидка', value: `−${formatMoney(order.discountAmount)}`, tone: 'danger' as const }]
+      ? [{ label: t('Скидка'), value: `−${formatMoney(order.discountAmount)}`, tone: 'danger' as const }]
       : []),
     ...(order.serviceAmount > 0
-      ? [{ label: `Обслуживание ${order.servicePercent}%`, value: formatMoney(order.serviceAmount) }]
+      ? [
+          {
+            label: t('Обслуживание {percent}%', { percent: order.servicePercent }),
+            value: formatMoney(order.serviceAmount),
+          },
+        ]
       : []),
-    ...(order.deliveryFee > 0 ? [{ label: 'Доставка', value: formatMoney(order.deliveryFee) }] : []),
+    ...(order.deliveryFee > 0 ? [{ label: t('Доставка'), value: formatMoney(order.deliveryFee) }] : []),
   ];
 }
 
@@ -45,37 +51,44 @@ export function OrderPreviewModal({ target, onClose }: { target: PreviewTarget |
       onClose={onClose}
       size="md"
       icon={<Eye />}
-      title={target ? `Просмотр · ${target.title}` : 'Просмотр заказа'}
+      title={target ? t('Просмотр · {title}', { title: target.title }) : t('Просмотр заказа')}
       description={
         order
-          ? `#${order.number} · ${ORDER_TYPE_LABELS[order.type]} · открыт ${formatShortDateTime(order.createdAt)} · ${formatDuration(order.createdAt)}`
+          ? t('#{number} · {type} · открыт {time} · {duration}', {
+              number: order.number,
+              type: ORDER_TYPE_LABELS[order.type],
+              time: formatShortDateTime(order.createdAt),
+              duration: formatDuration(order.createdAt),
+            })
           : undefined
       }
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Закрыть
+          {t('Закрыть')}
         </Button>
       }
     >
       {query.isLoading ? (
         <PageSpinner />
       ) : query.isError || !order ? (
-        <EmptyState compact title="Не удалось загрузить заказ" description={getErrorMessage(query.error)} />
+        <EmptyState compact title={t('Не удалось загрузить заказ')} description={getErrorMessage(query.error)} />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge tone="brand" size="sm">
-              {order.waiter ? order.waiter.fullName : 'Без официанта'}
+              {order.waiter ? order.waiter.fullName : t('Без официанта')}
             </Badge>
-            {order.guests ? <Badge size="sm">Гостей: {order.guests}</Badge> : null}
+            {order.guests ? (
+              <Badge size="sm">{t('Гостей: {count}', { count: order.guests })}</Badge>
+            ) : null}
             {order.precheckAt && (
               <Badge tone="warning" size="sm" dot>
-                Счёт выдан {formatShortDateTime(order.precheckAt)}
+                {t('Счёт выдан {time}', { time: formatShortDateTime(order.precheckAt) })}
               </Badge>
             )}
             {order.lock && (
               <Badge tone="warning" size="sm">
-                <LockKeyhole className="size-3" /> Открыт: {order.lock.user.fullName}
+                <LockKeyhole className="size-3" /> {t('Открыт: {name}', { name: order.lock.user.fullName })}
               </Badge>
             )}
           </div>

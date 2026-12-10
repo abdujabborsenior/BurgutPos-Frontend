@@ -34,7 +34,7 @@ export function OrderCard({
   createdAt,
   total,
   footer,
-  tone = 'busy',
+  tone = 'open',
   printCount = 0,
   precheckAt = null,
   removedCount = 0,
@@ -56,7 +56,8 @@ export function OrderCard({
   /** Lines taken off the order: «Отменено: 2 позиции» on a red tile. */
   removedCount?: number;
   extra?: ReactNode;
-  /** «Блокировка стола»: a colleague has the order open right now. */
+  /** «Блокировка стола»: a colleague has the order open right now — shown in
+   *  the yellow of work in progress, over the tile's own colour. */
   lockedBy?: string | null;
   actions: OrderCardActions;
 }) {
@@ -107,7 +108,7 @@ export function OrderCard({
         )}
         {lockedBy && (
           <span
-            className="bg-warning-50 text-warning-700 mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-semibold"
+            className="bg-busy-50 text-busy-700 ring-busy-400/60 mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1"
             title={t('Стол заблокирован: заказ сейчас открыт у сотрудника {name}', {
               name: lockedBy,
             })}
@@ -184,9 +185,8 @@ export function OrderCard({
 
 /**
  * «Стол занят — оформляется заказ»: someone is putting a new order together
- * for the table and has not sent it yet. It reads as taken from across the
- * room (the same yellow), the stripes and «Оформляется» tell it apart from an
- * order the kitchen already has.
+ * for the table and has not sent it yet. Yellow stripes and «Оформляется» tell
+ * it apart from a green order the kitchen already has.
  */
 export function DraftTableCard({
   name,
@@ -249,7 +249,7 @@ export function DraftTableCard({
 
 /** What the colours of the tables board mean — one line, next to the filter. */
 export function BoardLegend() {
-  const states = (['busy', 'printed', 'removed'] as const).map((tone) => TONES[tone]);
+  const states = (['open', 'printed', 'removed'] as const).map((tone) => TONES[tone]);
   return (
     <ul
       aria-label={t('Обозначения')}

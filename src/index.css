@@ -52,19 +52,26 @@
 
   /*
    * POS board tiles: read from across the room. An order eaten here (стол /
-   * зал) is yellow while it is simply busy, fire once its bill is printed and
-   * red once anything was taken off it; orange is for one that leaves the
-   * venue (с собой / доставка).
+   * зал) is green while it is simply open, fire once its bill is printed and
+   * red once anything was taken off it. Yellow means someone is working on
+   * the table right now (an order being put together, a table held open);
+   * orange is for an order that leaves the venue (с собой / доставка).
    */
+  --color-occupied-50: #e9f2f0;
+  --color-occupied-500: #246f5f;
+  --color-occupied-600: #1c5a4d;
+
   --color-busy-50: #fef8e1;
   --color-busy-100: #fcedb3;
   --color-busy-400: #f4c41a;
   --color-busy-500: #e3ad00;
   --color-busy-700: #7a5c00;
 
+  /* As deep as the green, so the board reads as one family, and clearly
+   * darker than the takeaway orange; white text stays above WCAG AA. */
   --color-fire-50: #fff0e6;
-  --color-fire-500: #ee5d12;
-  --color-fire-600: #cf4c0a;
+  --color-fire-500: #c4501c;
+  --color-fire-600: #a63f12;
 
   --color-togo-50: #fdefe6;
   --color-togo-500: #f16826;

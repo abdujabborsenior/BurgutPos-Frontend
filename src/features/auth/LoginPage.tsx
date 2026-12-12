@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, LogIn, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, MonitorCog, User } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router';
@@ -7,8 +7,9 @@ import { z } from 'zod';
 import { getErrorMessage } from '@/api/http';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Logo } from '@/components/layout/Sidebar';
-import { Button, Input } from '@/components/ui';
+import { Button, IconButton, Input } from '@/components/ui';
 import { t } from '@/i18n';
+import { isDesktop, openDesktopSettings } from '@/lib/desktop';
 import { useAuthStore } from '@/stores/auth.store';
 import { signIn } from './session';
 
@@ -98,7 +99,18 @@ export default function LoginPage() {
       </section>
 
       <section className="relative flex items-center justify-center px-6 py-12">
-        <div className="absolute top-5 right-5">
+        <div className="absolute top-5 right-5 flex items-center gap-2">
+          {isDesktop() && (
+            // Before anyone signs in, the program's settings (server address, printers) stay reachable.
+            <IconButton
+              label={t('Настройки программы')}
+              icon={<MonitorCog />}
+              variant="outline"
+              round
+              className="h-11 w-11"
+              onClick={openDesktopSettings}
+            />
+          )}
           <LanguageSwitcher />
         </div>
         <div className="w-full max-w-[400px]">

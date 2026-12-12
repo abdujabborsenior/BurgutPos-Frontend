@@ -4,6 +4,7 @@ import type { Dict } from '../t';
 export default {
   'Не удалось напечатать на «{name}»': '«{name}» printerida chop etib boʻlmadi',
   'Печать через браузер': 'Brauzer orqali chop etish',
+  'Настройки программы': 'Dastur sozlamalari',
   'Счёт №{number}': 'Hisob №{number}',
   'Чек №{number}': 'Chek №{number}',
   'Без принтера': 'Printersiz',

@@ -43,6 +43,9 @@ export interface PrinterOption extends Option {
   connection: PrinterConnection;
   /** Takes bills, receipts, reports and dishes without their own printer. */
   isDefault: boolean;
+  /** A network printer's address (the desktop program can feed it directly). */
+  host?: string | null;
+  port?: number | null;
 }
 
 export const printersApi = {

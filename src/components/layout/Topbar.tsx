@@ -10,6 +10,7 @@ import {
   Maximize,
   Menu,
   Minimize,
+  MonitorCog,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCw,
@@ -32,6 +33,7 @@ import { useFullscreen } from '@/hooks/useFullscreen';
 import { useScrollEdges } from '@/hooks/useScrollEdges';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { isDesktop, openDesktopSettings } from '@/lib/desktop';
 import { formatTime } from '@/lib/format';
 import { EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
 import { useAuthStore, useCan, useExclusiveMode } from '@/stores/auth.store';
@@ -298,6 +300,14 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
             // The language lives here, not as its own button: the order
             // channels need the width of the topbar.
             ...languageMenuItems({ separatorBefore: !exclusive || !user?.isSuperadmin }),
+            {
+              // Printers of this computer, connection, backups: the desktop program's own window.
+              label: t('Настройки программы'),
+              icon: <MonitorCog />,
+              onClick: openDesktopSettings,
+              hidden: !isDesktop(),
+              separatorBefore: true,
+            },
             {
               label: t('Выйти из системы'),
               icon: <LogOut />,

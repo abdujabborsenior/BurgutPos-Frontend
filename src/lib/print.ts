@@ -7,6 +7,7 @@ import type { OrderDetail, OrderItemView, Settings } from '@/api/types';
 import { queryClient } from '@/app/query-client';
 import { currentLang, htmlLang, t } from '@/i18n';
 import { formatDateKey, formatDateTime, formatMoney, formatQty } from './format';
+import { desktopInfo, desktopPrintHtml, desktopPrintNetwork } from './desktop';
 import { DISH_UNIT_LABELS, ORDER_TYPE_LABELS } from './labels';
 import { renderPagesToPng } from './receipt/raster';
 import {
@@ -20,9 +21,13 @@ import {
 //
 // Where paper goes:
 //  • a network (LAN) printer — the page is drawn here as a picture and the
-//    server sends it to the printer's IP:port (ESC/POS raster);
-//  • a USB printer, or no printer at all — this terminal's browser prints
-//    (the USB printer is the terminal's own; in kiosk mode there is no dialog).
+//    server sends it to the printer's IP:port (ESC/POS raster). Inside the
+//    BurgutPOS desktop program set to feed network printers itself, this
+//    terminal sends the picture straight to the printer instead;
+//  • a USB printer, or no printer at all — this terminal prints: the desktop
+//    program on the printer chosen in its settings, without a dialog; else
+//    the browser (the USB printer is the terminal's own; in kiosk mode there
+//    is no dialog).
 // Bills, receipts and reports go to the default printer; kitchen tickets go
 // to each dish's printer (the default one when the dish has none).
 
@@ -46,21 +51,26 @@ const defaultOf = (printers: PrinterOption[]) =>
 /**
  * Prints on one printer. A network printer that fails (off, unplugged, wrong
  * IP) is reported with a way out: print the same paper through the browser.
- * Returns true when the paper was handed to a network printer.
+ * Returns true when the paper was handed to a printer without a dialog.
  */
 async function deliver(
   printer: PrinterOption | null,
   body: string,
   title: string,
 ): Promise<boolean> {
-  if (!printer || printer.connection !== 'LAN') {
-    printHtml(body, title);
-    return false;
-  }
+  if (!printer || printer.connection !== 'LAN') return printLocally(body, title);
   try {
     const pages = await renderPagesToPng(body, PAPER_CSS);
     if (pages.length === 0) return false;
-    await printersApi.print(printer.id, pages);
+    const desktop = await desktopInfo();
+    if (desktop?.networkPrinting && printer.host) {
+      await desktopPrintNetwork(
+        { name: printer.name, host: printer.host, port: printer.port ?? 9100 },
+        pages,
+      );
+    } else {
+      await printersApi.print(printer.id, pages);
+    }
     return true;
   } catch (error) {
     toast.error(
@@ -77,6 +87,35 @@ async function deliver(
 /** Paper for the default printer: bills, receipts, reports. */
 async function deliverToDefault(body: string, title: string): Promise<boolean> {
   return deliver(defaultOf(await printerOptions()), body, title);
+}
+
+/** The whole paper as one document: the browser and the desktop program print the same. */
+const paperDocument = (body: string, title: string) =>
+  `<!doctype html><html lang="${htmlLang(currentLang())}"><head><meta charset="utf-8"><title>${escape(title)}</title><style>${PAPER_CSS}</style></head><body>${body}</body></html>`;
+
+/**
+ * Paper this terminal prints itself. The desktop program sends it to the
+ * printer chosen in its settings, without a dialog; a browser shows its own.
+ * Returns true when the paper was handed to a printer without a dialog.
+ */
+async function printLocally(body: string, title: string): Promise<boolean> {
+  const desktop = await desktopInfo();
+  if (!desktop?.systemPrinting) {
+    printHtml(body, title);
+    return false;
+  }
+  try {
+    const result = await desktopPrintHtml(paperDocument(body, title), title);
+    if (result.ok) return true;
+    if (result.cancelled) return false;
+    throw new Error(result.error || t('Не удалось напечатать'));
+  } catch (error) {
+    toast.error(getErrorMessage(error, t('Не удалось напечатать')), {
+      duration: 12_000,
+      action: { label: t('Печать через браузер'), onClick: () => printHtml(body, title) },
+    });
+    return false;
+  }
 }
 
 /** Prints HTML through a hidden iframe (no pop-ups, works in kiosk mode). */
@@ -96,9 +135,7 @@ function printHtml(body: string, title: string): void {
     return;
   }
   doc.open();
-  doc.write(
-    `<!doctype html><html lang="${htmlLang(currentLang())}"><head><meta charset="utf-8"><title>${escape(title)}</title><style>${PAPER_CSS}</style></head><body>${body}</body></html>`,
-  );
+  doc.write(paperDocument(body, title));
   doc.close();
   const cleanup = () => setTimeout(() => frame.remove(), 500);
   frame.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
@@ -156,8 +193,8 @@ export function printReceipt(
  * Kitchen tickets for the given lines (all active lines when `itemIds` is
  * omitted): one page per printer, each on its own printer. A dish without a
  * printer — or whose printer was archived — goes to the default printer.
- * Network printers get their pages from the server; the rest are printed
- * together through this terminal's browser.
+ * Network printers get their pages from the server (or from this terminal,
+ * inside the desktop program); the rest are printed together by this terminal.
  */
 export async function printKitchenTickets(
   order: OrderDetail,
@@ -201,7 +238,7 @@ export async function printKitchenTickets(
     });
   const network = [...groups.values()].filter((group) => group.printer?.connection === 'LAN');
   const browser = [...groups.values()].filter((group) => group.printer?.connection !== 'LAN');
-  if (browser.length) printHtml(browser.map(ticket).join(''), title);
+  if (browser.length) void printLocally(browser.map(ticket).join(''), title);
   await Promise.all(network.map((group) => deliver(group.printer, ticket(group), title)));
 }
 

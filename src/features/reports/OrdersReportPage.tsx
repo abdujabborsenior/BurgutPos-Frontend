@@ -27,6 +27,7 @@ import { t, tc } from '@/i18n';
 import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
 import { Permission, WAITER_PERMISSION } from '@/lib/permissions';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { AmountCard } from './components/AmountCard';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
@@ -137,7 +138,7 @@ export default function OrdersReportPage() {
       key: 'number',
       header: t('Номер заказа'),
       sortKey: 'number',
-      cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.number}</span>,
+      cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatOrderNumber(row.number)}</span>,
     },
     {
       key: 'actions',
@@ -192,7 +193,7 @@ export default function OrdersReportPage() {
         return name ? <span className="whitespace-nowrap">{name}</span> : <Dash />;
       },
     },
-    { key: 'shift', header: t('Смена №'), sortKey: 'shift', cell: (row) => <span className="tabular">{row.shiftId}</span> },
+    { key: 'shift', header: t('Смена №'), sortKey: 'shift', cell: (row) => <span className="tabular">{formatId(row.shiftId)}</span> },
     { key: 'items', header: t('Блюд'), sortKey: 'items', cell: (row) => <span className="tabular">{formatQty(row.itemsCount)}</span> },
     {
       key: 'total',

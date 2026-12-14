@@ -47,6 +47,7 @@ import { expensesPath } from '@/features/expenses/access';
 import { SettleExpenseModal } from '@/features/expenses/SettleExpenseModal';
 import { printKitchenTickets } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { useAuthStore, useCan } from '@/stores/auth.store';
 import { cartKeyForNew, cartKeyForOrder, useCartStore } from '@/stores/cart.store';
 import { type OrderLinesView, useUiStore } from '@/stores/ui.store';
@@ -203,7 +204,7 @@ function NewOrder({ type, tableId }: { type: OrderType; tableId: number | null }
       cart.clear();
       queryClient.setQueryData(qk.order(order.id), order);
       invalidateScopes('board', 'counters', 'orders', 'stock');
-      toast.success(t('Заказ #{number} создан', { number: order.number }));
+      toast.success(t('Заказ #{number} создан', { number: formatOrderNumber(order.number) }));
       if (settings?.autoPrintKitchenTicket)
         printKitchenTickets(order, settings, addedItemIds, { completedBy: me?.fullName });
       navigate(`/pos/order/${order.id}`, { replace: true });
@@ -599,7 +600,7 @@ function OpenOrder({ order }: { order: OrderDetail }) {
             title={orderTitle(order)}
             subtitle={
               <>
-                <span className="text-ink-700 font-semibold">#{order.number}</span> ·{' '}
+                <span className="text-ink-700 font-semibold">#{formatOrderNumber(order.number)}</span> ·{' '}
                 {formatShortDateTime(order.createdAt)} · {formatDuration(order.createdAt)}
                 {order.table?.hall ? ` · ${order.table.hall.name}` : ''}
               </>
@@ -928,7 +929,7 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
         <div className="min-w-0 flex-1">
           <h1 className="text-ink-900 text-xl font-semibold">
             {t('Заказ #{number} · {title}', {
-              number: order.number,
+              number: formatOrderNumber(order.number),
               title:
                 order.type === 'TABLE' && order.table
                   ? order.table.name
@@ -1011,7 +1012,7 @@ function ClosedOrder({ order }: { order: OrderDetail }) {
                 to={`/pos/order/${order.mergedIntoId}`}
                 className="text-brand-700 hover:text-brand-900 font-semibold"
               >
-                {t('заказ #{number}', { number: order.mergedIntoId })}
+                {t('заказ #{number}', { number: formatId(order.mergedIntoId) })}
               </Link>
             ),
           })}

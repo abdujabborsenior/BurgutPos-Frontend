@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 
 const KINDS: { kind: MealKind; icon: React.ReactNode; hint: string }[] = [
   {
@@ -62,7 +63,7 @@ export function SettleExpenseModal({
     onSuccess: ({ expense, order: settled }) => {
       toast.success(
         t('Заказ #{number} списан: {kind}', {
-          number: settled.number,
+          number: formatOrderNumber(settled.number),
           kind: EXPENSE_KIND_LABELS[kind].toLowerCase(),
         }),
         {
@@ -83,7 +84,7 @@ export function SettleExpenseModal({
       locked={mutation.isPending}
       size="md"
       icon={<HandCoins />}
-      title={t('Списать на расход · заказ #{number}', { number: order?.number ?? '' })}
+      title={t('Списать на расход · заказ #{number}', { number: formatOrderNumber(order?.number) })}
       description={
         order
           ? order.serviceAmount > 0

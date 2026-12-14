@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/api/http';
 import { ordersApi } from '@/api/pos.api';
-import type { OrderDetail } from '@/api/types';
+import type { BoardOrder, BoardTable, OrderDetail } from '@/api/types';
 import { Button, EmptyState, Modal, PageSpinner, Segmented, Select, useConfirm } from '@/components/ui';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { useBoard, useWaiters } from '../usePosData';
 
@@ -51,7 +52,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
   const merge = useMutation({
     mutationFn: (targetOrderId: number) => ordersApi.merge(order.id, targetOrderId),
     onSuccess: (updated) =>
-      done(updated, t('Заказы объединены в #{number}', { number: updated.number })),
+      done(updated, t('Заказы объединены в #{number}', { number: formatOrderNumber(updated.number) })),
     onError: (error) => toast.error(getErrorMessage(error)),
   });
   const changeWaiter = useMutation({
@@ -61,6 +62,34 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
     onError: (error) => toast.error(getErrorMessage(error)),
   });
   const pending = move.isPending || merge.isPending || changeWaiter.isPending;
+
+  const askMerge = async (target: BoardOrder, table: BoardTable) => {
+    const params = {
+      number: formatOrderNumber(order.number),
+      target: formatOrderNumber(target.number),
+      table: table.name,
+      amount: formatMoney(target.total),
+      from: order.title,
+    };
+    const ok = await confirm({
+      title: t('Объединить с заказом #{number}?', { number: params.target }),
+      description:
+        table.id === order.tableId
+          ? t('Все позиции заказа #{number} перейдут в заказ #{target} ({amount} сум) за этим же столом.', params)
+          : t(
+              'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.',
+              params,
+            ),
+      confirmText: t('Объединить'),
+    });
+    if (ok) merge.mutate(target.id);
+  };
+
+  // Computers without the internet may each have opened an order at this table.
+  const ownTable = board.data?.flatMap((hall) => hall.tables).find((table) => table.id === order.tableId);
+  const neighbours = [ownTable?.order, ...(ownTable?.otherOrders ?? [])].filter(
+    (other): other is BoardOrder => Boolean(other) && other?.id !== order.id,
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -83,6 +112,29 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
             <p className="text-[13px] text-ink-500">
               {t('Выберите свободный стол для переноса или занятый — чтобы объединить заказы.')}
             </p>
+            {ownTable &&
+              neighbours.map((other) => (
+                <div
+                  key={other.id}
+                  className="border-warning-200 bg-warning-50 text-warning-700 flex flex-wrap items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13px]"
+                >
+                  <p className="min-w-0 flex-1 font-medium">
+                    {t('За этим столом есть ещё заказ: #{number}, {amount} сум', {
+                      number: formatOrderNumber(other.number),
+                      amount: formatMoney(other.total),
+                    })}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={<Merge className="size-4" />}
+                    disabled={pending}
+                    onClick={() => void askMerge(other, ownTable)}
+                  >
+                    {t('Объединить')}
+                  </Button>
+                </div>
+              ))}
             {board.data?.map((hall) => (
               <div key={hall.id}>
                 <p className="mb-2 text-xs font-semibold tracking-[0.06em] text-ink-500 uppercase">{hall.name}</p>
@@ -95,27 +147,9 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
                         key={table.id}
                         type="button"
                         disabled={current || pending}
-                        onClick={async () => {
-                          if (!occupied) {
-                            move.mutate(table.id);
-                            return;
-                          }
-                          const target = table.order;
-                          if (!target) return;
-                          const ok = await confirm({
-                            title: t('Объединить с заказом #{number}?', { number: target.number }),
-                            description: t(
-                              'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.',
-                              {
-                                number: order.number,
-                                table: table.name,
-                                amount: formatMoney(target.total),
-                                from: order.title,
-                              },
-                            ),
-                            confirmText: t('Объединить'),
-                          });
-                          if (ok) merge.mutate(target.id);
+                        onClick={() => {
+                          if (table.order) void askMerge(table.order, table);
+                          else move.mutate(table.id);
                         }}
                         className={cn(
                           'flex h-16 flex-col items-center justify-center rounded-xl border px-2 text-center transition-colors disabled:cursor-not-allowed',
@@ -130,7 +164,7 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
                         <span className={cn('mt-0.5 flex items-center gap-1 text-[11px]', current ? 'text-brand-200' : 'text-ink-500')}>
                           {current ? t('текущий') : occupied ? (
                             <>
-                              <Merge className="size-3" /> #{table.order?.number}
+                              <Merge className="size-3" /> #{formatOrderNumber(table.order?.number)}
                             </>
                           ) : (
                             t('свободен')
@@ -191,10 +225,10 @@ export function TransferModal({
       icon={order?.mode === 'waiter' ? <UserRound /> : <ArrowLeftRight />}
       title={
         order?.mode === 'table'
-          ? t('Изменить стол · заказ #{number}', { number: order.number })
+          ? t('Изменить стол · заказ #{number}', { number: formatOrderNumber(order.number) })
           : order?.mode === 'waiter'
-            ? t('Изменить официанта · заказ #{number}', { number: order.number })
-            : t('Перенос заказа #{number}', { number: order?.number ?? '' })
+            ? t('Изменить официанта · заказ #{number}', { number: formatOrderNumber(order.number) })
+            : t('Перенос заказа #{number}', { number: formatOrderNumber(order?.number) })
       }
       description={order?.title}
     >

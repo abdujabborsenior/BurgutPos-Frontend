@@ -29,6 +29,7 @@ import { formatDateTime, formatQty } from '@/lib/format';
 import { LOCATION_LABELS, MOVEMENT_TYPE_LABELS } from '@/lib/labels';
 import { todayPeriod } from '@/lib/period';
 import { Permission } from '@/lib/permissions';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { LoadError, MovementTypeBadge, QtyDelta } from './StockParts';
 import { pickOption, toId, unitLabel } from './stock.utils';
@@ -133,8 +134,8 @@ export default function HistoryPage() {
     chips.push({
       key: 'orderId',
       label: linkedOrderNumber
-        ? t('Заказ #{number}', { number: linkedOrderNumber })
-        : t('Заказ (ID {id})', { id: orderId }),
+        ? t('Заказ #{number}', { number: formatOrderNumber(linkedOrderNumber) })
+        : t('Заказ (ID {id})', { id: formatId(orderId) }),
     });
   }
 
@@ -237,7 +238,7 @@ export default function HistoryPage() {
       header: t('Документ'),
       cell: (row) => {
         if (row.orderId) {
-          const label = t('Заказ #{number}', { number: row.orderNumber ?? row.orderId });
+          const label = t('Заказ #{number}', { number: row.orderNumber ? formatOrderNumber(row.orderNumber) : formatId(row.orderId) });
           return canOpenOrders ? (
             <Link
               to={`/pos/order/${row.orderId}`}
@@ -252,7 +253,7 @@ export default function HistoryPage() {
         if (row.receiptId) {
           return (
             <span className="whitespace-nowrap text-ink-700">
-              {t('Приход #{id}', { id: row.receiptId })}
+              {t('Приход #{id}', { id: formatId(row.receiptId) })}
             </span>
           );
         }

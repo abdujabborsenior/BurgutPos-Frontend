@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { t, tc } from '@/i18n';
-import { Permission, SHIFT_READERS } from '@/lib/permissions';
+import { CONFLICT_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
 
 export interface NavLeaf {
   label: string;
@@ -188,6 +188,8 @@ export const NAVIGATION: NavGroup[] = [
       { label: t('Настройка принтеров'), to: '/settings/printers', permission: Permission.AdminManage },
       { label: t('Чек стола'), to: '/settings/order-check', permission: Permission.SettingsManage },
       { label: t('Чек блюда'), to: '/settings/dish-check', permission: Permission.SettingsManage },
+      { label: t('Компьютеры'), to: '/settings/computers', permission: Permission.SettingsManage },
+      { label: t('Расхождения'), to: '/settings/conflicts', permission: CONFLICT_READERS },
     ],
   },
 ];

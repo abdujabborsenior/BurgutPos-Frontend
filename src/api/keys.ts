@@ -55,6 +55,10 @@ export const qk = {
   receipts: (params: object) => ['stock', 'receipts', params] as const,
   movements: (params: object) => ['stock', 'movements', params] as const,
 
+  computers: ['sync', 'computers'] as const,
+  conflicts: (params: object) => ['sync', 'conflicts', params] as const,
+  openConflicts: ['sync', 'open-conflicts'] as const,
+
   dashboard: (part: string, params: object) => ['dashboard', part, params] as const,
   report: (kind: string, params: object) => ['reports', kind, params] as const,
 };

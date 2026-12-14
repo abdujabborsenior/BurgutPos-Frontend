@@ -4,6 +4,7 @@ import { useListState } from '@/hooks/useListState';
 import { usePeriodParams } from '@/hooks/usePeriodParams';
 import { t } from '@/i18n';
 import { describePeriod } from '@/lib/period';
+import { formatId } from '@/lib/numbers';
 import { oneOf, toId } from '../components/report-utils';
 import { ModeContext, type ReportScope } from './shift-scope';
 import { ShiftPicker } from './ShiftPicker';
@@ -35,7 +36,7 @@ function useShiftScope(): ReportScope {
     mode: 'shift',
     params: { shiftId },
     ready: shiftId !== undefined,
-    label: shiftId === undefined ? t('Смена не выбрана') : t('Смена №{id}', { id: shiftId }),
+    label: shiftId === undefined ? t('Смена не выбрана') : t('Смена №{id}', { id: formatId(shiftId) }),
     card: (filters) => (
       <>
         <ShiftPicker

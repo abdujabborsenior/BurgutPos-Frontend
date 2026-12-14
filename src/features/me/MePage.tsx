@@ -29,6 +29,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, plural } from '@/lib/format';
 import { ORDER_STATUS_LABELS, ORDER_TYPE_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useAuthStore, useCan } from '@/stores/auth.store';
 
 const STATUS_TONE: Record<OrderStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
@@ -45,7 +46,7 @@ const columns: Column<OrderListItem>[] = [
   {
     key: 'number',
     header: t('Заказ'),
-    cell: (row) => <span className="font-semibold text-ink-900 tabular">#{row.number}</span>,
+    cell: (row) => <span className="font-semibold text-ink-900 tabular">#{formatOrderNumber(row.number)}</span>,
   },
   {
     key: 'where',

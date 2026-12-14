@@ -4,6 +4,7 @@ import { IconButton } from '@/components/ui';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatShortDateTime, formatTime, plural } from '@/lib/format';
+import { formatOrderNumber } from '@/lib/numbers';
 import { DRAFT_BAR, TONES, type OrderTone } from './boardTone';
 
 /** What the employee may do with the tile — rights are resolved by the caller. */
@@ -87,7 +88,7 @@ export function OrderCard({
         className="flex flex-1 flex-col items-center justify-center px-2 pt-1.5 pb-0.5"
       >
         <span className="text-ink-500 tabular text-xs">
-          #{number} · {formatShortDateTime(createdAt)}
+          #{formatOrderNumber(number)} · {formatShortDateTime(createdAt)}
         </span>
         <span className="text-ink-900 tabular mt-0.5 text-[21px] leading-tight font-bold">
           {formatMoney(total)}

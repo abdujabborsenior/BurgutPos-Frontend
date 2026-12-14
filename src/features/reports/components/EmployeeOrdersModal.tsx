@@ -8,6 +8,7 @@ import { Badge, Button, Modal, Pagination, Skeleton } from '@/components/ui';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
+import { formatOrderNumber } from '@/lib/numbers';
 import type { ReportScope } from '../scope/useReportScope';
 import { lineQuantity, orderPlace, useDrilldown } from './drilldown';
 import { ReportEmpty, ReportError } from './ReportBits';
@@ -156,7 +157,7 @@ function BillTable({ bill }: { bill: EmployeeBill }) {
           <tr>
             <th colSpan={5} className="px-4 py-2.5 text-center">
               <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                <span>{t('Счёт №{number}', { number: bill.number })}</span>
+                <span>{t('Счёт №{number}', { number: formatOrderNumber(bill.number) })}</span>
                 <span className="text-ink-400">/</span>
                 <span>{orderPlace(bill.type, bill.table)}</span>
                 <span className="text-ink-400">/</span>

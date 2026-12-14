@@ -16,6 +16,7 @@ import {
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatQty, formatTime } from '@/lib/format';
+import { formatOrderNumber } from '@/lib/numbers';
 import type { ReportScope } from '../scope/useReportScope';
 import { lineQuantity, orderPlace, useDrilldown } from './drilldown';
 import { ReportEmpty, ReportError, StackedValue, TotalsRow } from './ReportBits';
@@ -63,7 +64,7 @@ const columns: Column<DishHistoryLine>[] = [
     key: 'order',
     header: t('Заказ'),
     className: CELL,
-    cell: (line) => <span className="text-ink-900 tabular font-medium">#{line.orderNumber}</span>,
+    cell: (line) => <span className="text-ink-900 tabular font-medium">#{formatOrderNumber(line.orderNumber)}</span>,
   },
   {
     key: 'place',

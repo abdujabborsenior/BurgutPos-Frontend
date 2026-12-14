@@ -8,6 +8,7 @@ import { useExclusiveMode } from '@/stores/auth.store';
 import { useUiStore } from '@/stores/ui.store';
 import { Sidebar } from './Sidebar';
 import { useNavigationGroups } from './useNavigationGroups';
+import { TerminalBanner } from './TerminalBanner';
 import { Topbar } from './Topbar';
 
 export function AppLayout() {
@@ -46,8 +47,9 @@ export function AppLayout() {
       </Dialog>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <TerminalBanner />
         <Topbar hasNavigation={hasNavigation} />
-        <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin" id="main">
+        <main className="relative min-h-0 flex-1 overflow-y-auto scrollbar-thin" id="main">
           <div className="mx-auto flex min-h-full w-full max-w-[1920px] flex-col px-4 pt-1 pb-8 lg:px-6">
             <ErrorBoundary>
               <Suspense fallback={<PageSpinner />}>

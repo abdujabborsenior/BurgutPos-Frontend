@@ -8,6 +8,7 @@ import type { ShiftDetail } from '@/api/types';
 import { Button, Modal, NumericInput, Textarea } from '@/components/ui';
 import { t } from '@/i18n';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatId } from '@/lib/numbers';
 
 /** Opens the restaurant-wide cash shift. Shared by the POS and the shift pages. */
 export function OpenShiftModal({
@@ -31,7 +32,7 @@ export function OpenShiftModal({
   const mutation = useMutation({
     mutationFn: () => shiftsApi.open(openingCash ?? 0, comment.trim() || undefined),
     onSuccess: (shift) => {
-      toast.success(t('Смена №{id} открыта', { id: shift.id }));
+      toast.success(t('Смена №{id} открыта', { id: formatId(shift.id) }));
       invalidateScopes('shift', 'dashboard');
       onOpened?.(shift);
       close();

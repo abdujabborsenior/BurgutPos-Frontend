@@ -32,6 +32,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, plural } from '@/lib/format';
 import { CASH_OPERATION_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
+import { formatId } from '@/lib/numbers';
 
 const TYPE_OPTIONS: SelectOption<CashOperationType | null>[] = [
   { value: null, label: t('Все') },
@@ -77,7 +78,7 @@ const columns: Column<CashOperationRow>[] = [
   {
     key: 'shift',
     header: t('Смена'),
-    cell: (row) => <span className="text-ink-600 tabular">№ {row.shiftId}</span>,
+    cell: (row) => <span className="text-ink-600 tabular">№ {formatId(row.shiftId)}</span>,
   },
   {
     key: 'createdBy',

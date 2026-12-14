@@ -37,5 +37,12 @@ export const WAITER_PERMISSION: Permission = Permission.OrdersCreate;
 /** «Расходы»: «Финансы» sees every section, an order-taker books his own meals. */
 export const EXPENSE_READERS: Permission[] = [Permission.FinanceManage, Permission.OrdersCreate];
 
+/** Whoever settles what two computers did differently without the internet (as the server lists them). */
+export const CONFLICT_READERS: Permission[] = [
+  Permission.SettingsManage,
+  Permission.ShiftsManage,
+  Permission.AuditView,
+];
+
 /** Whoever may look at the shifts page: runs shifts, handles cash or reads reports. */
 export const SHIFT_READERS: Permission[] = [Permission.ShiftsManage, Permission.FinanceManage, Permission.ReportsView];

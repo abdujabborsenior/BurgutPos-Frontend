@@ -10,6 +10,7 @@ import { Badge, Button, Drawer, EmptyState, Skeleton } from '@/components/ui';
 import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
+import { formatId } from '@/lib/numbers';
 import { ShiftSummaryView } from './ShiftSummaryView';
 
 function ShiftMeta({ shift }: { shift: ShiftDetail }) {
@@ -72,7 +73,7 @@ export function ShiftDetailsDrawer({ shiftId, onClose }: { shiftId: number | nul
       open={shiftId !== null}
       onClose={onClose}
       width="max-w-3xl"
-      title={shownId !== null ? t('Смена №{id}', { id: shownId }) : t('Смена')}
+      title={shownId !== null ? t('Смена №{id}', { id: formatId(shownId) }) : t('Смена')}
       description={shift ? <ShiftMeta shift={shift} /> : undefined}
       footer={
         shift?.status === 'OPEN' ? (

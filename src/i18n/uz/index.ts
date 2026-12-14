@@ -6,6 +6,7 @@ import reports from './reports';
 import settings from './settings';
 import shared from './shared';
 import stock from './stock';
+import sync from './sync';
 import team from './team';
 
 /**
@@ -22,6 +23,7 @@ const dictionary: Dict = {
   ...settings,
   ...team,
   ...halls,
+  ...sync,
 };
 
 export default dictionary;

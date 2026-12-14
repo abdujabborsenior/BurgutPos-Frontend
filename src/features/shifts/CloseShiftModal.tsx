@@ -15,6 +15,7 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatCurrency, plural } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatId } from '@/lib/numbers';
 import { cashDifference, DIFFERENCE_LABELS, differenceKind, formatSignedMoney } from './cash';
 
 const schema = z.object({
@@ -69,7 +70,7 @@ export function CloseShiftModal({
     onSuccess: (closed) => {
       queryClient.setQueryData(qk.shift(closed.id), closed);
       invalidateScopes('shift', 'dashboard', 'counters');
-      toast.success(t('Смена №{id} закрыта', { id: closed.id }), {
+      toast.success(t('Смена №{id} закрыта', { id: formatId(closed.id) }), {
         action: {
           label: t('Отчёт'),
           onClick: () => navigate(`/shifts/history?shift=${closed.id}`),
@@ -87,7 +88,7 @@ export function CloseShiftModal({
       onClose={onClose}
       locked={mutation.isPending}
       icon={<Lock />}
-      title={t('Закрытие смены №{id}', { id: shift.id })}
+      title={t('Закрытие смены №{id}', { id: formatId(shift.id) })}
       description={t('Пересчитайте наличные в кассе и укажите фактическую сумму.')}
       footer={
         <>

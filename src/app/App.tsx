@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router';
 import { Toaster } from 'sonner';
 import { ConfirmHost } from '@/components/ui';
 import { bootstrapSession } from '@/features/auth/session';
+import { followTerminal } from '@/lib/terminal';
 import { queryClient } from './query-client';
 import { router } from './router';
 
@@ -14,6 +15,7 @@ export function App() {
     if (bootstrapped) return;
     bootstrapped = true;
     void bootstrapSession();
+    void followTerminal();
   }, []);
 
   return (

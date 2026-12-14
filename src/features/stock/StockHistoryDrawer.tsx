@@ -10,6 +10,7 @@ import { t, tRich } from '@/i18n';
 import { formatDateTime, formatQty, shiftDateKey, todayKey } from '@/lib/format';
 import { LOCATION_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { MovementTypeBadge, QtyDelta } from './StockParts';
 import { unitLabel } from './stock.utils';
@@ -141,16 +142,16 @@ function MovementItem({ movement }: { movement: MovementView }) {
             {movement.orderId ? (
               canOpenOrders ? (
                 <Link to={`/pos/order/${movement.orderId}`} className="font-medium text-brand-700 hover:text-brand-900 hover:underline">
-                  {t('Заказ #{number}', { number: movement.orderNumber ?? movement.orderId ?? '' })}
+                  {t('Заказ #{number}', { number: movement.orderNumber ? formatOrderNumber(movement.orderNumber) : formatId(movement.orderId) })}
                 </Link>
               ) : (
                 <span className="text-ink-600">
-                  {t('Заказ #{number}', { number: movement.orderNumber ?? movement.orderId ?? '' })}
+                  {t('Заказ #{number}', { number: movement.orderNumber ? formatOrderNumber(movement.orderNumber) : formatId(movement.orderId) })}
                 </span>
               )
             ) : (
               <span className="text-ink-600">
-                {t('Приход #{id}', { id: movement.receiptId ?? '' })}
+                {t('Приход #{id}', { id: formatId(movement.receiptId) })}
               </span>
             )}
           </div>

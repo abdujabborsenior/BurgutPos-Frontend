@@ -8,6 +8,7 @@ import type { OrderType } from '@/api/types';
 import { PageSpinner } from '@/components/ui';
 import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { eatInTone } from './components/boardTone';
 import { NewOrderCard, OrderCard } from './components/OrderCard';
@@ -83,7 +84,7 @@ export default function ChannelOrdersPage() {
           {data?.items.map((order) => (
             <OrderCard
               key={order.id}
-              title={`#${order.number}`}
+              title={`#${formatOrderNumber(order.number)}`}
               number={order.number}
               createdAt={order.createdAt}
               total={order.total}
@@ -114,7 +115,7 @@ export default function ChannelOrdersPage() {
                 number: order.number,
                 type: channel.type,
                 total: order.total,
-                title: order.customerName ?? t('Заказ #{number}', { number: order.number }),
+                title: order.customerName ?? t('Заказ #{number}', { number: formatOrderNumber(order.number) }),
                 tableId: null,
                 waiterId: order.waiter?.id ?? null,
                 lockedBy: order.lock?.user ?? null,

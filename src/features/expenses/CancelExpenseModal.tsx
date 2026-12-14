@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { formatCurrency } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 
 /**
  * Cancels a mistaken expense (only while its shift is open). Cash comes back
@@ -87,7 +88,7 @@ export function CancelExpenseModal({
                   : ''
             }${
               meal
-                ? `. ${t('Заказ #{number} будет отменён.', { number: expense.order?.number ?? '' })}`
+                ? `. ${t('Заказ #{number} будет отменён.', { number: formatOrderNumber(expense.order?.number) })}`
                 : ''
             }${
               reopens

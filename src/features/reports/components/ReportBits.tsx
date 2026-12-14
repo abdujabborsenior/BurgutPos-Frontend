@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { formatSignedMoney } from './report-utils';
 
@@ -193,14 +194,14 @@ export function ShareBar({ value }: { value: number }) {
  */
 export function OrderLink({ id, number }: { id: number; number: number }) {
   const canOpen = useCan(Permission.PosAccess);
-  if (!canOpen) return <span className="font-semibold text-ink-900 tabular">{number}</span>;
+  if (!canOpen) return <span className="font-semibold text-ink-900 tabular">{formatOrderNumber(number)}</span>;
   return (
     <Link
       to={`/pos/order/${id}`}
-      title={t('Открыть заказ #{number}', { number })}
+      title={t('Открыть заказ #{number}', { number: formatOrderNumber(number) })}
       className="font-semibold text-brand-700 tabular transition-colors hover:text-brand-950 hover:underline"
     >
-      {number}
+      {formatOrderNumber(number)}
     </Link>
   );
 }

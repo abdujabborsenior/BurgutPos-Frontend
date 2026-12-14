@@ -21,6 +21,7 @@ const SCOPE_KEYS: Record<string, QueryKey[]> = {
   dashboard: [['dashboard'], ['reports'], ['me']],
   team: [['users'], ['roles'], ['audit']],
   expenses: [['expenses'], ['reports'], ['me'], ['dashboard']],
+  sync: [['sync']],
 };
 
 let socket: Socket | null = null;
@@ -78,6 +79,12 @@ export function connectRealtime(): void {
       socket.connect();
     }
   });
+}
+
+/** The work moved between the server and this computer: the old line leads to the wrong one. */
+export function refreshRealtime(): void {
+  socket?.disconnect().connect();
+  void queryClient.invalidateQueries();
 }
 
 export function disconnectRealtime(): void {

@@ -17,6 +17,9 @@ const PAPER_DOTS = 576;
 const PAGE_ROOT_STYLE =
   "font-family:'DejaVu Sans','Inter','Segoe UI',Arial,sans-serif;color:#000;line-height:1.3;background:#fff";
 
+/** A picture that will not load (no internet) must not hold the receipt up. */
+const IMAGE_TIMEOUT_MS = 2_000;
+
 const escapeXml = (text: string) =>
   text.replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char] ?? char);
 
@@ -31,13 +34,17 @@ function readAsDataUrl(blob: Blob): Promise<string> {
 
 /**
  * A picture inside an SVG image must be inline. One the browser may not read
- * (another domain without CORS) is left out rather than break the whole page.
+ * (another domain without CORS) or cannot reach in time is left out rather
+ * than break the whole page.
  */
 async function inlineImages(root: Element): Promise<void> {
   await Promise.all(
     [...root.querySelectorAll('img')].map(async (image) => {
       try {
-        const response = await fetch(image.src, { credentials: 'omit' });
+        const response = await fetch(image.src, {
+          credentials: 'omit',
+          signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+        });
         if (!response.ok) throw new Error(String(response.status));
         image.setAttribute('src', await readAsDataUrl(await response.blob()));
       } catch {

@@ -33,6 +33,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime, formatDuration, formatMoney, plural } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
+import { formatId } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { formatSignedMoney } from './cash';
 import { CashOperationModal } from './CashOperationModal';
@@ -56,7 +57,7 @@ const columns: Column<ShiftListRow>[] = [
   {
     key: 'id',
     header: t('Смена №'),
-    cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span>,
+    cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatId(row.id)}</span>,
   },
   { key: 'cashier', header: t('Кассир'), cell: (row) => row.openedBy?.fullName ?? dash },
   {
@@ -196,7 +197,7 @@ function CurrentShiftCard({
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-ink-900">
               {t('Смена открыта')}{' '}
-              <span className="ml-1.5 text-ink-500">{t('Смена № {id}', { id: shift.id })}</span>
+              <span className="ml-1.5 text-ink-500">{t('Смена № {id}', { id: formatId(shift.id) })}</span>
             </p>
             <p className="mt-0.5 text-[13px] text-ink-500">
               {t('Открыта: {date} · {name}', {

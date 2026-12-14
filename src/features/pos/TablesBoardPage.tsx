@@ -17,8 +17,21 @@ type Filter = 'all' | 'open' | 'mine' | `hall:${number}`;
 
 /** A table someone is placing an order for is taken just like one with an order. */
 const isBusy = (table: BoardTable) => Boolean(table.order ?? table.draft);
+/** Usually one; computers without the internet may each have opened an order at one table. */
+const ordersOf = (table: BoardTable) => (table.order ? [table.order, ...(table.otherOrders ?? [])] : []);
 const isMine = (table: BoardTable, meId: number | undefined) =>
-  table.order ? table.order.waiter?.id === meId : table.draft?.user.id === meId;
+  table.order
+    ? ordersOf(table).some((order) => order.waiter?.id === meId)
+    : table.draft?.user.id === meId;
+
+/** One of several orders at one table, so nobody takes it for the only one. */
+function SharedTableMark({ index, count }: { index: number; count: number }) {
+  return (
+    <span className="bg-warning-50 text-warning-700 mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold">
+      {t('Заказ {index} из {count} за столом', { index, count })}
+    </span>
+  );
+}
 
 export default function TablesBoardPage() {
   const { data: halls, isLoading } = useBoard();
@@ -140,29 +153,32 @@ export default function TablesBoardPage() {
             <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
               {hall.tables.map((table) =>
                 table.order ? (
-                  <OrderCard
-                    key={table.id}
-                    title={table.name}
-                    number={table.order.number}
-                    createdAt={table.order.createdAt}
-                    total={table.order.total}
-                    tone={eatInTone(table.order)}
-                    printCount={table.order.precheckCount}
-                    precheckAt={table.order.precheckAt}
-                    removedCount={table.order.removedCount}
-                    footer={table.order.waiter?.fullName ?? t('Без официанта')}
-                    lockedBy={lockedName(table.order.lock?.user ?? null)}
-                    actions={actionsFor({
-                      id: table.order.id,
-                      number: table.order.number,
-                      type: 'TABLE',
-                      total: table.order.total,
-                      title: table.name,
-                      tableId: table.id,
-                      waiterId: table.order.waiter?.id ?? null,
-                      lockedBy: table.order.lock?.user ?? null,
-                    })}
-                  />
+                  ordersOf(table).map((order, index, all) => (
+                    <OrderCard
+                      key={order.id}
+                      title={table.name}
+                      number={order.number}
+                      createdAt={order.createdAt}
+                      total={order.total}
+                      tone={eatInTone(order)}
+                      printCount={order.precheckCount}
+                      precheckAt={order.precheckAt}
+                      removedCount={order.removedCount}
+                      footer={order.waiter?.fullName ?? t('Без официанта')}
+                      lockedBy={lockedName(order.lock?.user ?? null)}
+                      extra={all.length > 1 && <SharedTableMark index={index + 1} count={all.length} />}
+                      actions={actionsFor({
+                        id: order.id,
+                        number: order.number,
+                        type: 'TABLE',
+                        total: order.total,
+                        title: table.name,
+                        tableId: table.id,
+                        waiterId: order.waiter?.id ?? null,
+                        lockedBy: order.lock?.user ?? null,
+                      })}
+                    />
+                  ))
                 ) : table.draft ? (
                   <DraftTableCard
                     key={table.id}

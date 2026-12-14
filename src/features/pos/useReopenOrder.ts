@@ -8,6 +8,7 @@ import { usePrompt } from '@/components/ui';
 import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 
 /**
  * «Восстановить заказ»: a paid order becomes open again — the money it holds
@@ -21,7 +22,7 @@ export function useReopenOrder() {
     mutationFn: ({ id, reason }: { id: number; reason: string }) => ordersApi.reopen(id, reason),
     onSuccess: (order) => {
       queryClient.setQueryData(qk.order(order.id), order);
-      toast.success(t('Заказ #{number} восстановлен', { number: order.number }));
+      toast.success(t('Заказ #{number} восстановлен', { number: formatOrderNumber(order.number) }));
       invalidateScopes('board', 'counters', 'orders', 'dashboard', 'shift');
     },
     onError: (error) => toast.error(getErrorMessage(error, t('Не удалось восстановить заказ'))),
@@ -35,7 +36,7 @@ export function useReopenOrder() {
   }): Promise<OrderDetail | null> => {
     const cancelled = order.status === 'CANCELLED';
     const reason = await prompt({
-      title: t('Восстановить заказ #{number}?', { number: order.number }),
+      title: t('Восстановить заказ #{number}?', { number: formatOrderNumber(order.number) }),
       description: cancelled
         ? t(
             'Заказ снова станет открытым на {amount} сум: позиции, отменённые вместе с ним, вернутся в заказ и снова спишутся со склада.',

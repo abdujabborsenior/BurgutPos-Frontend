@@ -8,6 +8,7 @@ import { Badge, Button, EmptyState, Modal, PageSpinner } from '@/components/ui';
 import { t } from '@/i18n';
 import { formatDuration, formatMoney, formatShortDateTime } from '@/lib/format';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
+import { formatOrderNumber } from '@/lib/numbers';
 import { SentLines, TotalsBlock } from '../components/OrderLines';
 
 export interface PreviewTarget {
@@ -55,7 +56,7 @@ export function OrderPreviewModal({ target, onClose }: { target: PreviewTarget |
       description={
         order
           ? t('#{number} · {type} · открыт {time} · {duration}', {
-              number: order.number,
+              number: formatOrderNumber(order.number),
               type: ORDER_TYPE_LABELS[order.type],
               time: formatShortDateTime(order.createdAt),
               duration: formatDuration(order.createdAt),

@@ -6,6 +6,7 @@ import { Badge, DataTable, Pagination, Panel, PeriodCard, StatCard, type Column 
 import { t, tc } from '@/i18n';
 import { formatDateTime, formatMoney, plural } from '@/lib/format';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
+import { formatId } from '@/lib/numbers';
 import { Dash, KpiGrid, Pending, ReportEmpty, ReportError, SignedMoney } from './components/ReportBits';
 import { ReportHeader } from './components/ReportHeader';
 import { countOf, formatCount, visibleKinds } from './components/report-utils';
@@ -49,7 +50,7 @@ export default function ShiftsReportPage() {
   });
 
   const columns: Column<ShiftReportRow>[] = [
-    { key: 'id', header: t('Смена №'), sortKey: 'id', cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span> },
+    { key: 'id', header: t('Смена №'), sortKey: 'id', cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatId(row.id)}</span> },
     {
       key: 'cashier',
       header: t('Кассир'),

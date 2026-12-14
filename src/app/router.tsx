@@ -7,7 +7,7 @@ import { Logo } from '@/components/layout/Sidebar';
 import { Spinner } from '@/components/ui';
 import LoginPage from '@/features/auth/LoginPage';
 import { ReportModeProvider } from '@/features/reports/scope/ReportScope';
-import { EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
+import { CONFLICT_READERS, EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
 import { exclusiveMode, hasPermission, useAuthStore } from '@/stores/auth.store';
 
 const page = (loader: () => Promise<{ default: React.ComponentType }>) => lazy(loader);
@@ -42,6 +42,8 @@ const PaymentMethodsPage = page(() => import('@/features/settings/PaymentMethods
 const PrintersPage = page(() => import('@/features/settings/PrintersPage'));
 const OrderCheckPage = page(() => import('@/features/settings/OrderCheckPage'));
 const DishCheckPage = page(() => import('@/features/settings/DishCheckPage'));
+const ComputersPage = page(() => import('@/features/sync/ComputersPage'));
+const ConflictsPage = page(() => import('@/features/sync/ConflictsPage'));
 const MePage = page(() => import('@/features/me/MePage'));
 const AuditPage = page(() => import('@/features/team/AuditPage'));
 const CashOperationsPage = page(() => import('@/features/finance/CashOperationsPage'));
@@ -180,6 +182,8 @@ export const router = createBrowserRouter([
       { path: 'settings/printers', element: guarded(Permission.AdminManage, <PrintersPage />) },
       { path: 'settings/order-check', element: guarded(Permission.SettingsManage, <OrderCheckPage />) },
       { path: 'settings/dish-check', element: guarded(Permission.SettingsManage, <DishCheckPage />) },
+      { path: 'settings/computers', element: guarded(Permission.SettingsManage, <ComputersPage />) },
+      { path: 'settings/conflicts', element: guarded(CONFLICT_READERS, <ConflictsPage />, 'any') },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

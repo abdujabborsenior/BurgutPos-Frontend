@@ -6,9 +6,16 @@ import { useAuthStore } from '@/stores/auth.store';
 
 /** Restores the session from the httpOnly refresh cookie on app start. */
 export async function bootstrapSession(): Promise<void> {
-  const token = await refreshSession();
-  if (token) connectRealtime();
-  else useAuthStore.getState().clear();
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const token = await refreshSession();
+    if (token) return connectRealtime();
+    // The server said no: the session is over.
+    if (useAuthStore.getState().status === 'anonymous') return;
+    // No answer — the connection is just moving between the server and this
+    // computer, or the server restarts. Nobody has to sign in because of that.
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 1_500));
+  }
+  useAuthStore.getState().clear();
 }
 
 export async function signIn(login: string, password: string): Promise<void> {

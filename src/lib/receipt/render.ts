@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { formatDateTime, formatMoney, formatQty, formatReceiptDateTime } from '../format';
 import { DISH_UNIT_LABELS, ORDER_TYPE_LABELS } from '../labels';
 import { attr, isOn, lineStyle, styleCss, type ReceiptLayout } from './layout';
+import { formatOrderNumber } from '@/lib/numbers';
 
 export const escapeHtml = (value: string | null | undefined): string =>
   (value ?? '').replace(
@@ -238,7 +239,7 @@ export function renderOrderCheck({
       ${order.type === 'TABLE' ? pair(layout, 'table', t('Номер стола'), placeOf(order)) : ''}
       ${pair(layout, 'waiter', t('Официант'), order.waiter?.fullName ?? '—')}
       ${pair(layout, 'printedBy', t('Напечатал'), printedBy ?? order.closedBy?.fullName ?? '')}
-      ${pair(layout, 'orderNumber', t('Номер заказа'), `№ ${order.number}`)}
+      ${pair(layout, 'orderNumber', t('Номер заказа'), `№ ${formatOrderNumber(order.number)}`)}
       ${pair(layout, 'dateTime', t('Дата'), formatReceiptDateTime(stamp))}
       ${order.customerName ? pair(layout, 'waiter', t('Клиент'), order.customerName) : ''}
       ${order.customerPhone ? pair(layout, 'waiter', t('Телефон'), order.customerPhone) : ''}
@@ -323,7 +324,7 @@ export function renderDishTicket({
       ${takeaway ? `<div class="center line"${attr(layout, 'takeaway')}>${t('С СОБОЙ')}</div>` : ''}
       ${line(layout, 'title', escapeHtml(title.toUpperCase()), 'center line')}
       <div class="sep"></div>
-      ${pair(layout, 'orderNumber', t('Заказ'), `№ ${order.number}`)}
+      ${pair(layout, 'orderNumber', t('Заказ'), `№ ${formatOrderNumber(order.number)}`)}
       ${line(layout, 'completedBy', t('Выполнен: {name}', { name: escapeHtml(completedBy ?? order.createdBy?.fullName ?? '—') }))}
       ${line(layout, 'waiter', t('Официант: {name}', { name: escapeHtml(order.waiter?.fullName ?? '—') }))}
       ${line(layout, 'dateTime', escapeHtml(formatDateTime(stamp)))}

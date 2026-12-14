@@ -23,6 +23,7 @@ import { t, tRich } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatCurrency, formatDateKey, formatMoney, plural } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatId } from '@/lib/numbers';
 import { describePeriod, signedMoney } from './pay';
 
 const METHOD_ICONS: Record<PaymentMethodType, React.ReactNode> = {
@@ -263,7 +264,7 @@ function PayoutForm({
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             {t('За {period} зарплата уже выдана (выплата №{id}). Выберите дни после неё.', {
               period: describePeriod(data.overlap.periodFrom, data.overlap.periodTo),
-              id: data.overlap.id,
+              id: formatId(data.overlap.id),
             })}
           </p>
         )}

@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { ORDER_TYPE_LABELS } from '@/lib/labels';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useBoard } from '../usePosData';
 
 const TYPES: OrderType[] = ['TABLE', 'TAKEAWAY', 'DELIVERY', 'HALL'];
@@ -171,7 +172,7 @@ export function ChangeTypeModal({
       onClose={onClose}
       size="lg"
       icon={<Repeat />}
-      title={t('Сменить тип заказа #{number}', { number: order?.number ?? '' })}
+      title={t('Сменить тип заказа #{number}', { number: formatOrderNumber(order?.number) })}
       description={
         order
           ? `${t('Сейчас: {type}', { type: ORDER_TYPE_LABELS[order.type] })}${order.table ? ` · ${order.table.name}` : ''}`

@@ -18,6 +18,7 @@ import { DISH_UNIT_LABELS, FRACTIONAL_DISH_UNITS, ORDER_TYPE_LABELS } from '@/li
 import { Permission } from '@/lib/permissions';
 import { useCan } from '@/stores/auth.store';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { ORDER_STATUS_VIEW } from './orderStatus';
 
 /**
@@ -69,7 +70,7 @@ export function OrderDetailsModal({
       title={
         order && status ? (
           <span className="flex flex-wrap items-center gap-2.5">
-            {t('Заказ #{number}', { number: order.number })}
+            {t('Заказ #{number}', { number: formatOrderNumber(order.number) })}
             <Badge tone={status.tone}>{status.label}</Badge>
             {liveExpense && (
               <Badge tone="brand">
@@ -136,7 +137,7 @@ function OrderBody({ order }: { order: OrderDetail }) {
     if (when) (wide ? notes : facts).push({ label, value });
   };
   add('ID', order.id);
-  add(t('Номер заказа'), order.number);
+  add(t('Номер заказа'), formatOrderNumber(order.number));
   add(t('Тип'), ORDER_TYPE_LABELS[order.type]);
   add(
     t('Стол'),
@@ -154,7 +155,7 @@ function OrderBody({ order }: { order: OrderDetail }) {
   add(t('Закрыл'), order.closedBy?.fullName, Boolean(order.closedBy));
   add(t('Отменил'), order.cancelledBy?.fullName, Boolean(order.cancelledBy));
   add(t('Причина отмены'), order.cancelReason, Boolean(order.cancelReason), true);
-  add(t('Смена №'), order.shiftId ?? '—');
+  add(t('Смена №'), formatId(order.shiftId) || '—');
   add(
     t('Возвращался в работу'),
     [

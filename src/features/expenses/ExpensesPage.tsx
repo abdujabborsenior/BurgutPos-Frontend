@@ -55,6 +55,7 @@ import { formatDateTime, formatMoney, formatQty, plural } from '@/lib/format';
 import { dayOf } from '@/lib/period';
 import { EXPENSE_KIND_LABELS, STOCK_UNIT_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { CancelExpenseModal } from './CancelExpenseModal';
 import { CompanyExpenseModal } from './CompanyExpenseModal';
@@ -331,7 +332,7 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
             header: t('Заказ'),
             cell: (row: ExpenseRow) => (
               <span className="text-ink-600 tabular whitespace-nowrap">
-                {row.order ? `#${row.order.number}` : '—'}
+                {row.order ? `#${formatOrderNumber(row.order.number)}` : '—'}
               </span>
             ),
           },
@@ -346,7 +347,7 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
             cell: (row: ExpenseRow) =>
               row.cancelledAt ? null : row.settledBy ? (
                 <span
-                  title={t('Закрыт выплатой №{id}', { id: row.settledBy.id })}
+                  title={t('Закрыт выплатой №{id}', { id: formatId(row.settledBy.id) })}
                   className="flex flex-col items-center leading-tight whitespace-nowrap"
                 >
                   <Badge size="sm" tone="success">
@@ -371,7 +372,7 @@ function ExpensesSection({ kind }: { kind: ExpenseKind }) {
         <span className="flex flex-col items-center leading-tight whitespace-nowrap">
           <span className="text-ink-800">{row.createdBy?.fullName ?? '—'}</span>
           <span className="text-ink-500 tabular text-[11.5px]">
-            {t('смена №{id}', { id: row.shiftId })}
+            {t('смена №{id}', { id: formatId(row.shiftId) })}
           </span>
         </span>
       ),

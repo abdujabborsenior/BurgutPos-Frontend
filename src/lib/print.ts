@@ -16,6 +16,7 @@ import {
   renderDishTicket,
   renderOrderCheck,
 } from './receipt/render';
+import { formatId, formatOrderNumber } from '@/lib/numbers';
 
 // ─────────────────────────────── Delivery ───────────────────────────────
 //
@@ -173,7 +174,7 @@ export function printPrecheck(
 ): Promise<boolean> {
   return deliverToDefault(
     renderOrderCheck({ order, settings, variant: 'bill', printedBy }),
-    t('Счёт №{number}', { number: order.number }),
+    t('Счёт №{number}', { number: formatOrderNumber(order.number) }),
   );
 }
 
@@ -185,7 +186,7 @@ export function printReceipt(
 ): Promise<boolean> {
   return deliverToDefault(
     renderOrderCheck({ order, settings, variant: 'receipt', printedBy }),
-    t('Чек №{number}', { number: order.number }),
+    t('Чек №{number}', { number: formatOrderNumber(order.number) }),
   );
 }
 
@@ -226,7 +227,7 @@ export async function printKitchenTickets(
     groups.set(key, group);
   }
 
-  const title = t('Заказ №{number} — кухня', { number: order.number });
+  const title = t('Заказ №{number} — кухня', { number: formatOrderNumber(order.number) });
   const ticket = (group: { station: string; items: OrderItemView[] }) =>
     renderDishTicket({
       order,
@@ -329,7 +330,7 @@ export function printSummaryReport(
       <div class="center muted">${
         report.shift
           ? t('Смена №{id} · {name}', {
-              id: report.shift.id,
+              id: formatId(report.shift.id),
               name: escape(report.shift.openedBy),
             })
           : periodText(report.from, report.to)

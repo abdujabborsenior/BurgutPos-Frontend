@@ -9,6 +9,7 @@ import { Button, Checkbox, Modal } from '@/components/ui';
 import { t } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 import { ReasonPicker } from './ReasonPicker';
 
 export function CancelOrderModal({
@@ -35,7 +36,7 @@ export function CancelOrderModal({
   const mutation = useMutation({
     mutationFn: () => ordersApi.cancel(order?.id as number, { reason: reason.trim(), returnToStock }),
     onSuccess: (cancelled) => {
-      toast.success(t('Заказ #{number} отменён', { number: cancelled.number }));
+      toast.success(t('Заказ #{number} отменён', { number: formatOrderNumber(cancelled.number) }));
       invalidateScopes('board', 'counters', 'orders', 'dashboard', 'shift', 'stock');
       onCancelled?.(cancelled);
       close();
@@ -50,7 +51,7 @@ export function CancelOrderModal({
       locked={mutation.isPending}
       size="md"
       icon={<Ban />}
-      title={t('Отмена заказа #{number}', { number: order?.number ?? '' })}
+      title={t('Отмена заказа #{number}', { number: formatOrderNumber(order?.number) })}
       description={
         order
           ? t('{title} · {amount} сум. Все позиции будут отменены.', {

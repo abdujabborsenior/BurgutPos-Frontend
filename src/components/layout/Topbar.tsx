@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   RotateCw,
   ShoppingBag,
+  TriangleAlert,
   Truck,
   UserRound,
   Users,
@@ -25,6 +26,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router';
 import { qk } from '@/api/keys';
 import { posApi } from '@/api/pos.api';
 import { shiftsApi } from '@/api/shifts.api';
+import { syncApi } from '@/api/sync.api';
 import type { OrderType } from '@/api/types';
 import { Avatar, CountChip, DropdownMenu, IconButton } from '@/components/ui';
 import { ChangePasswordModal } from '@/features/auth/ChangePasswordModal';
@@ -35,7 +37,8 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { isDesktop, openDesktopSettings } from '@/lib/desktop';
 import { formatTime } from '@/lib/format';
-import { EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
+import { CONFLICT_READERS, EXPENSE_READERS, Permission, SHIFT_READERS } from '@/lib/permissions';
+import { formatId } from '@/lib/numbers';
 import { useAuthStore, useCan, useExclusiveMode } from '@/stores/auth.store';
 import { usePresenceStore } from '@/stores/presence.store';
 import { useUiStore } from '@/stores/ui.store';
@@ -149,7 +152,7 @@ function ShiftIndicator() {
       title={
         open
           ? t('Смена №{id} открыта в {time}', {
-              id: shift?.id ?? '',
+              id: formatId(shift?.id),
               time: formatTime(shift?.openedAt),
             })
           : t('Смена не открыта')
@@ -163,8 +166,30 @@ function ShiftIndicator() {
       )}
     >
       <span className={cn('size-2 rounded-full', open ? 'bg-success-500' : 'animate-pulse bg-warning-500')} />
-      {open ? t('Смена №{id}', { id: shift?.id ?? '' }) : t('Смена закрыта')}
+      {open ? t('Смена №{id}', { id: formatId(shift?.id) }) : t('Смена закрыта')}
     </button>
+  );
+}
+
+/** «Расхождения»: shown only while something waits to be looked at. */
+function ConflictsButton() {
+  const navigate = useNavigate();
+  const { data } = useQuery({
+    queryKey: qk.openConflicts,
+    queryFn: syncApi.openConflicts,
+    refetchInterval: 5 * 60_000,
+  });
+  if (!data?.open) return null;
+  return (
+    <IconButton
+      label={t('Расхождения: {count}', { count: data.open })}
+      icon={<TriangleAlert />}
+      variant="outline"
+      round
+      badge={data.open}
+      className="text-warning-600 [&>span]:bg-warning-500"
+      onClick={() => navigate('/settings/conflicts')}
+    />
   );
 }
 
@@ -198,6 +223,7 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const setMobileSidebar = useUiStore((state) => state.setMobileSidebar);
   const canPos = useCan(Permission.PosAccess);
+  const canSettleConflicts = useCan(CONFLICT_READERS, 'any');
   const exclusive = useExclusiveMode();
   const queryClient = useQueryClient();
   const fetching = useIsFetching();
@@ -260,6 +286,7 @@ export function Topbar({ hasNavigation = true }: { hasNavigation?: boolean }) {
             onClick={() => void fullscreen.toggle()}
           />
         )}
+        {canSettleConflicts && <ConflictsButton />}
         {!exclusive && <PresenceButton />}
 
         <DropdownMenu

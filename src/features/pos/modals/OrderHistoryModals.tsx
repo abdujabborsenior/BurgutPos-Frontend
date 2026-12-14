@@ -27,6 +27,7 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { dateKey, formatMoney, formatQty, formatShortDateTime, formatTime } from '@/lib/format';
 import { DISH_UNIT_LABELS } from '@/lib/labels';
+import { formatOrderNumber } from '@/lib/numbers';
 import { PrintHistoryList } from '../components/PrintHistoryList';
 import { orderTitle } from '../orderTitle';
 
@@ -65,7 +66,7 @@ type OrderRef = Pick<OrderDetail, 'id' | 'number' | 'type' | 'table' | 'prints'>
 
 const subtitle = (order: OrderRef) =>
   order.type === 'TABLE' && order.table
-    ? `${orderTitle(order)} · #${order.number}`
+    ? `${orderTitle(order)} · #${formatOrderNumber(order.number)}`
     : orderTitle(order);
 
 /** `order = null` closes the modal; the last order stays on screen while it fades. */

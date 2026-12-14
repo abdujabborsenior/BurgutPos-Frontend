@@ -22,6 +22,7 @@ import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { Permission } from '@/lib/permissions';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { orderTitle } from '../orderTitle';
 import { usePaymentMethods, useSettings } from '../usePosData';
@@ -98,10 +99,10 @@ function PaymentForm({
       toast.success(
         paid.changeAmount > 0
           ? t('Заказ #{number} оплачен · сдача {change}', {
-              number: paid.number,
+              number: formatOrderNumber(paid.number),
               change: formatMoney(paid.changeAmount),
             })
-          : t('Заказ #{number} оплачен', { number: paid.number }),
+          : t('Заказ #{number} оплачен', { number: formatOrderNumber(paid.number) }),
       );
       invalidateScopes('board', 'counters', 'orders', 'dashboard', 'shift');
       if (print) void printing.receipt(paid);

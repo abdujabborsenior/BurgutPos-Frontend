@@ -19,6 +19,7 @@ import { formatMoney } from '@/lib/format';
 import { EXPENSE_KIND_LABELS } from '@/lib/labels';
 import { printKitchenTickets } from '@/lib/print';
 import { invalidateScopes } from '@/lib/realtime';
+import { formatOrderNumber } from '@/lib/numbers';
 import { useAuthStore } from '@/stores/auth.store';
 import { expensesPath, kindOfSlug, useExpenseAccess } from './access';
 import { MealBalanceNote } from './salary';
@@ -62,7 +63,7 @@ function MealComposer({ kind }: { kind: MealKind }) {
       cart.clear();
       invalidateScopes('expenses', 'orders', 'stock', 'shift', 'dashboard', 'board', 'counters');
       toast.success(t('{kind} оформлен', { kind: EXPENSE_KIND_LABELS[kind] }), {
-        description: `${expense.employee?.fullName ?? t('Без имени')} · ${formatMoney(expense.amount)} ${t('сум')} · ${t('заказ #{number}', { number: order.number })}`,
+        description: `${expense.employee?.fullName ?? t('Без имени')} · ${formatMoney(expense.amount)} ${t('сум')} · ${t('заказ #{number}', { number: formatOrderNumber(order.number) })}`,
       });
       if (settings?.autoPrintKitchenTicket) {
         void printKitchenTickets(order, settings, addedItemIds, { completedBy: me?.fullName });

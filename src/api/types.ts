@@ -514,6 +514,8 @@ export interface BoardTable {
   name: string;
   seats: number | null;
   order: BoardOrder | null;
+  /** Orders other computers opened at the same table while they had no internet. */
+  otherOrders?: BoardOrder[];
   /** Only while the table has no order. */
   draft: TableDraft | null;
 }

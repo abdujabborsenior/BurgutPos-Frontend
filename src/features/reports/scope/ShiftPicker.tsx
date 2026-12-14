@@ -19,6 +19,7 @@ import { SHIFT_TIME_FILTERS } from './shift-scope';
 import { SHIFT_STATUS_LABELS } from '@/lib/labels';
 import { Permission } from '@/lib/permissions';
 import type { Period } from '@/lib/period';
+import { formatId } from '@/lib/numbers';
 import { Dash, Pending, ReportError } from '../components/ReportBits';
 import { formatCount } from '../components/report-utils';
 import { useUserOptions } from '../components/useFilterOptions';
@@ -68,7 +69,7 @@ export function ShiftPicker({
     {
       key: 'id',
       header: t('Смена №'),
-      cell: (row) => <span className="font-semibold text-ink-900 tabular">{row.id}</span>,
+      cell: (row) => <span className="font-semibold text-ink-900 tabular">{formatId(row.id)}</span>,
     },
     { key: 'cashier', header: t('Кассир'), cell: (row) => <span className="whitespace-nowrap">{row.openedBy}</span> },
     {
@@ -134,7 +135,7 @@ export function ShiftPicker({
             // Once a shift is picked the list folds away, so the report itself
             // is the first thing on screen.
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand-50/70 px-4 py-2.5 text-[13px] text-ink-700">
-              <span className="font-semibold text-brand-900">{t('Смена №{id}', { id: picked.id })}</span>
+              <span className="font-semibold text-brand-900">{t('Смена №{id}', { id: formatId(picked.id) })}</span>
               <span>{picked.openedBy}</span>
               <span className="text-ink-500">
                 {formatDateTime(picked.openedAt)}

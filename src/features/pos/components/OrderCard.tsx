@@ -34,6 +34,7 @@ export function OrderCard({
   number,
   createdAt,
   total,
+  hiddenTotal = t('Занят'),
   footer,
   tone = 'open',
   printCount = 0,
@@ -47,7 +48,10 @@ export function OrderCard({
   /** Daily order number (#412). */
   number: number;
   createdAt: string;
-  total: number;
+  /** null — a colleague's order: the sum is theirs (and the superadmin's) only. */
+  total: number | null;
+  /** What stands in the place of a hidden sum. */
+  hiddenTotal?: string;
   footer: ReactNode;
   tone?: OrderTone;
   /** How many times the bill was printed — shown on the printer button. */
@@ -91,7 +95,7 @@ export function OrderCard({
           #{formatOrderNumber(number)} · {formatShortDateTime(createdAt)}
         </span>
         <span className="text-ink-900 tabular mt-0.5 text-[21px] leading-tight font-bold">
-          {formatMoney(total)}
+          {total === null ? hiddenTotal : formatMoney(total)}
         </span>
         {extra}
         {tone === 'removed' && removedCount > 0 && (
@@ -199,7 +203,8 @@ export function DraftTableCard({
 }: {
   name: string;
   itemsCount: number;
-  total: number;
+  /** null — a colleague's: only they and the superadmin see the sum. */
+  total: number | null;
   holder: string;
   /** My own unsent order (from this or another device). */
   mine: boolean;
@@ -225,7 +230,7 @@ export function DraftTableCard({
           {t('Оформляется')}
         </span>
         <span className="text-ink-900 tabular mt-0.5 text-[21px] leading-tight font-bold">
-          {itemsCount > 0 ? formatMoney(total) : '—'}
+          {total === null ? t('Занят') : itemsCount > 0 ? formatMoney(total) : '—'}
         </span>
         <span className="text-ink-500 mt-0.5 text-xs">
           {itemsCount > 0

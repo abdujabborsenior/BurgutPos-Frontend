@@ -17,7 +17,7 @@ export function CancelOrderModal({
   onClose,
   onCancelled,
 }: {
-  order: { id: number; number: number; total: number; title: string } | null;
+  order: { id: number; number: number; total: number | null; title: string } | null;
   onClose: () => void;
   onCancelled?: (order: OrderDetail) => void;
 }) {
@@ -54,10 +54,12 @@ export function CancelOrderModal({
       title={t('Отмена заказа #{number}', { number: formatOrderNumber(order?.number) })}
       description={
         order
-          ? t('{title} · {amount} сум. Все позиции будут отменены.', {
-              title: order.title,
-              amount: formatMoney(order.total),
-            })
+          ? order.total === null
+            ? t('{title}. Все позиции будут отменены.', { title: order.title })
+            : t('{title} · {amount} сум. Все позиции будут отменены.', {
+                title: order.title,
+                amount: formatMoney(order.total),
+              })
           : undefined
       }
       footer={

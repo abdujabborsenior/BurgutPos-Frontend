@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Eye, LockKeyhole } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { getErrorMessage } from '@/api/http';
 import { qk } from '@/api/keys';
 import { ordersApi } from '@/api/pos.api';
-import type { OrderDetail } from '@/api/types';
+import type { OrderMoney, OrderPreview } from '@/api/types';
 import { Badge, Button, EmptyState, Modal, PageSpinner } from '@/components/ui';
 import { t } from '@/i18n';
 import { formatDuration, formatMoney, formatShortDateTime } from '@/lib/format';
@@ -16,7 +16,10 @@ export interface PreviewTarget {
   title: string;
 }
 
-function totalsRows(order: OrderDetail) {
+/** The sums, when they were sent: one's own order or the superadmin. */
+const hasMoney = (order: OrderPreview): order is OrderPreview & OrderMoney => order.total !== null;
+
+function totalsRows(order: OrderPreview & OrderMoney) {
   return [
     { label: t('Сумма позиций'), value: formatMoney(order.subtotal) },
     ...(order.discountAmount > 0
@@ -35,13 +38,14 @@ function totalsRows(order: OrderDetail) {
 }
 
 /**
- * «Просмотр заказа»: what is on the table and how much it costs — without
- * opening the order (no lock is taken, nothing can be changed).
+ * «Просмотр заказа»: what is on the table — without opening the order (no
+ * lock is taken, nothing can be changed). How much it costs is shown only to
+ * the employee it belongs to and to the superadmin.
  */
 export function OrderPreviewModal({ target, onClose }: { target: PreviewTarget | null; onClose: () => void }) {
   const query = useQuery({
-    queryKey: qk.order(target?.id ?? 0),
-    queryFn: () => ordersApi.get(target?.id ?? 0),
+    queryKey: qk.orderPreview(target?.id ?? 0),
+    queryFn: () => ordersApi.preview(target?.id ?? 0),
     enabled: target !== null,
   });
   const order = query.data;
@@ -97,7 +101,14 @@ export function OrderPreviewModal({ target, onClose }: { target: PreviewTarget |
             <SentLines items={order.items} canCancel={false} onCancel={() => undefined} />
           </div>
           <div className="border-t border-ink-100 pt-3">
-            <TotalsBlock rows={totalsRows(order)} total={order.total} />
+            {hasMoney(order) ? (
+              <TotalsBlock rows={totalsRows(order)} total={order.total} />
+            ) : (
+              <p className="text-ink-500 flex items-center gap-2 text-[13px]">
+                <EyeOff className="size-4 shrink-0" />
+                {t('Сумму видит только сотрудник, который ведёт этот заказ')}
+              </p>
+            )}
           </div>
         </div>
       )}

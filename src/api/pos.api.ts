@@ -10,6 +10,7 @@ import type {
   OrderListItem,
   OrderLock,
   OrderMutationResult,
+  OrderPreview,
   OrderStatus,
   OrderType,
   Paginated,
@@ -78,8 +79,10 @@ export const posApi = {
 
 export const ordersApi = {
   list: (params: OrderListParams) =>
-    get<Paginated<OrderListItem> & { sum: number }>('/orders', params),
+    get<Paginated<OrderListItem> & { sum: number | null }>('/orders', params),
   get: (id: number) => get<OrderDetail>(`/orders/${id}`),
+  /** «Просмотр заказа»: the contents; the sums only of one's own order. */
+  preview: (id: number) => get<OrderPreview>(`/orders/${id}/preview`),
   /** «История сервиса» — who did what with the order, oldest first. */
   history: (id: number) => get<OrderHistoryEvent[]>(`/orders/${id}/history`),
   create: (input: CreateOrderInput) => post<OrderMutationResult>('/orders', input),

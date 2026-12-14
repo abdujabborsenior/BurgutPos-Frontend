@@ -1,6 +1,6 @@
 import { ChevronDown, MessageSquare, Minus, Plus, ShoppingBag, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
-import type { OrderItemView } from '@/api/types';
+import type { OrderPreviewLine } from '@/api/types';
 import { IconButton } from '@/components/ui';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -50,21 +50,22 @@ export function TakeawayModeButton({ on, onChange }: { on: boolean; onChange: (o
 }
 
 /** One row of the sent lines: a line, or same dish lines merged («Объединить одинаковые»). */
-interface SentRow {
+interface SentRow<T extends OrderPreviewLine> {
   key: string;
   /** The lines behind the row, oldest first; the last one is what «Отменить» takes from. */
-  lines: OrderItemView[];
+  lines: T[];
   quantity: number;
-  total: number;
+  /** null — a colleague's order looked at without its sums. */
+  total: number | null;
 }
 
-const sameDishKey = (item: OrderItemView) =>
+const sameDishKey = (item: OrderPreviewLine) =>
   `${item.dishId}|${item.price}|${item.takeaway}|${item.comment ?? ''}`;
-const byTime = (a: OrderItemView, b: OrderItemView) =>
+const byTime = (a: OrderPreviewLine, b: OrderPreviewLine) =>
   a.createdAt.localeCompare(b.createdAt) || a.id - b.id;
 
-function toRows(items: OrderItemView[], merge: boolean): SentRow[] {
-  const groups = new Map<string, OrderItemView[]>();
+function toRows<T extends OrderPreviewLine>(items: T[], merge: boolean): SentRow<T>[] {
+  const groups = new Map<string, T[]>();
   for (const item of [...items].sort(byTime)) {
     const key = merge ? sameDishKey(item) : String(item.id);
     groups.set(key, [...(groups.get(key) ?? []), item]);
@@ -73,27 +74,29 @@ function toRows(items: OrderItemView[], merge: boolean): SentRow[] {
     key,
     lines,
     quantity: Math.round(lines.reduce((sum, line) => sum + line.quantity, 0) * 1000) / 1000,
-    total: lines.reduce((sum, line) => sum + line.total, 0),
+    total: lines.some((line) => line.total === null)
+      ? null
+      : lines.reduce((sum, line) => sum + (line.total ?? 0), 0),
   }));
 }
 
 /** Rows in the chosen order: by the latest addition behind each row. */
-const sortRows = (rows: SentRow[], oldestFirst: boolean) =>
+const sortRows = <T extends OrderPreviewLine>(rows: SentRow<T>[], oldestFirst: boolean) =>
   [...rows].sort((a, b) => {
     const order = byTime(a.lines[a.lines.length - 1], b.lines[b.lines.length - 1]);
     return oldestFirst ? order : -order;
   });
 
-export function SentLines({
+export function SentLines<T extends OrderPreviewLine>({
   items,
   canCancel,
   onCancel,
   view,
   onViewChange,
 }: {
-  items: OrderItemView[];
+  items: T[];
   canCancel: boolean;
-  onCancel: (item: OrderItemView) => void;
+  onCancel: (item: T) => void;
   /** The order screen's ⋮ options; without them — as sent, cancelled folded away. */
   view?: OrderLinesView;
   onViewChange?: (patch: Partial<OrderLinesView>) => void;
@@ -131,7 +134,8 @@ export function SentLines({
                 {last.takeaway && <TakeawayMark />}
               </p>
               <p className="mt-0.5 text-xs text-ink-500 tabular">
-                {formatQty(row.quantity)} {DISH_UNIT_LABELS[last.unit]} × {formatMoney(last.price)}
+                {formatQty(row.quantity)} {DISH_UNIT_LABELS[last.unit]}
+                {last.price !== null && ` × ${formatMoney(last.price)}`}
                 <span className="text-ink-300"> · </span>
                 {formatTime(last.createdAt)}
                 {merged
@@ -145,7 +149,9 @@ export function SentLines({
               </p>
               {last.comment && <p className="mt-0.5 text-xs text-brand-700 italic">{last.comment}</p>}
             </div>
-            <span className="pt-0.5 text-[14px] font-semibold text-ink-900 tabular">{formatMoney(row.total)}</span>
+            {row.total !== null && (
+              <span className="pt-0.5 text-[14px] font-semibold text-ink-900 tabular">{formatMoney(row.total)}</span>
+            )}
             {canCancel && (
               <IconButton
                 label={merged ? t('Отменить из последнего добавления') : t('Отменить позицию')}
@@ -178,7 +184,9 @@ export function SentLines({
                       {item.name} × {formatQty(item.quantity)}
                       {item.takeaway ? ` · ${t('с собой')}` : ''}
                     </span>
-                    <span className="text-ink-500 line-through tabular">{formatMoney(item.total)}</span>
+                    {item.total !== null && (
+                      <span className="text-ink-500 line-through tabular">{formatMoney(item.total)}</span>
+                    )}
                   </div>
                   <p className="mt-0.5 text-danger-700">
                     {item.cancelledAt ? `${formatTime(item.cancelledAt)} · ` : ''}

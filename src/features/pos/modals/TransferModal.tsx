@@ -74,12 +74,20 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
     const ok = await confirm({
       title: t('Объединить с заказом #{number}?', { number: params.target }),
       description:
-        table.id === order.tableId
-          ? t('Все позиции заказа #{number} перейдут в заказ #{target} ({amount} сум) за этим же столом.', params)
-          : t(
-              'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.',
-              params,
-            ),
+        // A colleague's bill has no sum here: the question goes without it.
+        target.total === null
+          ? table.id === order.tableId
+            ? t('Все позиции заказа #{number} перейдут в заказ #{target} за этим же столом.', params)
+            : t(
+                'Все позиции заказа #{number} перейдут в заказ стола «{table}». Стол «{from}» освободится.',
+                params,
+              )
+          : table.id === order.tableId
+            ? t('Все позиции заказа #{number} перейдут в заказ #{target} ({amount} сум) за этим же столом.', params)
+            : t(
+                'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.',
+                params,
+              ),
       confirmText: t('Объединить'),
     });
     if (ok) merge.mutate(target.id);
@@ -119,10 +127,14 @@ function TransferForm({ order, onDone }: { order: TransferTarget; onDone: (updat
                   className="border-warning-200 bg-warning-50 text-warning-700 flex flex-wrap items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13px]"
                 >
                   <p className="min-w-0 flex-1 font-medium">
-                    {t('За этим столом есть ещё заказ: #{number}, {amount} сум', {
-                      number: formatOrderNumber(other.number),
-                      amount: formatMoney(other.total),
-                    })}
+                    {other.total === null
+                      ? t('За этим столом есть ещё заказ: #{number}', {
+                          number: formatOrderNumber(other.number),
+                        })
+                      : t('За этим столом есть ещё заказ: #{number}, {amount} сум', {
+                          number: formatOrderNumber(other.number),
+                          amount: formatMoney(other.total),
+                        })}
                   </p>
                   <Button
                     size="sm"

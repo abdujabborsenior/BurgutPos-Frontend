@@ -485,7 +485,8 @@ export interface BoardOrder {
   /** Daily order number shown to people (#412). */
   number: number;
   createdAt: string;
-  total: number;
+  /** null — a colleague's table: who holds it is shown, the sum is not. */
+  total: number | null;
   guests: number | null;
   itemsCount: number;
   /** Lines taken off the order (cancelled): the table turns red. */
@@ -504,8 +505,8 @@ export interface BoardOrder {
 export interface TableDraft {
   user: UserRef;
   itemsCount: number;
-  /** What the order would come to, service charge included. */
-  total: number;
+  /** What the order would come to, service charge included; null — a colleague's. */
+  total: number | null;
   startedAt: string;
 }
 
@@ -530,7 +531,20 @@ export interface BoardHall {
 
 export type Counters = Record<OrderType, number>;
 
-export interface OrderListItem {
+/**
+ * The sums of an order. The API sends them only to the employee the order
+ * belongs to and to the superadmin; a colleague gets null in their place.
+ */
+export interface OrderMoney {
+  subtotal: number;
+  discountAmount: number;
+  serviceAmount: number;
+  deliveryFee: number;
+  total: number;
+}
+
+/** An order without its sums. */
+interface OrderRow {
   id: number;
   /** Daily order number shown to people (#412); restarts every business day. */
   number: number;
@@ -548,11 +562,6 @@ export interface OrderListItem {
   customerPhone: string | null;
   deliveryAddress: string | null;
   comment: string | null;
-  subtotal: number;
-  discountAmount: number;
-  serviceAmount: number;
-  deliveryFee: number;
-  total: number;
   itemsCount: number;
   /** Lines taken off the order (cancelled). */
   removedCount: number;
@@ -566,6 +575,8 @@ export interface OrderListItem {
   createdAt: string;
   closedAt: string | null;
 }
+
+export type OrderListItem = OrderRow & { [K in keyof OrderMoney]: number | null };
 
 export interface OrderItemView {
   id: number;
@@ -613,7 +624,20 @@ export interface OrderPrintView {
   createdAt: string;
 }
 
-export interface OrderDetail extends OrderListItem {
+/** A line of «Просмотр заказа»: without the price for a colleague. */
+export type OrderPreviewLine = Omit<OrderItemView, 'price' | 'total'> & {
+  price: number | null;
+  total: number | null;
+};
+
+/** «Просмотр заказа»: the contents; the sums only of one's own order. */
+export type OrderPreview = OrderListItem & {
+  servicePercent: number;
+  items: OrderPreviewLine[];
+};
+
+/** The whole order, for whoever works with it or reports on it. */
+export interface OrderDetail extends OrderRow, OrderMoney {
   discountType: DiscountType | null;
   discountValue: number;
   servicePercent: number;

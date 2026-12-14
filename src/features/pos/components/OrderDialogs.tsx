@@ -15,7 +15,8 @@ export interface OrderRef {
   id: number;
   number: number;
   type: OrderType;
-  total: number;
+  /** null — a colleague's order, its sum is not shown. */
+  total: number | null;
   title: string;
   tableId: number | null;
   waiterId: number | null;
@@ -43,8 +44,9 @@ export function useOrderDialogs() {
     const canModify = canManageAll || owns;
     const lockedByOther = order.lockedBy !== null && order.lockedBy.id !== me?.id;
     const free = canModify && !lockedByOther;
-    // An order without a waiter belongs to whoever opened it — the server decides.
-    const canOpen = canManageAll || owns || order.waiterId === null;
+    // An order without a waiter belongs to whoever opened it: the server
+    // knows who that is and sends the sum to them (and the superadmin) only.
+    const canOpen = canManageAll || owns || (order.waiterId === null && order.total !== null);
     const canPreview = can(Permission.OrdersPreview);
     const openPreview = () => setPreview({ id: order.id, title: order.title });
 

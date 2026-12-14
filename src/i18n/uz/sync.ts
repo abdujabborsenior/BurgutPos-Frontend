@@ -72,6 +72,9 @@ export default {
   'Данные всех компьютеров сошлись.': 'Barcha kompyuterlarning maʼlumotlari mos keldi.',
   'За этим столом есть ещё заказ: #{number}, {amount} сум':
     'Bu stolda yana bir buyurtma bor: #{number}, {amount} soʻm',
+  'За этим столом есть ещё заказ: #{number}': 'Bu stolda yana bir buyurtma bor: #{number}',
+  'Все позиции заказа #{number} перейдут в заказ #{target} за этим же столом.':
+    '#{number} buyurtmaning barcha taomlari shu stoldagi #{target} buyurtmaga oʻtadi.',
   'Все позиции заказа #{number} перейдут в заказ #{target} ({amount} сум) за этим же столом.':
     '#{number} buyurtmaning barcha taomlari shu stoldagi #{target} buyurtmaga ({amount} soʻm) oʻtadi.',
   'Заказ {index} из {count} за столом': 'Stoldagi {count} ta buyurtmadan {index}-si',

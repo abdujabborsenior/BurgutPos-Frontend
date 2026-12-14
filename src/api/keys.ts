@@ -17,6 +17,8 @@ export const qk = {
 
   orders: (params: object) => ['orders', 'list', params] as const,
   order: (id: number) => ['orders', 'detail', id] as const,
+  /** Apart from `order`: a colleague's preview comes without the sums. */
+  orderPreview: (id: number) => ['orders', 'preview', id] as const,
   orderHistory: (id: number) => ['orders', 'history', id] as const,
 
   users: (params: object) => ['users', 'list', params] as const,

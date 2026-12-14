@@ -79,6 +79,8 @@ export default {
   'Стол заблокирован: заказ сейчас открыт у сотрудника {name}':
     'Stol bloklangan: buyurtmani hozir {name} ochib turibdi',
   'Просмотр заказа': 'Buyurtmani koʻrish',
+  'Сумму видит только сотрудник, который ведёт этот заказ':
+    'Summani faqat shu buyurtmani yuritayotgan xodim koʻradi',
   'Открыть заказ': 'Buyurtmani ochish',
   Перенести: 'Koʻchirish',
   'Отменить заказ': 'Buyurtmani bekor qilish',
@@ -123,6 +125,7 @@ export default {
   'Отмена позиции': 'Pozitsiyani bekor qilish',
   'Заказ #{number} отменён': 'Buyurtma #{number} bekor qilindi',
   'Отмена заказа #{number}': 'Buyurtmani bekor qilish: #{number}',
+  '{title}. Все позиции будут отменены.': '{title}. Barcha pozitsiyalar bekor qilinadi.',
   '{title} · {amount} сум. Все позиции будут отменены.':
     '{title} · {amount} soʻm. Barcha pozitsiyalar bekor qilinadi.',
   'Не отменять': 'Bekor qilmaslik',
@@ -189,6 +192,8 @@ export default {
   'Объединить с заказом #{number}?': 'Buyurtma #{number} bilan birlashtirilsinmi?',
   'Все позиции заказа #{number} перейдут в заказ стола «{table}» ({amount} сум). Стол «{from}» освободится.':
     'Buyurtma #{number} pozitsiyalarining barchasi «{table}» stoli buyurtmasiga ({amount} soʻm) oʻtadi. «{from}» stoli boʻshaydi.',
+  'Все позиции заказа #{number} перейдут в заказ стола «{table}». Стол «{from}» освободится.':
+    'Buyurtma #{number} pozitsiyalarining barchasi «{table}» stoli buyurtmasiga oʻtadi. «{from}» stoli boʻshaydi.',
   Объединить: 'Birlashtirish',
   текущий: 'joriy',
   'Нет официантов': 'Ofitsiantlar yoʻq',

@@ -8,6 +8,7 @@ import type { OrderType } from '@/api/types';
 import { PageSpinner } from '@/components/ui';
 import { t } from '@/i18n';
 import { Permission } from '@/lib/permissions';
+import { ORDER_STATUS_LABELS } from '@/lib/labels';
 import { formatOrderNumber } from '@/lib/numbers';
 import { useCan } from '@/stores/auth.store';
 import { eatInTone } from './components/boardTone';
@@ -88,6 +89,7 @@ export default function ChannelOrdersPage() {
               number={order.number}
               createdAt={order.createdAt}
               total={order.total}
+              hiddenTotal={ORDER_STATUS_LABELS[order.status]}
               tone={channel.tone === 'togo' ? 'togo' : eatInTone(order)}
               printCount={order.precheckCount}
               precheckAt={order.precheckAt}
